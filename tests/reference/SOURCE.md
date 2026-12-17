@@ -23,3 +23,10 @@
   checked against arXiv:1612.07003.
 - Added: NGLDM, 3D (KOBO), 17 features, distance 1, alpha 0, from the same page on
   2026-12-17. Codes checked against arXiv:1612.07003.
+
+## ibsi1_config_a.csv
+
+- IBSI 1 CT phantom, configuration A, from the same page on 2026-12-17: intensity
+  statistics (18) and intensity histogram (23), with the tolerances given there.
+  A tolerance shown as a dash is 0.
+- Settings: https://ibsi.readthedocs.io/en/latest/05_Reference_data_sets.html

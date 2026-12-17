@@ -144,6 +144,31 @@ static void test_roi(void)
     CHECK(radc_roi_extract(&img, &other, &values, &n, err, sizeof err) == -1);
 }
 
+static void test_resegment(void)
+{
+    double a[] = {-501, -500, 400, 401}, m[] = {1, 1, 1, 1};
+    radc_image img = {4, 1, 1, {1, 1, 1}, a};
+    radc_image mask = {4, 1, 1, {1, 1, 1}, m};
+    radc_image out;
+    char err[256];
+
+    /* The bounds are included; the mask itself is not changed. */
+    CHECK(radc_resegment(&img, &mask, -500, 400, &out, err, sizeof err) == 0);
+    CHECK(out.data && out.data[0] == 0 && out.data[1] == 1 && out.data[2] == 1 &&
+          out.data[3] == 0 && m[0] == 1);
+    radc_image_free(&out);
+    CHECK(radc_resegment(&img, &mask, -INFINITY, -500, &out, err, sizeof err) == 0);
+    CHECK(out.data && out.data[0] == 1 && out.data[2] == 0);
+    radc_image_free(&out);
+    CHECK(radc_resegment(&img, &mask, 500, 600, &out, err, sizeof err) == -1);
+    CHECK(radc_resegment(&img, &mask, 1, 0, &out, err, sizeof err) == -1);
+
+    double half[] = {-2.5, -2.4, 2.4, 2.5};
+    radc_image r = {4, 1, 1, {1, 1, 1}, half};
+    radc_image_round(&r);
+    CHECK(half[0] == -3 && half[1] == -2 && half[2] == 2 && half[3] == 3);
+}
+
 static void test_discretise(void)
 {
     double x[] = {-10, -5, 0, 10};
@@ -473,6 +498,7 @@ int main(void)
 {
     test_reader();
     test_roi();
+    test_resegment();
     test_discretise();
     test_bin_edges();
     test_histogram();

@@ -14,6 +14,16 @@ affected.
 With fixed bin number, a value just below the maximum can round up past the last
 bin. It is kept in bin N, where exact arithmetic would put it.
 
+## Rounding and re-segmentation
+
+`--round-intensities` rounds to the nearest integer, halves away from zero, before
+anything else. IBSI asks for it on the CT phantom in NIfTI form. The phantom is
+stored as int16, so the reference values do not test the rounding itself.
+
+`--reseg-min` and `--reseg-max` remove voxels outside the range (bounds included)
+from the intensity mask. The morphological mask is unchanged. Either bound can be
+given alone.
+
 ## Intensity histogram
 
 ### Ties in the mode (AMMC): IBSI rule
@@ -41,11 +51,23 @@ The two aggregation methods are separate families, `glcm_3d_averaged` (ITBB) and
 N_g is the highest possible bin index, not the count of grey levels present:
 
 - fixed bin number: the bin number;
-- fixed bin size: the bin of the ROI maximum, counted from the bin minimum. Whether
-  an upper re-segmentation bound should set it instead is decided in M3b
-  (docs/PLAN.md).
+- fixed bin size: the bin of the ROI maximum, counted from the bin minimum, also
+  when re-segmentation has an upper bound (see below).
 
 The intensity histogram and the GLCM use the same N_g.
+
+### Upper re-segmentation bound: not proven by IBSI data
+
+On CT configuration A (-500..400 HU, 25 HU bins) the ROI maximum is in bin 36 and
+the bound of 400 HU is in bin 37, so the two possible rules differ. Both were run
+against the configuration A intensity histogram values, and both pass all 23
+(3NCY 36, 5Z3W 35, 12CE 11000, 8E6O 21, VQB3 -10100, RHQZ 24, and the rest). An
+empty bin 37 changes no histogram feature here, because the extreme gradients are
+at levels 21 and 24.
+
+The data therefore does not decide it. This library uses the highest bin in the ROI:
+a choice, not an IBSI result. GLCM configuration A values are 2D and 2.5D only and
+were not tested.
 
 The manual says "grey levels present", which can be read either way. Evidence, on
 the digital phantom (levels 1, 3, 4 and 6 present), both aggregation methods:

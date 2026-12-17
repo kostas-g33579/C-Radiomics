@@ -35,6 +35,13 @@ recommends one, for example -500 HU for CT or 0 SUV for PET), or `--bin-min-roi`
 the lowest intensity in the ROI. The settings used are written to stderr; report
 them with the results. The CSV on stdout holds only the features.
 
+`--reseg-min A` and `--reseg-max B` keep only voxels with intensity in the range
+(bounds included) in the intensity mask, and `--round-intensities` rounds values to
+integers first. Both are reported on stderr. IBSI CT configuration A:
+
+    build/radc <image> <mask> --round-intensities --reseg-min -500 --reseg-max 400 \
+        --bin-size 25 --bin-min -500 > out.csv
+
 `--max-levels N` limits the grey levels of all texture families (default 4096). It guards
 against configuration errors, such as a bin size that is too small, not against
 running out of memory: the GLCM matrix takes N x N x 8 bytes (128 MiB at 4096, 2 GiB
@@ -229,10 +236,63 @@ NGLDM, 3D:
 | FCBV | dependence count entropy | 4.4 | PASS |
 | CAS9 | dependence count energy | 0.0533 | PASS |
 
+## Results on the IBSI 1 CT phantom, configuration A
+
+2D, no interpolation, re-segmentation -500..400 HU, fixed bin size 25 HU. Checked:
+intensity statistics and intensity histogram (the texture values of this
+configuration are 2D and 2.5D, which are not implemented).
+
+| Family | IBSI code | Feature | Reference | Tolerance | Result |
+|---|---|---|---|---|---|
+| statistics | Q4LE | mean | 13.4 | 1.1 | PASS |
+| statistics | ECT3 | variance | 14200 | 400 | PASS |
+| statistics | KE2A | skewness | -2.47 | 0.05 | PASS |
+| statistics | IPH6 | excess kurtosis | 5.96 | 0.24 | PASS |
+| statistics | Y12H | median | 46 | 0.3 | PASS |
+| statistics | 1GSF | minimum | -500 | 0 | PASS |
+| statistics | QG58 | p10 | -129 | 8 | PASS |
+| statistics | 8DWT | p90 | 95 | 0 | PASS |
+| statistics | 84IY | maximum | 377 | 9 | PASS |
+| statistics | SALO | interquartile range | 56 | 0.5 | PASS |
+| statistics | 2OJQ | range | 877 | 9 | PASS |
+| statistics | 4FUA | mean absolute deviation | 73.6 | 1.4 | PASS |
+| statistics | 1128 | robust mean absolute deviation | 27.7 | 0.8 | PASS |
+| statistics | N72L | median absolute deviation | 64.3 | 1 | PASS |
+| statistics | 7TET | coefficient of variation | 8.9 | 4.98 | PASS |
+| statistics | 9S40 | quartile coefficient of dispersion | 0.636 | 0.008 | PASS |
+| statistics | N8CA | energy | 1.65e+09 | 2e+07 | PASS |
+| statistics | 5ZWQ | root mean square | 120 | 2 | PASS |
+| histogram | X6K6 | mean | 21.1 | 0.1 | PASS |
+| histogram | CH89 | variance | 22.8 | 0.6 | PASS |
+| histogram | 88K1 | skewness | -2.46 | 0.05 | PASS |
+| histogram | C3I7 | excess kurtosis | 5.9 | 0.24 | PASS |
+| histogram | WIFQ | median | 22 | 0 | PASS |
+| histogram | 1PR8 | minimum | 1 | 0 | PASS |
+| histogram | GPMT | p10 | 15 | 0.4 | PASS |
+| histogram | OZ0C | p90 | 24 | 0 | PASS |
+| histogram | 3NCY | maximum | 36 | 0.4 | PASS |
+| histogram | AMMC | mode | 23 | 0 | PASS |
+| histogram | WR0O | interquartile range | 2 | 0 | PASS |
+| histogram | 5Z3W | range | 35 | 0.4 | PASS |
+| histogram | D2ZX | mean absolute deviation | 2.94 | 0.06 | PASS |
+| histogram | WRZB | robust mean absolute deviation | 1.18 | 0.04 | PASS |
+| histogram | 4RNL | median absolute deviation | 2.58 | 0.05 | PASS |
+| histogram | CWYJ | coefficient of variation | 0.227 | 0.004 | PASS |
+| histogram | SLWD | quartile coefficient of dispersion | 0.0455 | 0 | PASS |
+| histogram | TLU2 | entropy | 3.36 | 0.03 | PASS |
+| histogram | BJ5W | uniformity | 0.15 | 0.002 | PASS |
+| histogram | 12CE | maximum histogram gradient | 11000 | 100 | PASS |
+| histogram | 8E6O | maximum histogram gradient intensity | 21 | 0 | PASS |
+| histogram | VQB3 | minimum histogram gradient | -10100 | 100 | PASS |
+| histogram | RHQZ | minimum histogram gradient intensity | 24 | 0 | PASS |
+
 ## Data
 
-Test data: IBSI 1 digital phantom, CC BY 4.0, https://github.com/theibsi/data_sets
-(not stored in this repo).
+Test data, from https://github.com/theibsi/data_sets (not stored in this repo):
+
+- IBSI 1 digital phantom, CC BY 4.0.
+- IBSI 1 CT radiomics phantom, CC BY-NC 3.0 (non-commercial use only). Cite Lambin P.
+  Radiomics Digital Phantom, CancerData (2016), doi:10.17195/candat.2016.08.1.
 
 ## References
 

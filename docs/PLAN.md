@@ -21,7 +21,7 @@ In scope (v1):
 Out of scope (v1):
 - Image filters (IBSI 2) and interpolation (needed only for CT phantom
   configurations B to E, see M5).
-- Resegmentation, except the range resegmentation of configuration A (M3b).
+- Resegmentation other than by range (--reseg-min, --reseg-max).
 - DICOM input. NIfTI only.
 - GPU code.
 
@@ -44,7 +44,8 @@ Out of scope (v1):
     src/                 one .c file per header
     apps/radc.c          CLI: radc <image> <mask> [--family NAME]
                        [--bin-number N |
-                        --bin-size W (--bin-min M | --bin-min-roi)] > out.csv
+                        --bin-size W (--bin-min M | --bin-min-roi)]
+                       [--round-intensities] [--reseg-min A] [--reseg-max B] > out.csv
     tests/
       reference/         IBSI reference CSV + SOURCE.md
       compare_reference.py   runs the CLI, compares with the CSV, exit 1 on any fail
@@ -135,12 +136,12 @@ The digital phantom is unchanged by both discretisation methods, so it does not
 test the binning. Configuration A: 2D, no interpolation, re-segmentation
 -500..400 HU, no outlier filtering, FBS 25 HU.
 Source: https://ibsi.readthedocs.io/en/latest/05_Reference_data_sets.html
-- [ ] Fetch script for the IBSI 1 CT phantom (NIfTI image and GTV-1 mask). Convert
+- [x] Fetch script for the IBSI 1 CT phantom (NIfTI image and GTV-1 mask). Convert
       to at least 32-bit float and round to the nearest integer, as IBSI requires.
-- [ ] Range re-segmentation of the intensity mask (bounds included). GLDZM keeps
+- [x] Range re-segmentation of the intensity mask (bounds included). GLDZM keeps
       taking its distances from the morphological mask. With fixed bin
       size, decide N_g as below.
-- [ ] One N_g for the intensity histogram and the GLCM. Before comparing, print the
+- [x] One N_g for the intensity histogram and the GLCM. Before comparing, print the
       bin of the ROI maximum and the bin of the upper range bound.
       - If they differ: test both rules against the config A reference values, keep
         the one that passes, and record the codes in docs/features.md.
@@ -149,9 +150,11 @@ Source: https://ibsi.readthedocs.io/en/latest/05_Reference_data_sets.html
       - If both fail: check re-segmentation and 2D handling before changing N_g.
       Note: by Q3RU the bound 400 HU is in bin floor(900 / 25) + 1 = 37. 36 is the
       number of whole 25 HU intervals, and the config A reference for 3NCY.
-- [ ] Reference rows for config A with their tolerances: intensity statistics and
+- [x] Reference rows for config A with their tolerances: intensity statistics and
       intensity histogram. Keep them apart from the digital phantom rows.
 - Texture features of config A are aggregated in 2D and are not part of this step.
+Result: all 41 pass. N_g: both rules pass, so the highest ROI bin is used, marked
+as not proven (docs/features.md).
 Done when: the config A intensity statistics and intensity histogram features PASS
 with --bin-size 25 --bin-min -500.
 

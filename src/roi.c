@@ -3,6 +3,46 @@
 
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
+
+void radc_image_round(radc_image *img)
+{
+    size_t total = img->nx * img->ny * img->nz;
+    for (size_t i = 0; i < total; i++)
+        img->data[i] = round(img->data[i]);
+}
+
+int radc_resegment(const radc_image *img, const radc_image *mask, double min, double max,
+                   radc_image *out, char *err, size_t errlen)
+{
+    memset(out, 0, sizeof *out);
+    if (img->nx != mask->nx || img->ny != mask->ny || img->nz != mask->nz)
+        return radc_fail(err, errlen, "image and mask differ in size");
+    if (!(min <= max))
+        return radc_fail(err, errlen, "re-segmentation range is empty");
+
+    size_t total = img->nx * img->ny * img->nz;
+    double *data = malloc((total + 1) * sizeof *data);
+    if (!data)
+        return radc_fail(err, errlen, "out of memory");
+    size_t kept = 0;
+    for (size_t i = 0; i < total; i++) {
+        int inside = mask->data[i] > 0.5;
+        if (inside && !isfinite(img->data[i])) {
+            free(data);
+            return radc_fail(err, errlen, "image has a NaN or infinite value in the ROI");
+        }
+        data[i] = inside && img->data[i] >= min && img->data[i] <= max;
+        kept += data[i] > 0.5;
+    }
+    if (kept == 0) {
+        free(data);
+        return radc_fail(err, errlen, "no voxel is left after re-segmentation");
+    }
+    *out = *mask;
+    out->data = data;
+    return 0;
+}
 
 int radc_roi_extract(const radc_image *img, const radc_image *mask,
                      double **values, size_t *n, char *err, size_t errlen)

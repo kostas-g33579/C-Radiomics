@@ -34,6 +34,8 @@ typedef struct {
     double width, minimum;   /* fixed bin size and its lower bound, NaN if not given */
     int roi_minimum;         /* the lower bound is the ROI minimum */
     int max_levels;          /* grey level limit of the texture matrices */
+    int round;               /* round intensities to integers first */
+    double reseg_min, reseg_max; /* NaN if not given */
 } options;
 
 #define ROW(family, name, code) printf("%s," #name "," code ",%.10g\n", family, f->name)
@@ -225,6 +227,7 @@ static int usage(void)
     fputs("usage: radc <image> <mask> [--family NAME]\n"
           "            [--bin-number N | --bin-size W (--bin-min M | --bin-min-roi)]\n"
           "            [--max-levels N]   (grey level limit of the texture families)\n"
+          "            [--round-intensities] [--reseg-min A] [--reseg-max B]\n"
           "families: " STATISTICS ", and with a bin option " BINNED "\n"
           "exit status: 0 complete, 1 error, 2 usage, 3 partial (a family was skipped)\n",
           stderr);
@@ -252,6 +255,10 @@ static int parse_options(int argc, char **argv, options *o)
             o->roi_minimum = 1;
             continue;
         }
+        if (strcmp(name, "--round-intensities") == 0) {
+            o->round = 1;
+            continue;
+        }
         if (i + 1 >= argc)
             return -1;
         const char *value = argv[++i];
@@ -275,6 +282,10 @@ static int parse_options(int argc, char **argv, options *o)
             if (number != floor(number) || number < 1 || number > RADC_MAX_LEVELS)
                 return -1;
             o->max_levels = (int)number;
+        } else if (strcmp(name, "--reseg-min") == 0) {
+            o->reseg_min = number;
+        } else if (strcmp(name, "--reseg-max") == 0) {
+            o->reseg_max = number;
         } else if (strcmp(name, "--bin-min") == 0) {
             o->minimum = number;
         } else {
@@ -282,6 +293,8 @@ static int parse_options(int argc, char **argv, options *o)
         }
     }
     int fbs = !isnan(o->width);
+    if (o->reseg_min > o->reseg_max) /* false if either is NaN */
+        return -1;
     int set_minimum = !isnan(o->minimum);
     if ((o->bins && fbs) || (set_minimum && o->roi_minimum) ||
         (!fbs && (set_minimum || o->roi_minimum)))
@@ -307,10 +320,17 @@ static void report_discretisation(const options *o, const double *values, size_t
     if (o->bins)
         fprintf(stderr, "radc: discretisation: fixed bin number %d, "
                         "ROI range %.10g to %.10g\n", o->bins, min, max);
-    else
-        fprintf(stderr, "radc: discretisation: fixed bin size %.10g, minimum %.10g (%s)\n",
-                o->width, o->roi_minimum ? min : o->minimum,
-                o->roi_minimum ? "ROI minimum" : "user-set");
+    else {
+        double lowest = o->roi_minimum ? min : o->minimum;
+        fprintf(stderr, "radc: discretisation: fixed bin size %.10g, minimum %.10g (%s)",
+                o->width, lowest, o->roi_minimum ? "ROI minimum" : "user-set");
+        /* With an upper re-segmentation bound, also show where it would fall. */
+        if (!isnan(o->reseg_max))
+            fprintf(stderr, ", ROI maximum in bin %.0f, upper bound %.10g in bin %.0f",
+                    floor((max - lowest) / o->width) + 1, o->reseg_max,
+                    floor((o->reseg_max - lowest) / o->width) + 1);
+        fputc('\n', stderr);
+    }
 }
 
 typedef struct {
@@ -381,14 +401,13 @@ static void glszm(const options *o, const int *volume, const radc_image *mask, i
     r->has_zones = 1;
 }
 
-static void gldzm(const options *o, const int *volume, const radc_image *mask, int ng,
-                  results *r)
+static void gldzm(const options *o, const int *volume, const int *morph,
+                  const radc_image *mask, int ng, results *r)
 {
     char reason[256] = "";
     if (!selected(o, GLDZM))
         return;
-    /* Without re-segmentation the morphological and intensity masks are the same. */
-    if (radc_gldzm_compute(volume, volume, mask->nx, mask->ny, mask->nz, ng,
+    if (radc_gldzm_compute(volume, morph, mask->nx, mask->ny, mask->nz, ng,
                            o->max_levels, &r->distances, reason, sizeof reason) != 0) {
         fprintf(stderr, "radc: skipped " GLDZM ": %s\n", reason);
         r->skipped = 1;
@@ -445,16 +464,18 @@ static int one_slice(const radc_image *mask)
 }
 
 /* Discretises the ROI once and computes the selected families that need it. */
-static int binned_features(const options *o, const radc_image *mask, const double *values,
+static int binned_features(const options *o, const radc_image *mask,
+                           const radc_image *morph_mask, const double *values,
                            size_t n, results *out, char *err, size_t errlen)
 {
     /* 'total' doubles were already allocated for the mask, so this cannot overflow. */
     size_t total = mask->nx * mask->ny * mask->nz;
     int *levels = malloc(n * sizeof *levels);
     int *volume = malloc(total * sizeof *volume);
+    int *morph = malloc(total * sizeof *morph);
     int ng = 0, status = -1;
 
-    if (!levels || !volume) {
+    if (!levels || !volume || !morph) {
         snprintf(err, errlen, "out of memory");
     } else {
         status = o->bins
@@ -468,6 +489,8 @@ static int binned_features(const options *o, const radc_image *mask, const doubl
     if (status == 0)
         status = radc_roi_volume(mask, levels, n, volume, err, errlen);
     if (status == 0) {
+        for (size_t i = 0; i < total; i++)
+            morph[i] = morph_mask->data[i] > 0.5;
         glcm(o, GLCM_AVERAGED, RADC_GLCM_3D_AVERAGED, volume, mask, ng,
              &out->averaged, &out->has_averaged, out);
         glcm(o, GLCM_MERGED, RADC_GLCM_3D_MERGED, volume, mask, ng,
@@ -477,7 +500,7 @@ static int binned_features(const options *o, const radc_image *mask, const doubl
         glrlm(o, GLRLM_MERGED, RADC_GLRLM_3D_MERGED, volume, mask, ng,
               &out->run_merged, &out->has_run_merged, out);
         glszm(o, volume, mask, ng, out);
-        gldzm(o, volume, mask, ng, out);
+        gldzm(o, volume, morph, mask, ng, out);
         ngtdm(o, volume, mask, ng, out);
         ngldm(o, volume, mask, ng, out);
         /* Only for the direction-based families, GLCM and GLRLM. */
@@ -489,12 +512,14 @@ static int binned_features(const options *o, const radc_image *mask, const doubl
 
     free(levels);
     free(volume);
+    free(morph);
     return status;
 }
 
 int main(int argc, char **argv)
 {
-    options o = {.width = NAN, .minimum = NAN, .max_levels = RADC_GLCM_MAX_LEVELS};
+    options o = {.width = NAN, .minimum = NAN, .max_levels = RADC_GLCM_MAX_LEVELS,
+                 .reseg_min = NAN, .reseg_max = NAN};
     if (parse_options(argc, argv, &o) != 0)
         return usage();
 
@@ -503,21 +528,46 @@ int main(int argc, char **argv)
     int want_statistics = selected(&o, STATISTICS);
     int want_binned = binned && !(o.family && strcmp(o.family, STATISTICS) == 0);
 
-    radc_image img = {0}, mask = {0};
+    int resegment = !isnan(o.reseg_min) || !isnan(o.reseg_max);
+    radc_image img = {0}, mask = {0}, kept = {0};
+    const radc_image *roi = &mask; /* the intensity mask */
     results r = {0};
     double *values = NULL;
     size_t n = 0;
     char err[512] = "";
     int status = 1;
 
+    int loaded = radc_image_read(o.image, &img, err, sizeof err) == 0 &&
+                 radc_image_read(o.mask, &mask, err, sizeof err) == 0;
+    /* IBSI order: round after loading, then re-segment the intensity mask. */
+    if (loaded && o.round)
+        radc_image_round(&img);
+    if (loaded && resegment) {
+        loaded = radc_resegment(&img, &mask,
+                                isnan(o.reseg_min) ? -INFINITY : o.reseg_min,
+                                isnan(o.reseg_max) ? INFINITY : o.reseg_max,
+                                &kept, err, sizeof err) == 0;
+        roi = &kept;
+    }
+
     /* Compute everything before printing, so a failure leaves no partial CSV. */
-    if (radc_image_read(o.image, &img, err, sizeof err) == 0 &&
-        radc_image_read(o.mask, &mask, err, sizeof err) == 0 &&
-        radc_roi_extract(&img, &mask, &values, &n, err, sizeof err) == 0 &&
+    if (loaded &&
+        radc_roi_extract(&img, roi, &values, &n, err, sizeof err) == 0 &&
         (!want_statistics ||
          radc_intensity_compute(values, n, &r.statistics, err, sizeof err) == 0) &&
         (!want_binned ||
-         binned_features(&o, &mask, values, n, &r, err, sizeof err) == 0)) {
+         binned_features(&o, roi, &mask, values, n, &r, err, sizeof err) == 0)) {
+        if (o.round)
+            fputs("radc: intensities rounded to integers\n", stderr);
+        if (resegment) {
+            size_t before = 0;
+            for (size_t i = 0; i < mask.nx * mask.ny * mask.nz; i++)
+                before += mask.data[i] > 0.5;
+            fprintf(stderr, "radc: re-segmentation: range %.10g to %.10g, %zu of %zu "
+                            "voxels removed\n",
+                    isnan(o.reseg_min) ? -INFINITY : o.reseg_min,
+                    isnan(o.reseg_max) ? INFINITY : o.reseg_max, before - n, before);
+        }
         if (!binned && !o.family)
             fputs("radc: skipped " BINNED ": a bin option is necessary (--bin-number, "
                   "or --bin-size with --bin-min or --bin-min-roi)\n", stderr);
@@ -550,5 +600,6 @@ int main(int argc, char **argv)
     free(values);
     radc_image_free(&img);
     radc_image_free(&mask);
+    radc_image_free(&kept);
     return status;
 }

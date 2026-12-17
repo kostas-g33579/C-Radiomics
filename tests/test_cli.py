@@ -55,6 +55,15 @@ def main():
         r = run(*options)
         check("rejects " + " ".join(options), r.returncode == 2 and r.stdout == "")
 
+    # Re-segmentation removes the 7 voxels of level 6 and reports it.
+    r = run("--reseg-max", "4", "--bin-size", "1", "--bin-min", "1")
+    check("re-segmentation", r.returncode == 0
+          and "range -inf to 4, 7 of 74 voxels removed" in r.stderr
+          and "ROI maximum in bin 4, upper bound 4 in bin 4" in r.stderr
+          and "intensity_statistics,maximum,84IY,4\n" in r.stdout)
+    r = run("--reseg-min", "2", "--reseg-max", "1")
+    check("empty range", r.returncode == 2 and r.stdout == "")
+
     # Over the GLCM limit: only those families are skipped, exit status 3.
     r = run("--bin-number", "6", "--max-levels", "5")
     check("level limit", r.returncode == 3 and csv_only(r.stdout)

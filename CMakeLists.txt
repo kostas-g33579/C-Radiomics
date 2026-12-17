@@ -46,6 +46,16 @@ add_test(NAME ibsi1_digital_phantom
     --mask ${PHANTOM}/mask/mask.nii.gz
     --reference ${CMAKE_SOURCE_DIR}/tests/reference/ibsi1_digital_phantom.csv
     --bin-size 1 --bin-min-roi)
+# IBSI configuration A: the first reference check of re-segmentation and binning.
+set(CT ${CMAKE_SOURCE_DIR}/data/ibsi_1_ct_radiomics_phantom)
+add_test(NAME ibsi1_config_a
+  COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_reference.py
+    --radc $<TARGET_FILE:radc_cli>
+    --image ${CT}/image/phantom.nii.gz
+    --mask ${CT}/mask/mask.nii.gz
+    --reference ${CMAKE_SOURCE_DIR}/tests/reference/ibsi1_config_a.csv
+    --bin-size 25
+    -- --bin-min -500 --round-intensities --reseg-min -500 --reseg-max 400)
 add_test(NAME cli
   COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_cli.py
     $<TARGET_FILE:radc_cli>
