@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check the discretisation options of the radc CLI and what it writes to stderr."""
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -21,7 +22,7 @@ def main():
     def csv_only(out):
         lines = out.splitlines()
         return (lines[:1] == ["family,feature,code,value"]
-                and all(line.startswith(("intensity_", "glcm_", "glrlm_", "glszm_", "gldzm_", "ngtdm_", "ngldm_")) for line in lines[1:]))
+                and all(line.startswith(("intensity_", "morphology,", "glcm_", "glrlm_", "glszm_", "gldzm_", "ngtdm_", "ngldm_")) for line in lines[1:]))
 
     r = run()
     check("no bin option", r.returncode == 0 and csv_only(r.stdout)
@@ -85,6 +86,7 @@ def main():
             struct.pack_into("<i", header, 0, 348)
             struct.pack_into("<4h", header, 40, 3, 3, 1, 1)
             struct.pack_into("<h", header, 70, 2)  # uint8
+            struct.pack_into("<3f", header, 80, 1.0, 1.0, 1.0)  # spacing
             struct.pack_into("<f", header, 108, 352.0)
             header[344:348] = b"n+1\0"
             with open(path, "wb") as f:
@@ -106,6 +108,41 @@ def main():
             r = subprocess.run([radc, *paths, "--bin-number", "2", "--family", family],
                                capture_output=True, text=True)
             check("one slice note, " + family, r.stderr.count(note) == expected)
+
+    # Morphology needs no bin option.
+    r = run("--family", "morphology")
+    check("morphology alone", r.returncode == 0 and r.stderr == ""
+          and r.stdout.count("\nmorphology,") == 25)
+
+    # Every error names its cause and points to the help.
+    for options, message in (
+            (("--colour",), "unknown option --colour"),
+            (("--bin-number",), "--bin-number needs a value"),
+            (("--bin-number", "0"), "--bin-number: '0' is not a valid value"),
+            (("--family", "shape"), "unknown family shape"),
+            (("--bin-size", "1"), "--bin-size needs --bin-min M or --bin-min-roi"),
+            (("--bin-number", "4", "--bin-size", "1"), "exclude each other"),
+            (("--reseg-min", "2", "--reseg-max", "1"), "--reseg-min is above --reseg-max")):
+        r = run(*options)
+        check(message, r.returncode == 2 and r.stdout == "" and message in r.stderr
+              and "Try 'radc --help'." in r.stderr)
+
+    # The help and docs/cli.md list every option and family.
+    shown = subprocess.run([radc, "--help"], capture_output=True, text=True)
+    short = subprocess.run([radc, "-h"], capture_output=True, text=True)
+    check("help", shown.returncode == 0 and shown.stderr == "" and shown.stdout == short.stdout)
+    docs = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "cli.md")
+    with open(docs, encoding="utf-8") as f:
+        reference = f.read()
+    options = ("--help", "--family", "--round-intensities", "--reseg-min", "--reseg-max",
+               "--bin-number", "--bin-size", "--bin-min", "--bin-min-roi", "--max-levels")
+    families = {line.split(",")[0]
+                for line in run("--bin-number", "6").stdout.splitlines()[1:]}
+    check("family count", len(families) == 11)
+    for name in (*options, *sorted(families)):
+        check("documented: " + name, name in shown.stdout and name in reference)
+    for name in set(re.findall(r"--[a-z][a-z-]*", shown.stdout)):
+        check("unexpected option in help: " + name, name in options)
 
     # A set minimum above the data is an error, with no partial CSV.
     r = run("--bin-size", "1", "--bin-min", "2")

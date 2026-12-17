@@ -171,3 +171,24 @@ parameter alpha 0. Other distances and alpha values are not offered.
 - A voxel without neighbours has dependence 1, so no feature is undefined for a
   non-empty ROI.
 - N_g does not change the values. `--max-levels` applies.
+
+## Morphology
+
+Family `morphology`, the 25 features that have IBSI reference values. The oriented
+bounding box and minimum volume enclosing ellipsoid features have none and are not
+computed.
+
+- Mesh: marching cubes at level 0.5 on the morphological mask, padded with zeros.
+  The lookup tables are from PyRadiomics (`src/marching_cubes_tables.h`, BSD
+  3-Clause). Mesh values depend on the algorithm.
+- Spacing comes from the image header (mm). The bounding box is aligned with the
+  image axes; rotations in the header are not applied.
+- Principal axes: the covariance of the voxel centres is divided by N - 1. The
+  manual does not say; the digital phantom references require it (with N, the minor
+  and least axis lengths are outside their tolerances).
+- Area of the enclosing ellipsoid: Legendre series up to nu = 20, as in the manual.
+- Moran's I and Geary's C are exact over all pairs of intensity voxels, with no
+  subsampling: about 9 s for 115,000 voxels, growing with the square of the count.
+- `nan` cases: enclosing ellipsoid densities of a flat ROI (least axis 0), Moran and
+  Geary with one voxel or constant intensity, centre of mass shift if the
+  intensities sum to 0.

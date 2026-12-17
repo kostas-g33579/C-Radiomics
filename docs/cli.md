@@ -1,0 +1,124 @@
+# radc command reference
+
+    radc <image> <mask> [options]
+    radc --help
+
+`radc` reads an image and a mask and writes the features of the region of interest
+(ROI) as CSV on stdout. `radc --help` prints a short version of this page.
+
+## Arguments
+
+| Argument | Meaning |
+|---|---|
+| `<image>` | 3D NIfTI-1 image, `.nii` or `.nii.gz`, single file (magic `n+1`). `scl_slope` and `scl_inter` are applied. Data types: uint8, int8, int16, uint16, int32, uint32, float32, float64. |
+| `<mask>` | NIfTI-1 mask with the same dimensions. Voxels above 0.5 belong to the ROI. |
+
+Both come first, in this order. Options may follow in any order; if one is given
+twice, the last value is used.
+
+## Options
+
+| Option | Value | Default | Meaning |
+|---|---|---|---|
+| `-h`, `--help` | none | | Print the help and exit with status 0. |
+| `--family` | a family name | all | Write this family only. |
+| `--round-intensities` | none | off | Round intensities to integers, halves away from zero. IBSI asks for it for its CT phantom. |
+| `--reseg-min` | number A | none | Remove voxels with intensity below A from the intensity mask (A itself stays). |
+| `--reseg-max` | number B | none | Remove voxels above B (B itself stays). Not below A. |
+| `--bin-number` | integer N, 1 to 16777216 | none | Fixed bin number: N bins between the ROI minimum and maximum (IBSI K15C). |
+| `--bin-size` | number W above 0 | none | Fixed bin size: bins of width W (IBSI Q3RU). Needs `--bin-min` or `--bin-min-roi`. |
+| `--bin-min` | number M | none | Lower edge of the first bin. No ROI value may be below M. Only with `--bin-size`. |
+| `--bin-min-roi` | none | off | Use the ROI minimum as the lower edge. Only with `--bin-size`. |
+| `--max-levels` | integer N, 1 to 16777216 | 4096 | Most grey levels a texture family accepts. |
+
+`--bin-number` and `--bin-size` exclude each other, as do `--bin-min` and
+`--bin-min-roi`.
+
+There is no default discretisation: IBSI defines none, and the choice depends on the
+modality. For calibrated units (CT, PET) a fixed bin size with a set minimum is
+usual; for arbitrary units (raw MRI) a fixed bin number. Report the settings with
+the results; `radc` writes them to stderr.
+
+`--max-levels` catches configuration errors such as a bin size that is too small. It
+is not a memory safeguard: the GLCM matrix takes N x N x 8 bytes (128 MiB at 4096,
+2 GiB at 16384).
+
+## Order of processing
+
+1. Read image and mask.
+2. `--round-intensities`.
+3. `--reseg-min`, `--reseg-max`: give the intensity mask. The morphological mask
+   stays as read.
+4. Discretise the intensity mask (histogram and texture families).
+
+## Families
+
+| Family | Needs a bin option | Features | Mask used |
+|---|---|---|---|
+| `intensity_statistics` | no | 18 | intensity |
+| `morphology` | no | 25 | shape: morphological; values: intensity |
+| `intensity_histogram` | yes | 23 | intensity |
+| `glcm_3d_averaged` | yes | 25 | intensity |
+| `glcm_3d_merged` | yes | 25 | intensity |
+| `glrlm_3d_averaged` | yes | 16 | intensity |
+| `glrlm_3d_merged` | yes | 16 | intensity |
+| `glszm_3d` | yes | 16 | intensity |
+| `gldzm_3d` | yes | 16 | zones: intensity; distances: morphological |
+| `ngtdm_3d` | yes | 5 | intensity |
+| `ngldm_3d` | yes | 17 | intensity |
+
+Definitions and choices the IBSI manual leaves open: [features.md](features.md).
+
+`morphology` uses the voxel spacing of the image (mm). Moran's I and Geary's C are
+computed exactly over all voxel pairs, so their time grows with the square of the
+ROI size.
+
+## Output
+
+stdout: a header `family,feature,code,value`, then one row per feature. `code` is
+the IBSI code, values are printed with `%.10g`, and an undefined value is `nan`.
+
+stderr, one line each, when it applies:
+
+| Line starts with | Meaning |
+|---|---|
+| `radc: discretisation:` | Method and settings used. With `--reseg-max` and a bin size, also the bin of the ROI maximum and of the bound. |
+| `radc: intensities rounded` | `--round-intensities` was applied. |
+| `radc: re-segmentation:` | Range and number of voxels removed. |
+| `radc: skipped <families>: a bin option is necessary` | No bin option was given. |
+| `radc: skipped <family>: <reason>` | That family failed; the others are written. |
+| `radc: <family> is nan:` | No voxel of the ROI has a neighbour. |
+| `radc: the ROI spans one slice:` | GLCM and GLRLM of a single slice. |
+| `radc: <message>` then `Try 'radc --help'.` | Wrong usage; nothing was computed. |
+
+## Exit status
+
+| Status | Meaning |
+|---|---|
+| 0 | Complete. |
+| 1 | Error, for example an unreadable file or an empty ROI. No CSV. |
+| 2 | Wrong usage. No CSV. |
+| 3 | Partial: at least one selected family was skipped. |
+
+## Examples
+
+Shape only:
+
+    build/radc image.nii.gz mask.nii.gz --family morphology > shape.csv
+
+CT with a soft-tissue range and 25 HU bins (IBSI configuration A preparation):
+
+    build/radc ct.nii.gz mask.nii.gz --round-intensities \
+        --reseg-min -500 --reseg-max 400 --bin-size 25 --bin-min -500 > ct.csv
+
+Arbitrary intensity units (MRI), 32 bins:
+
+    build/radc mri.nii.gz mask.nii.gz --bin-number 32 > mri.csv
+
+## Helper scripts
+
+| Command | Purpose |
+|---|---|
+| `scripts/fetch_ibsi_data.sh` | Download the IBSI 1 digital phantom (CC BY 4.0) and CT phantom (CC BY-NC 3.0, non-commercial) into `data/`. No arguments. |
+| `python3 tests/compare_reference.py --help` | Compare a `radc` run with a reference CSV. Options for `radc` that it does not know itself go after `--`. |
+| `ctest --test-dir build --output-on-failure` | All tests; needs the data. |

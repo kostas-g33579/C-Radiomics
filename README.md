@@ -19,6 +19,7 @@ License: MIT.
 
 ## Usage
 
+    build/radc --help
     build/radc <image> <mask> > out.csv
     build/radc <image> <mask> --bin-number 32 > out.csv
     build/radc <image> <mask> --bin-size 25 --bin-min -500 > out.csv
@@ -27,7 +28,7 @@ License: MIT.
 Histogram and texture features need discretised intensities. There is no default method or bin
 number, because IBSI defines none and the best choice depends on the modality.
 Without a bin option, those families are skipped and named on stderr.
-Choose one family with `--family`: `intensity_statistics`, `intensity_histogram`,
+Choose one family with `--family`: `intensity_statistics`, `morphology`, `intensity_histogram`,
 `glcm_3d_averaged`, `glcm_3d_merged`, `glrlm_3d_averaged`, `glrlm_3d_merged`, `glszm_3d`, `gldzm_3d`, `ngtdm_3d` or `ngldm_3d`.
 
 `--bin-size` needs a lower bound: `--bin-min M`, a set value (IBSI strongly
@@ -56,6 +57,8 @@ they have no voxel pairs.
 
 Exit status: 0 complete, 1 error, 2 wrong usage, 3 partial result (a family was
 skipped).
+
+All options, output and exit statuses: [docs/cli.md](docs/cli.md).
 
 ## Results on the IBSI 1 digital phantom
 
@@ -236,10 +239,40 @@ NGLDM, 3D:
 | FCBV | dependence count entropy | 4.4 | PASS |
 | CAS9 | dependence count energy | 0.0533 | PASS |
 
+Morphology (digital phantom and CT configuration A):
+
+| IBSI code | Feature | Phantom | Config A | Result |
+|---|---|---|---|---|
+| RNU0 | volume mesh | 556 | 358000 | PASS |
+| YEKZ | volume voxel counting | 592 | 359000 | PASS |
+| C0JK | surface area | 388 | 35700 | PASS |
+| 2PR5 | surface to volume ratio | 0.698 | 0.0996 | PASS |
+| SKGS | compactness 1 | 0.0411 | 0.03 | PASS |
+| BQWJ | compactness 2 | 0.599 | 0.319 | PASS |
+| KRCK | spherical disproportion | 1.19 | 1.46 | PASS |
+| QCFX | sphericity | 0.843 | 0.683 | PASS |
+| 25C7 | asphericity | 0.186 | 0.463 | PASS |
+| KLMA | centre of mass shift | 0.672 | 52.9 | PASS |
+| L0JK | maximum 3d diameter | 13.1 | 125 | PASS |
+| TDIC | major axis length | 11.4 | 92.7 | PASS |
+| P9VJ | minor axis length | 9.31 | 81.5 | PASS |
+| 7J51 | least axis length | 8.54 | 70.1 | PASS |
+| Q3CK | elongation | 0.816 | 0.879 | PASS |
+| N17B | flatness | 0.749 | 0.756 | PASS |
+| PBX1 | volume density aabb | 0.869 | 0.486 | PASS |
+| R59B | area density aabb | 0.866 | 0.725 | PASS |
+| 6BDE | volume density aee | 1.17 | 1.29 | PASS |
+| RDD2 | area density aee | 1.36 | 1.71 | PASS |
+| R3ER | volume density convex hull | 0.961 | 0.827 | PASS |
+| 7T7F | area density convex hull | 1.03 | 1.18 | PASS |
+| 99N0 | integrated intensity | 1200 | 4.81e+06 | PASS |
+| N365 | morans i | 0.0397 | 0.0322 | PASS |
+| NPT7 | gearys c | 0.974 | 0.863 | PASS |
+
 ## Results on the IBSI 1 CT phantom, configuration A
 
 2D, no interpolation, re-segmentation -500..400 HU, fixed bin size 25 HU. Checked:
-intensity statistics and intensity histogram (the texture values of this
+intensity statistics, intensity histogram and morphology (the texture values of this
 configuration are 2D and 2.5D, which are not implemented).
 
 | Family | IBSI code | Feature | Reference | Tolerance | Result |

@@ -7,6 +7,7 @@
 #include "radc/histogram.h"
 #include "radc/image.h"
 #include "radc/intensity.h"
+#include "radc/morphology.h"
 #include "radc/ngldm.h"
 #include "radc/ngtdm.h"
 
@@ -473,6 +474,39 @@ static void test_ngldm(void)
     CHECK(radc_ngldm_compute(line, 3, 1, 1, 2, 1, &f, err, sizeof err) == -1);
 }
 
+static void test_morphology(void)
+{
+    radc_morphology f;
+    char err[256];
+    double value[] = {10}, one[] = {1};
+    radc_image img = {1, 1, 1, {2, 2, 2}, value};
+    radc_image mask = {1, 1, 1, {2, 2, 2}, one};
+
+    /* One voxel of side 2 meshes into an octahedron of half-diagonal 1. */
+    CHECK(radc_morphology_compute(&img, &mask, &mask, &f, err, sizeof err) == 0);
+    CHECK(near(f.volume_mesh, 4.0 / 3.0) && near(f.surface_area, 4 * sqrt(3.0)));
+    CHECK(near(f.volume_voxel_counting, 8) && near(f.maximum_3d_diameter, 2));
+    CHECK(near(f.volume_density_aabb, 1.0 / 6.0));
+    CHECK(near(f.volume_density_convex_hull, 1) && near(f.area_density_convex_hull, 1));
+    CHECK(near(f.integrated_intensity, 40.0 / 3.0) && near(f.centre_of_mass_shift, 0));
+    CHECK(f.major_axis_length == 0 && isnan(f.elongation));
+    CHECK(isnan(f.volume_density_aee) && isnan(f.morans_i) && isnan(f.gearys_c));
+
+    /* A 2x1x1 row, anisotropic: centres 3 apart, values 1 and 3. */
+    double row[] = {1, 3}, both[] = {1, 1};
+    radc_image img2 = {2, 1, 1, {3, 1, 1}, row};
+    radc_image mask2 = {2, 1, 1, {3, 1, 1}, both};
+    CHECK(radc_morphology_compute(&img2, &mask2, &mask2, &f, err, sizeof err) == 0);
+    /* Sample variance of -1.5 and 1.5 is 4.5. */
+    CHECK(near(f.major_axis_length, 4 * sqrt(4.5)) && near(f.centre_of_mass_shift, 0.75));
+    CHECK(near(f.morans_i, -1) && near(f.gearys_c, 1));
+    CHECK(f.least_axis_length == 0 && isnan(f.volume_density_aee));
+    CHECK(!isnan(f.maximum_3d_diameter) && near(f.maximum_3d_diameter, 6));
+
+    img2.spacing[1] = 0;
+    CHECK(radc_morphology_compute(&img2, &mask2, &mask2, &f, err, sizeof err) == -1);
+}
+
 static void test_intensity(void)
 {
     double sorted[] = {1, 2, 3, 4};
@@ -508,6 +542,7 @@ int main(void)
     test_gldzm();
     test_ngtdm();
     test_ngldm();
+    test_morphology();
     test_intensity();
     printf("%d failure(s)\n", failures);
     return failures != 0;

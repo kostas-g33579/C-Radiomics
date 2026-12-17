@@ -40,3 +40,28 @@ intensity_histogram,maximum_histogram_gradient,12CE,11000,100,strong
 intensity_histogram,maximum_histogram_gradient_intensity,8E6O,21,0,strong
 intensity_histogram,minimum_histogram_gradient,VQB3,-10100,100,strong
 intensity_histogram,minimum_histogram_gradient_intensity,RHQZ,24,0,strong
+morphology,volume_mesh,RNU0,358000,5000,very strong
+morphology,volume_voxel_counting,YEKZ,359000,5000,strong
+morphology,surface_area,C0JK,35700,300,strong
+morphology,surface_to_volume_ratio,2PR5,0.0996,0.0005,strong
+morphology,compactness_1,SKGS,0.03,0.0001,strong
+morphology,compactness_2,BQWJ,0.319,0.001,strong
+morphology,spherical_disproportion,KRCK,1.46,0.01,strong
+morphology,sphericity,QCFX,0.683,0.001,strong
+morphology,asphericity,25C7,0.463,0.002,strong
+morphology,centre_of_mass_shift,KLMA,52.9,28.7,strong
+morphology,maximum_3d_diameter,L0JK,125,1,strong
+morphology,major_axis_length,TDIC,92.7,0.4,very strong
+morphology,minor_axis_length,P9VJ,81.5,0.4,very strong
+morphology,least_axis_length,7J51,70.1,0.3,strong
+morphology,elongation,Q3CK,0.879,0.001,strong
+morphology,flatness,N17B,0.756,0.001,strong
+morphology,volume_density_aabb,PBX1,0.486,0.003,strong
+morphology,area_density_aabb,R59B,0.725,0.003,strong
+morphology,volume_density_aee,6BDE,1.29,0.01,strong
+morphology,area_density_aee,RDD2,1.71,0.01,moderate
+morphology,volume_density_convex_hull,R3ER,0.827,0.001,moderate
+morphology,area_density_convex_hull,7T7F,1.18,0.01,moderate
+morphology,integrated_intensity,99N0,4.81e+06,320000,strong
+morphology,morans_i,N365,0.0322,0.0002,moderate
+morphology,gearys_c,NPT7,0.863,0.001,moderate

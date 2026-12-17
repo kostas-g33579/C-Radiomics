@@ -6,6 +6,7 @@
 #include "radc/histogram.h"
 #include "radc/image.h"
 #include "radc/intensity.h"
+#include "radc/morphology.h"
 #include "radc/ngldm.h"
 #include "radc/ngtdm.h"
 
@@ -16,6 +17,7 @@
 #include <string.h>
 
 #define STATISTICS "intensity_statistics"
+#define MORPHOLOGY "morphology"
 #define HISTOGRAM "intensity_histogram"
 #define GLCM_AVERAGED "glcm_3d_averaged"
 #define GLCM_MERGED "glcm_3d_merged"
@@ -60,6 +62,35 @@ static void print_statistics(const radc_intensity *f)
     ROW(STATISTICS, quartile_coefficient_of_dispersion, "9S40");
     ROW(STATISTICS, energy, "N8CA");
     ROW(STATISTICS, root_mean_square, "5ZWQ");
+}
+
+static void print_morphology(const radc_morphology *f)
+{
+    ROW(MORPHOLOGY, volume_mesh, "RNU0");
+    ROW(MORPHOLOGY, volume_voxel_counting, "YEKZ");
+    ROW(MORPHOLOGY, surface_area, "C0JK");
+    ROW(MORPHOLOGY, surface_to_volume_ratio, "2PR5");
+    ROW(MORPHOLOGY, compactness_1, "SKGS");
+    ROW(MORPHOLOGY, compactness_2, "BQWJ");
+    ROW(MORPHOLOGY, spherical_disproportion, "KRCK");
+    ROW(MORPHOLOGY, sphericity, "QCFX");
+    ROW(MORPHOLOGY, asphericity, "25C7");
+    ROW(MORPHOLOGY, centre_of_mass_shift, "KLMA");
+    ROW(MORPHOLOGY, maximum_3d_diameter, "L0JK");
+    ROW(MORPHOLOGY, major_axis_length, "TDIC");
+    ROW(MORPHOLOGY, minor_axis_length, "P9VJ");
+    ROW(MORPHOLOGY, least_axis_length, "7J51");
+    ROW(MORPHOLOGY, elongation, "Q3CK");
+    ROW(MORPHOLOGY, flatness, "N17B");
+    ROW(MORPHOLOGY, volume_density_aabb, "PBX1");
+    ROW(MORPHOLOGY, area_density_aabb, "R59B");
+    ROW(MORPHOLOGY, volume_density_aee, "6BDE");
+    ROW(MORPHOLOGY, area_density_aee, "RDD2");
+    ROW(MORPHOLOGY, volume_density_convex_hull, "R3ER");
+    ROW(MORPHOLOGY, area_density_convex_hull, "7T7F");
+    ROW(MORPHOLOGY, integrated_intensity, "99N0");
+    ROW(MORPHOLOGY, morans_i, "N365");
+    ROW(MORPHOLOGY, gearys_c, "NPT7");
 }
 
 static void print_histogram(const radc_histogram *f)
@@ -210,7 +241,8 @@ static void print_ngldm(const radc_ngldm *f)
 
 static int is_family(const char *name)
 {
-    return strcmp(name, STATISTICS) == 0 || strcmp(name, HISTOGRAM) == 0 ||
+    return strcmp(name, STATISTICS) == 0 || strcmp(name, MORPHOLOGY) == 0 ||
+           strcmp(name, HISTOGRAM) == 0 ||
            strcmp(name, GLCM_AVERAGED) == 0 || strcmp(name, GLCM_MERGED) == 0 ||
            strcmp(name, GLRLM_AVERAGED) == 0 || strcmp(name, GLRLM_MERGED) == 0 ||
            strcmp(name, GLSZM) == 0 || strcmp(name, GLDZM) == 0 ||
@@ -222,17 +254,54 @@ static int selected(const options *o, const char *family)
     return !o->family || strcmp(o->family, family) == 0;
 }
 
-static int usage(void)
-{
-    fputs("usage: radc <image> <mask> [--family NAME]\n"
-          "            [--bin-number N | --bin-size W (--bin-min M | --bin-min-roi)]\n"
-          "            [--max-levels N]   (grey level limit of the texture families)\n"
-          "            [--round-intensities] [--reseg-min A] [--reseg-max B]\n"
-          "families: " STATISTICS ", and with a bin option " BINNED "\n"
-          "exit status: 0 complete, 1 error, 2 usage, 3 partial (a family was skipped)\n",
-          stderr);
-    return 2;
-}
+/* Kept in step with docs/cli.md; tests/test_cli.py checks both. */
+static const char HELP[] =
+"radc: IBSI radiomics features of one region of interest, as CSV on stdout.\n"
+"\n"
+"usage: radc <image> <mask> [options]\n"
+"       radc --help\n"
+"\n"
+"arguments:\n"
+"  <image>   3D NIfTI-1 image, .nii or .nii.gz (single file, magic n+1)\n"
+"  <mask>    NIfTI-1 mask of the same size; voxels above 0.5 are the ROI\n"
+"\n"
+"options:\n"
+"  -h, --help            print this help and exit\n"
+"  --family NAME         write one family only (default: all that can be computed)\n"
+"\n"
+"  preparation of the ROI, applied in this order:\n"
+"  --round-intensities   round intensities to integers, halves away from zero\n"
+"  --reseg-min A         drop voxels below A from the intensity mask\n"
+"  --reseg-max B         drop voxels above B from the intensity mask\n"
+"\n"
+"  discretisation, needed by the histogram and texture families; no default:\n"
+"  --bin-number N        fixed bin number: N bins from ROI minimum to maximum\n"
+"  --bin-size W          fixed bin size: bins of width W; needs one of the next two\n"
+"  --bin-min M           lower edge of the first bin (no ROI value may be below M)\n"
+"  --bin-min-roi         use the ROI minimum as the lower edge\n"
+"\n"
+"  limits:\n"
+"  --max-levels N        most grey levels for a texture family (default 4096)\n"
+"\n"
+"families without a bin option:\n"
+"  intensity_statistics  morphology\n"
+"families that need --bin-number or --bin-size:\n"
+"  intensity_histogram   glcm_3d_averaged    glcm_3d_merged\n"
+"  glrlm_3d_averaged     glrlm_3d_merged     glszm_3d\n"
+"  gldzm_3d              ngtdm_3d            ngldm_3d\n"
+"\n"
+"output: a CSV with columns family,feature,code,value (code is the IBSI code).\n"
+"An undefined value is nan. Settings used and skipped families go to stderr.\n"
+"\n"
+"exit status: 0 complete, 1 error, 2 wrong usage, 3 partial (a family skipped)\n"
+"\n"
+"examples:\n"
+"  radc image.nii.gz mask.nii.gz --family morphology\n"
+"  radc ct.nii.gz mask.nii.gz --reseg-min -500 --reseg-max 400 \\\n"
+"       --bin-size 25 --bin-min -500\n"
+"  radc mri.nii.gz mask.nii.gz --bin-number 32\n"
+"\n"
+"Full reference: docs/cli.md\n";
 
 /* A finite number with nothing after it. */
 static int parse_number(const char *s, double *out)
@@ -242,10 +311,21 @@ static int parse_number(const char *s, double *out)
     return end != s && *end == '\0' && isfinite(*out) ? 0 : -1;
 }
 
-static int parse_options(int argc, char **argv, options *o)
+/* A whole number from 1 to RADC_MAX_LEVELS. */
+static int parse_count(double number, int *out)
 {
-    if (argc < 3)
+    if (number != floor(number) || number < 1 || number > RADC_MAX_LEVELS)
         return -1;
+    *out = (int)number;
+    return 0;
+}
+
+static int parse_options(int argc, char **argv, options *o, char *err, size_t errlen)
+{
+    if (argc < 3) {
+        snprintf(err, errlen, "an image and a mask are required");
+        return -1;
+    }
     o->image = argv[1];
     o->mask = argv[2];
     for (int i = 3; i < argc; i++) {
@@ -259,53 +339,66 @@ static int parse_options(int argc, char **argv, options *o)
             o->round = 1;
             continue;
         }
-        if (i + 1 >= argc)
+        if (strcmp(name, "--family") != 0 && strcmp(name, "--bin-number") != 0 &&
+            strcmp(name, "--bin-size") != 0 && strcmp(name, "--bin-min") != 0 &&
+            strcmp(name, "--reseg-min") != 0 && strcmp(name, "--reseg-max") != 0 &&
+            strcmp(name, "--max-levels") != 0) {
+            snprintf(err, errlen, "unknown option %s", name);
             return -1;
+        }
+        if (i + 1 >= argc) {
+            snprintf(err, errlen, "%s needs a value", name);
+            return -1;
+        }
         const char *value = argv[++i];
         if (strcmp(name, "--family") == 0) {
-            if (!is_family(value))
+            if (!is_family(value)) {
+                snprintf(err, errlen, "unknown family %s", value);
                 return -1;
+            }
             o->family = value;
             continue;
         }
-        if (parse_number(value, &number) != 0)
-            return -1;
-        if (strcmp(name, "--bin-number") == 0) {
-            if (number != floor(number) || number < 1 || number > RADC_MAX_LEVELS)
-                return -1;
-            o->bins = (int)number;
-        } else if (strcmp(name, "--bin-size") == 0) {
-            if (number <= 0)
-                return -1;
-            o->width = number;
-        } else if (strcmp(name, "--max-levels") == 0) {
-            if (number != floor(number) || number < 1 || number > RADC_MAX_LEVELS)
-                return -1;
-            o->max_levels = (int)number;
-        } else if (strcmp(name, "--reseg-min") == 0) {
-            o->reseg_min = number;
-        } else if (strcmp(name, "--reseg-max") == 0) {
-            o->reseg_max = number;
-        } else if (strcmp(name, "--bin-min") == 0) {
+        int valid = parse_number(value, &number) == 0;
+        if (valid && strcmp(name, "--bin-number") == 0)
+            valid = parse_count(number, &o->bins) == 0;
+        else if (valid && strcmp(name, "--max-levels") == 0)
+            valid = parse_count(number, &o->max_levels) == 0;
+        else if (valid && strcmp(name, "--bin-size") == 0)
+            valid = (o->width = number) > 0;
+        else if (valid && strcmp(name, "--bin-min") == 0)
             o->minimum = number;
-        } else {
+        else if (valid && strcmp(name, "--reseg-min") == 0)
+            o->reseg_min = number;
+        else if (valid)
+            o->reseg_max = number;
+        if (!valid) {
+            snprintf(err, errlen, "%s: '%s' is not a valid value", name, value);
             return -1;
         }
     }
+
     int fbs = !isnan(o->width);
-    if (o->reseg_min > o->reseg_max) /* false if either is NaN */
-        return -1;
     int set_minimum = !isnan(o->minimum);
-    if ((o->bins && fbs) || (set_minimum && o->roi_minimum) ||
-        (!fbs && (set_minimum || o->roi_minimum)))
-        return -1;
+    const char *problem = NULL;
+    if (o->reseg_min > o->reseg_max) /* false if either is NaN */
+        problem = "--reseg-min is above --reseg-max";
+    else if (o->bins && fbs)
+        problem = "--bin-number and --bin-size exclude each other";
+    else if (set_minimum && o->roi_minimum)
+        problem = "--bin-min and --bin-min-roi exclude each other";
+    else if (!fbs && (set_minimum || o->roi_minimum))
+        problem = "--bin-min and --bin-min-roi need --bin-size";
     /* IBSI Q3RU: the lower bound is user-set or data-driven, never implied. */
-    if (fbs && !set_minimum && !o->roi_minimum) {
-        fputs("radc: --bin-size needs --bin-min M or --bin-min-roi\n", stderr);
+    else if (fbs && !set_minimum && !o->roi_minimum)
+        problem = "--bin-size needs --bin-min M or --bin-min-roi";
+    else if (o->family && strcmp(o->family, STATISTICS) != 0 &&
+             strcmp(o->family, MORPHOLOGY) != 0 && !o->bins && !fbs)
+        problem = "this family needs --bin-number or --bin-size";
+    if (problem) {
+        snprintf(err, errlen, "%s", problem);
         return -1;
     }
-    if (o->family && strcmp(o->family, STATISTICS) != 0 && !o->bins && !fbs)
-        return -1;
     return 0;
 }
 
@@ -335,6 +428,8 @@ static void report_discretisation(const options *o, const double *values, size_t
 
 typedef struct {
     radc_intensity statistics;
+    radc_morphology morphology;
+    int has_morphology;
     radc_histogram histogram;
     radc_glcm averaged, merged;
     radc_glrlm run_averaged, run_merged;
@@ -520,13 +615,23 @@ int main(int argc, char **argv)
 {
     options o = {.width = NAN, .minimum = NAN, .max_levels = RADC_GLCM_MAX_LEVELS,
                  .reseg_min = NAN, .reseg_max = NAN};
-    if (parse_options(argc, argv, &o) != 0)
-        return usage();
+    for (int i = 1; i < argc; i++)
+        if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
+            fputs(HELP, stdout);
+            return 0;
+        }
+    char problem[256] = "";
+    if (parse_options(argc, argv, &o, problem, sizeof problem) != 0) {
+        fprintf(stderr, "radc: %s\nTry 'radc --help'.\n", problem);
+        return 2;
+    }
 
     /* Without a bin option only the intensity statistics can be computed. */
     int binned = o.bins || !isnan(o.width);
     int want_statistics = selected(&o, STATISTICS);
-    int want_binned = binned && !(o.family && strcmp(o.family, STATISTICS) == 0);
+    int want_morphology = selected(&o, MORPHOLOGY);
+    int want_binned = binned && !(o.family && (strcmp(o.family, STATISTICS) == 0 ||
+                                               strcmp(o.family, MORPHOLOGY) == 0));
 
     int resegment = !isnan(o.reseg_min) || !isnan(o.reseg_max);
     radc_image img = {0}, mask = {0}, kept = {0};
@@ -557,6 +662,17 @@ int main(int argc, char **argv)
          radc_intensity_compute(values, n, &r.statistics, err, sizeof err) == 0) &&
         (!want_binned ||
          binned_features(&o, roi, &mask, values, n, &r, err, sizeof err) == 0)) {
+        /* Like the texture families, a failing morphology is skipped with its reason. */
+        if (want_morphology) {
+            char reason[256] = "";
+            if (radc_morphology_compute(&img, &mask, roi, &r.morphology, reason,
+                                        sizeof reason) == 0) {
+                r.has_morphology = 1;
+            } else {
+                fprintf(stderr, "radc: skipped " MORPHOLOGY ": %s\n", reason);
+                r.skipped = 1;
+            }
+        }
         if (o.round)
             fputs("radc: intensities rounded to integers\n", stderr);
         if (resegment) {
@@ -574,6 +690,8 @@ int main(int argc, char **argv)
         puts("family,feature,code,value");
         if (want_statistics)
             print_statistics(&r.statistics);
+        if (r.has_morphology)
+            print_morphology(&r.morphology);
         if (want_binned && selected(&o, HISTOGRAM))
             print_histogram(&r.histogram);
         if (r.has_averaged)

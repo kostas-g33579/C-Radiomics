@@ -30,3 +30,10 @@
   statistics (18) and intensity histogram (23), with the tolerances given there.
   A tolerance shown as a dash is 0.
 - Settings: https://ibsi.readthedocs.io/en/latest/05_Reference_data_sets.html
+
+## Morphology
+
+- 25 features in each CSV, from the same page on 2026-12-17, with the tolerances
+  given there (the digital phantom has non-zero tolerances for this family). Codes
+  checked against arXiv:1612.07003. Features without reference values (oriented
+  bounding box, minimum volume enclosing ellipsoid) are not included.

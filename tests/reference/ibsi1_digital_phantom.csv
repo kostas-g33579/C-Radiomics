@@ -176,3 +176,28 @@ ngldm_3d,grey_level_variance,1PFV,3.05,0,very strong
 ngldm_3d,dependence_count_variance,DNX2,22.1,0,very strong
 ngldm_3d,dependence_count_entropy,FCBV,4.4,0,very strong
 ngldm_3d,dependence_count_energy,CAS9,0.0533,0,very strong
+morphology,volume_mesh,RNU0,556,4,very strong
+morphology,volume_voxel_counting,YEKZ,592,4,very strong
+morphology,surface_area,C0JK,388,3,very strong
+morphology,surface_to_volume_ratio,2PR5,0.698,0.004,very strong
+morphology,compactness_1,SKGS,0.0411,0.0003,strong
+morphology,compactness_2,BQWJ,0.599,0.004,strong
+morphology,spherical_disproportion,KRCK,1.19,0.01,strong
+morphology,sphericity,QCFX,0.843,0.005,very strong
+morphology,asphericity,25C7,0.186,0.001,strong
+morphology,centre_of_mass_shift,KLMA,0.672,0.004,very strong
+morphology,maximum_3d_diameter,L0JK,13.1,0.1,strong
+morphology,major_axis_length,TDIC,11.4,0.1,very strong
+morphology,minor_axis_length,P9VJ,9.31,0.06,very strong
+morphology,least_axis_length,7J51,8.54,0.05,very strong
+morphology,elongation,Q3CK,0.816,0.005,very strong
+morphology,flatness,N17B,0.749,0.005,very strong
+morphology,volume_density_aabb,PBX1,0.869,0.005,strong
+morphology,area_density_aabb,R59B,0.866,0.005,strong
+morphology,volume_density_aee,6BDE,1.17,0.01,moderate
+morphology,area_density_aee,RDD2,1.36,0.01,moderate
+morphology,volume_density_convex_hull,R3ER,0.961,0.006,strong
+morphology,area_density_convex_hull,7T7F,1.03,0.01,strong
+morphology,integrated_intensity,99N0,1200,10,moderate
+morphology,morans_i,N365,0.0397,0.0003,strong
+morphology,gearys_c,NPT7,0.974,0.006,strong

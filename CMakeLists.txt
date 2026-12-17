@@ -18,6 +18,9 @@ add_library(radc STATIC
   src/gldzm.c
   src/glrlm.c
   src/glszm.c
+  src/hull.c
+  src/mesh.c
+  src/morphology.c
   src/histogram.c
   src/intensity.c
   src/ngldm.c

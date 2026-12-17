@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Run the radc CLI and compare its output with IBSI reference values."""
+"""Run the radc CLI and compare its output with IBSI reference values.
+
+A value passes if it equals the reference after rounding both to 3 significant
+digits, or differs by no more than the tolerance. Exit status 1 if any fails.
+"""
 import argparse
 import csv
 import io
@@ -17,12 +21,15 @@ def matches(expected, got, tolerance):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("--radc", "--image", "--mask", "--reference"):
-        parser.add_argument(name, required=True)
-    parser.add_argument("--family")
-    parser.add_argument("--bin-number")
-    parser.add_argument("--bin-size")
-    parser.add_argument("--bin-min-roi", action="store_true")
+    parser.add_argument("--radc", required=True, help="path to the radc program")
+    parser.add_argument("--image", required=True, help="NIfTI image")
+    parser.add_argument("--mask", required=True, help="NIfTI mask")
+    parser.add_argument("--reference", required=True,
+                        help="CSV with family,feature,code,value,tolerance,consensus")
+    parser.add_argument("--family", help="compare only this family")
+    parser.add_argument("--bin-number", help="passed to radc")
+    parser.add_argument("--bin-size", help="passed to radc")
+    parser.add_argument("--bin-min-roi", action="store_true", help="passed to radc")
     parser.add_argument("extra", nargs="*", help="further radc options, after --")
     args = parser.parse_args()
 

@@ -159,9 +159,11 @@ Done when: the config A intensity statistics and intensity histogram features PA
 with --bin-size 25 --bin-min -500.
 
 ### M4. Morphology
-- [ ] Mesh from the mask (marching cubes), volume, surface area, then the shape
+- [x] Mesh from the mask (marching cubes), volume, surface area, then the shape
       features that depend on them. Check the mesh method in the IBSI manual first;
       morphology values depend on it.
+Result: the 25 features with reference values pass on the digital phantom and on
+config A (command reference: docs/cli.md).
 Done when: morphology features with reference values PASS.
 
 ### M5. CT phantom configurations (optional)
