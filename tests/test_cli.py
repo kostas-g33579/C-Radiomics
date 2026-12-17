@@ -88,9 +88,11 @@ def main():
         note = "3D texture features dominated by through-plane directions"
         check("one slice note", r.stderr.count(note) == 1
               and note not in run("--bin-number", "6").stderr)
-        r = subprocess.run([radc, *paths, "--bin-number", "2", "--family", "glcm_3d_merged"],
-                           capture_output=True, text=True)
-        check("no note without GLRLM", note not in r.stderr)
+        for family, expected in (("glcm_3d_merged", 1), ("glrlm_3d_averaged", 1),
+                                 ("glszm_3d", 0), ("intensity_histogram", 0)):
+            r = subprocess.run([radc, *paths, "--bin-number", "2", "--family", family],
+                               capture_output=True, text=True)
+            check("one slice note, " + family, r.stderr.count(note) == expected)
 
     # A set minimum above the data is an error, with no partial CSV.
     r = run("--bin-size", "1", "--bin-min", "2")

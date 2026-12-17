@@ -366,8 +366,9 @@ static int binned_features(const options *o, const radc_image *mask, const doubl
         glrlm(o, GLRLM_MERGED, RADC_GLRLM_3D_MERGED, volume, mask, ng,
               &out->run_merged, &out->has_run_merged, out);
         glszm(o, volume, mask, ng, out);
-        /* GLCM leaves the empty z directions out; GLRLM counts their unit runs. */
-        if ((out->has_run_averaged || out->has_run_merged) && one_slice(mask))
+        /* Only for the direction-based families, GLCM and GLRLM. */
+        if ((out->has_averaged || out->has_merged ||
+             out->has_run_averaged || out->has_run_merged) && one_slice(mask))
             fputs("radc: the ROI spans one slice: 3D texture features dominated by "
                   "through-plane directions\n", stderr);
     }

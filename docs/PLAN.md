@@ -125,7 +125,7 @@ Done when: all IH features with reference values PASS.
       "3D averaged" and "3D merged". Add reference rows per method.
 - [x] GLRLM: same aggregation methods.
 - [x] GLSZM (26-connectivity).
-- [ ] GLDZM, NGTDM, NGLDM: one at a time.
+- [ ] GLDZM, NGTDM, NGLDM: one at a time. --max-levels applies to each.
 Done when: each family PASS before the next one starts.
 
 ### M3b. IBSI CT configuration A: first IBSI-referenced test of discretisation

@@ -34,16 +34,17 @@ recommends one, for example -500 HU for CT or 0 SUV for PET), or `--bin-min-roi`
 the lowest intensity in the ROI. The settings used are written to stderr; report
 them with the results. The CSV on stdout holds only the features.
 
-`--max-levels N` limits the grey levels of the texture families (default 4096). It guards
+`--max-levels N` limits the grey levels of all texture families (default 4096). It guards
 against configuration errors, such as a bin size that is too small, not against
 running out of memory: the GLCM matrix takes N x N x 8 bytes (128 MiB at 4096, 2 GiB
 at 16384), and a raised limit is not checked against the memory available. Over the
 limit, those families are skipped with a reason on stderr and the other
 families are still written.
 
-When the ROI lies in a single slice, the GLRLM values are dominated by runs of length
-1 along the through-plane directions. They are written unchanged, with a note on
-stderr.
+When the ROI lies in a single slice, the direction-based families, GLCM and GLRLM,
+get a note on stderr and their values are written unchanged. In GLRLM, runs of length
+1 along the through-plane directions dominate. GLCM leaves those directions out, as
+they have no voxel pairs.
 
 Exit status: 0 complete, 1 error, 2 wrong usage, 3 partial result (a family was
 skipped).

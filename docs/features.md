@@ -70,8 +70,8 @@ for "merged" too, and the CLI says so on stderr.
 
 - Correlation and information correlation 1 are `nan` when only one grey level
   occurs.
-- N_g is limited, by default to 4096 (`--max-levels`), to catch configuration errors
-  such as a bin size that is too small. It is not a memory safeguard. Over the limit the GLCM families are skipped, the other families
+- N_g is limited for all texture families, by default to 4096 (`--max-levels`), to
+  catch configuration errors such as a bin size that is too small. It is not a memory safeguard. Over the limit the GLCM families are skipped, the other families
   are still written, and the exit status is 3.
 
 ## GLRLM (3D)
@@ -83,11 +83,13 @@ Families `glrlm_3d_averaged` (ITBB) and `glrlm_3d_merged` (IAZD).
   percentage stays between 0 and 1.
 - Every direction has runs (at least of length 1), so all 13 always take part. The
   GLCM rule about empty directions does not apply: in a one-slice ROI the 9
-  directions with a z step count, with runs of length 1. The CLI then writes a note
-  to stderr: "3D texture features dominated by through-plane directions". A slice
-  is a plane of constant z.
+  directions with a z step count, with runs of length 1.
+- When the ROI lies in one slice (a plane of constant z), the CLI writes a note to
+  stderr for the direction-based families, GLCM and GLRLM: "3D texture features
+  dominated by through-plane directions". It describes GLRLM; GLCM values then come
+  from the 4 in-plane directions only.
 - N_g does not enter any GLRLM formula except as the size of the matrix.
-- `--max-levels` applies here as to the GLCM.
+- `--max-levels` applies to all texture families.
 
 ## GLSZM (3D)
 
@@ -96,6 +98,6 @@ Family `glszm_3d` (KOBO): zones of equal grey level, 26-connected.
 - A voxel outside the ROI does not link two others.
 - No dense matrix is built: a zone can be as large as the ROI, so the features are
   computed from the list of zones.
-- `--max-levels` applies here too, so that one setting treats all texture families
-  alike. Memory does not require it for this family.
+- `--max-levels` applies to all texture families: it guards against configuration
+  errors. Memory does not require it for this family.
 - There is no one-slice note: zones have no direction.
