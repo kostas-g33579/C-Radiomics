@@ -49,7 +49,7 @@ int radc_is_family(const char *name);
 
 /*
  * Prepares the ROI and computes the features. 'img' and 'mask' are changed by
- * rounding and interpolation. Notes on the settings used and on anything skipped go
+ * rounding, interpolation and cropping to the ROI. Notes on the settings used and on anything skipped go
  * to 'log' as lines starting with "radc: ". '*partial' is set if a family or
  * feature was left out because of a failure or a limit.
  */

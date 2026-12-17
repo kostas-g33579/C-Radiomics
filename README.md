@@ -360,18 +360,18 @@ Run time, median per case on one thread, images already loaded:
 
 | Family | radc (ms) | PyRadiomics (ms) | Ratio |
 |---|---|---|---|
-| firstorder | 85 | 231 | 2.7 |
-| shape | 160 | 354 | 2.2 |
-| glcm | 183 | 719 | 3.9 |
-| glrlm | 169 | 237 | 1.4 |
-| glszm | 155 | 231 | 1.5 |
-| ngtdm | 134 | 229 | 1.7 |
-| gldm | 139 | 230 | 1.7 |
-| one call, all | 521 | 938 | 1.8 |
+| firstorder | 85 | 233 | 2.7 |
+| shape | 97 | 355 | 3.7 |
+| glcm | 87 | 713 | 8.2 |
+| glrlm | 86 | 239 | 2.8 |
+| glszm | 84 | 233 | 2.8 |
+| ngtdm | 83 | 231 | 2.8 |
+| gldm | 86 | 232 | 2.7 |
+| one call, all | 117 | 927 | 7.9 |
 
-Median per case, one thread, images already loaded. In the last row radc computes 202
-values and PyRadiomics 107. radc works on the whole image; PyRadiomics first crops to the
-ROI. Each single-family time includes the preparation every call repeats.
+Median per case, one thread, images already loaded. In the last row radc computes
+202 values and PyRadiomics 107. Both crop to the ROI first. Each single-family time
+includes the preparation every call repeats.
 
 Cases: 10 glioma and 10 meningioma, t1c, ROI 417 to 212699 voxels (median 27272).
 Left out: BraTS-MEN-00016-000, 28545 grey levels at bin width 25. Versions:

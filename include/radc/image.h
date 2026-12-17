@@ -33,6 +33,13 @@ int radc_resegment(const radc_image *img, const radc_image *mask, double min, do
 int radc_outlier_bounds(const radc_image *img, const radc_image *mask, double sigmas,
                         double *min, double *max, char *err, size_t errlen);
 
+/*
+ * Cuts both, in place, to the bounding box of the voxels with mask > 0.5. No feature
+ * depends on voxels outside it: every family treats them like the image border.
+ * Nothing changes if the sizes differ or the mask is empty.
+ */
+void radc_image_crop(radc_image *img, radc_image *mask);
+
 /* Collects the image values where mask > 0.5. The caller frees *values. */
 int radc_roi_extract(const radc_image *img, const radc_image *mask,
                      double **values, size_t *n, char *err, size_t errlen);

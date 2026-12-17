@@ -227,6 +227,25 @@ static void test_bindings(void)
 #undef FEATURES
 }
 
+static void test_crop(void)
+{
+    /* 4 x 3 x 2 image holding its own indices; the ROI spans x 1..2, y 1..2, z 1. */
+    double v[24], m[24] = {0};
+    for (int i = 0; i < 24; i++)
+        v[i] = i;
+    m[12 + 4 + 1] = m[12 + 8 + 2] = 1;
+    radc_image img = {4, 3, 2, {1, 1, 1}, v}, mask = {4, 3, 2, {1, 1, 1}, m};
+    radc_image_crop(&img, &mask);
+    CHECK(img.nx == 2 && img.ny == 2 && img.nz == 1 && mask.nx == 2);
+    CHECK(v[0] == 17 && v[1] == 18 && v[2] == 21 && v[3] == 22);
+    CHECK(m[0] == 1 && m[1] == 0 && m[2] == 0 && m[3] == 1);
+
+    double none[24] = {0};
+    radc_image whole = {4, 3, 2, {1, 1, 1}, v}, empty = {4, 3, 2, {1, 1, 1}, none};
+    radc_image_crop(&whole, &empty);
+    CHECK(whole.nx == 4 && empty.nz == 2);
+}
+
 static void test_discretise(void)
 {
     double x[] = {-10, -5, 0, 10};
@@ -629,6 +648,7 @@ int main(void)
     test_resegment();
     test_interpolate();
     test_bindings();
+    test_crop();
     test_discretise();
     test_bin_edges();
     test_histogram();

@@ -641,6 +641,9 @@ int radc_run(radc_image *img, radc_image *mask, const radc_settings *o,
         radc_image_round(img);
     if (loaded && !isnan(o->spacing))
         loaded = interpolate(o, img, mask, &r.log, err, errlen) == 0;
+    /* After interpolation, whose grid depends on the size of the whole image. */
+    if (loaded)
+        radc_image_crop(img, mask);
     /* Several re-segmentation methods combine as the intersection (IBSI IF9H). */
     if (loaded && !isnan(o->reseg_sigma))
         loaded = radc_outlier_bounds(img, mask, o->reseg_sigma, &lowest, &highest,

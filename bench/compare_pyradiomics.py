@@ -401,9 +401,8 @@ def main():
         for label, ours, theirs in timing:
             f.write("| %s | %.0f | %.0f | %.1f |\n" % (label, ours, theirs, theirs / ours))
         f.write("\nMedian per case, one thread, images already loaded. In the last row radc "
-                "computes %d\nvalues and PyRadiomics %d. radc works on the whole image; "
-                "PyRadiomics first crops to the\nROI. Each single-family time includes the "
-                "preparation every call repeats.\n" % compared[0][2])
+                "computes %d\nvalues and PyRadiomics %d. Both crop to the ROI first. Each "
+                "single-family time\nincludes the preparation every call repeats.\n" % compared[0][2])
     print(open(os.path.join(args.out, "report.md"), encoding="utf-8").read())
 
 

@@ -1,9 +1,9 @@
 family,radc_ms,pyradiomics_ms
-firstorder,85.1,231.4
-shape,160.2,353.6
-glcm,183.1,718.9
-glrlm,168.8,236.7
-glszm,154.7,230.9
-ngtdm,133.6,229.1
-gldm,139.0,230.1
-"one call, all",521.0,937.5
+firstorder,85.0,233.3
+shape,96.9,354.9
+glcm,86.8,712.9
+glrlm,86.1,239.4
+glszm,83.8,233.3
+ngtdm,83.1,230.5
+gldm,85.9,231.7
+"one call, all",117.0,926.9

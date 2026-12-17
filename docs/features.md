@@ -3,6 +3,12 @@
 Choices made where the implementation needs more than the IBSI reference manual
 states, and tie rules that are easy to confuse.
 
+## Cropping
+
+After rounding and interpolation, image and mask are cut to the bounding box of the
+morphological mask. No feature changes: voxels outside the box are outside the ROI,
+and every family treats them like the image border.
+
 ## Discretisation
 
 Bin edges are evaluated in double precision, with no tolerance. A value that is

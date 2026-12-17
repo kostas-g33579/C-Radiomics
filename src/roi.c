@@ -70,6 +70,48 @@ int radc_outlier_bounds(const radc_image *img, const radc_image *mask, double si
     return 0;
 }
 
+/* Moves the box [low, low + size) of 'img' to the front of its data. */
+static void keep_box(radc_image *img, const size_t low[3], const size_t size[3])
+{
+    size_t k = 0;
+    for (size_t z = 0; z < size[2]; z++)
+        for (size_t y = 0; y < size[1]; y++) {
+            /* The target never lies behind the source, so a forward copy is safe. */
+            size_t from = ((low[2] + z) * img->ny + low[1] + y) * img->nx + low[0];
+            memmove(img->data + k, img->data + from, size[0] * sizeof *img->data);
+            k += size[0];
+        }
+    img->nx = size[0];
+    img->ny = size[1];
+    img->nz = size[2];
+}
+
+void radc_image_crop(radc_image *img, radc_image *mask)
+{
+    if (img->nx != mask->nx || img->ny != mask->ny || img->nz != mask->nz)
+        return;
+    size_t total = mask->nx * mask->ny * mask->nz;
+    size_t low[3] = {mask->nx, mask->ny, mask->nz}, high[3] = {0, 0, 0};
+    int found = 0;
+    for (size_t i = 0; i < total; i++) {
+        if (!(mask->data[i] > 0.5))
+            continue;
+        const size_t at[3] = {i % mask->nx, i / mask->nx % mask->ny,
+                              i / mask->nx / mask->ny};
+        for (int a = 0; a < 3; a++) {
+            low[a] = at[a] < low[a] ? at[a] : low[a];
+            high[a] = at[a] > high[a] ? at[a] : high[a];
+        }
+        found = 1;
+    }
+    if (!found)
+        return;
+    const size_t size[3] = {high[0] - low[0] + 1, high[1] - low[1] + 1,
+                            high[2] - low[2] + 1};
+    keep_box(img, low, size);
+    keep_box(mask, low, size);
+}
+
 int radc_roi_extract(const radc_image *img, const radc_image *mask,
                      double **values, size_t *n, char *err, size_t errlen)
 {

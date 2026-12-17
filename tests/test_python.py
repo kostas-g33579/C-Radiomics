@@ -81,6 +81,19 @@ def main():
     if not (np.array_equal(image, original[0]) and np.array_equal(mask, original[1])):
         failed.append("an input array was changed")
 
+    # Voxels around the ROI, whatever they hold, change nothing (the pipeline crops).
+    pad = ((7, 2), (0, 5), (3, 4))
+    junk = np.random.default_rng(1).integers(-500, 500, np.pad(image, pad).shape)
+    inner = tuple(slice(low, low + n) for (low, _), n in zip(pad, image.shape))
+    junk[inner] = image
+    for settings in ({"bin_number": 6}, {"bin_size": 1.0, "bin_min_roi": True,
+                                         "reseg_max": 4.0, "reseg_sigma": 3.0}):
+        plain = radc.compute(image, mask, spacing, **settings)
+        padded = radc.compute(junk, np.pad(mask, pad), spacing, **settings)
+        if ([text(f.value) for f in padded.features] != [text(f.value) for f in plain.features]
+                or padded.notes != plain.notes):
+            failed.append("padding changes the result: %r" % settings)
+
     merged = radc.compute(image, mask, spacing, bin_number=6, family="glcm_3d_merged/IAZD")
     if not (merged.features[0].family == "glcm_3d_merged/IAZD"
             and merged.value("glcm_3d_merged", "ACUI")
