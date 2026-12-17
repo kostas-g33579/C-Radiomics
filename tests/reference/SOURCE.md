@@ -37,3 +37,14 @@
   given there (the digital phantom has non-zero tolerances for this family). Codes
   checked against arXiv:1612.07003. Features without reference values (oriented
   bounding box, minimum volume enclosing ellipsoid) are not included.
+
+## ibsi1_config_b.csv to ibsi1_config_e.csv
+
+- IBSI 1 CT phantom, from the same page on 2026-12-17, extracted by script with the
+  tolerances given there. Each table was matched to a feature by its position and
+  accepted only if its digital phantom value equals the verified one.
+- B: intensity statistics, intensity histogram, morphology (its textures are 2D).
+- C, D, E: also all 3D texture families.
+- Not included: configuration C, compactness 1 (SKGS). The web page shows a dash
+  instead of a value (consensus "moderate"). The arXiv PDF appears to list 0.0326,
+  but its table gives no clear tolerance.

@@ -7,6 +7,7 @@
 #include "radc/histogram.h"
 #include "radc/image.h"
 #include "radc/intensity.h"
+#include "radc/interpolate.h"
 #include "radc/morphology.h"
 #include "radc/ngldm.h"
 #include "radc/ngtdm.h"
@@ -168,6 +169,35 @@ static void test_resegment(void)
     radc_image r = {4, 1, 1, {1, 1, 1}, half};
     radc_image_round(&r);
     CHECK(half[0] == -3 && half[1] == -2 && half[2] == 2 && half[3] == 3);
+}
+
+static void test_interpolate(void)
+{
+    double a[] = {0, 10, 20, 30};
+    radc_image img = {4, 1, 1, {3, 1, 1}, a}, out;
+    const double spacing[3] = {2, 1, 1};
+    char err[256];
+
+    /* 4 voxels of 3 mm give 6 of 2 mm, centred: the first lies before voxel 0. */
+    CHECK(radc_interpolate(&img, spacing, RADC_LINEAR, &out, err, sizeof err) == 0);
+    CHECK(out.nx == 6 && out.spacing[0] == 2);
+    CHECK(out.data && near(out.data[0], 0) && near(out.data[1], 5)); /* at position 0.5 */
+    CHECK(out.data && near(out.data[5], 30));
+    radc_image_free(&out);
+
+    /* The spline passes through the voxel values when the grid does not change. */
+    const double same[3] = {3, 1, 1};
+    CHECK(radc_interpolate(&img, same, RADC_CUBIC_SPLINE, &out, err, sizeof err) == 0);
+    CHECK(out.nx == 4 && out.data && out.data[2] == 20);
+    radc_image_free(&out);
+
+    double m[] = {0.49, 0.5, 0.4999999999999, 0.7};
+    radc_image mask = {4, 1, 1, {1, 1, 1}, m};
+    radc_mask_threshold(&mask);
+    CHECK(m[0] == 0 && m[1] == 1 && m[2] == 1 && m[3] == 1);
+
+    const double bad[3] = {0, 1, 1};
+    CHECK(radc_interpolate(&img, bad, RADC_LINEAR, &out, err, sizeof err) == -1);
 }
 
 static void test_discretise(void)
@@ -539,6 +569,7 @@ int main(void)
     test_reader();
     test_roi();
     test_resegment();
+    test_interpolate();
     test_discretise();
     test_bin_edges();
     test_histogram();

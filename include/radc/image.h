@@ -26,6 +26,13 @@ void radc_image_round(radc_image *img);
 int radc_resegment(const radc_image *img, const radc_image *mask, double min, double max,
                    radc_image *out, char *err, size_t errlen);
 
+/*
+ * Bounds of intensity outlier filtering (IBSI 7ACA): mean +/- sigmas standard
+ * deviations of the voxels with mask > 0.5.
+ */
+int radc_outlier_bounds(const radc_image *img, const radc_image *mask, double sigmas,
+                        double *min, double *max, char *err, size_t errlen);
+
 /* Collects the image values where mask > 0.5. The caller frees *values. */
 int radc_roi_extract(const radc_image *img, const radc_image *mask,
                      double **values, size_t *n, char *err, size_t errlen);

@@ -19,9 +19,9 @@ In scope (v1):
 - Tests against the IBSI 1 digital phantom.
 
 Out of scope (v1):
-- Image filters (IBSI 2) and interpolation (needed only for CT phantom
-  configurations B to E, see M5).
-- Resegmentation other than by range (--reseg-min, --reseg-max).
+- Image filters (IBSI 2).
+- 2D and 2.5D texture aggregation (configurations A and B), and the intensity-volume
+  histogram and local intensity families.
 - DICOM input. NIfTI only.
 - GPU code.
 
@@ -45,7 +45,9 @@ Out of scope (v1):
     apps/radc.c          CLI: radc <image> <mask> [--family NAME]
                        [--bin-number N |
                         --bin-size W (--bin-min M | --bin-min-roi)]
-                       [--round-intensities] [--reseg-min A] [--reseg-max B] > out.csv
+                       [--round-intensities] [--reseg-min A] [--reseg-max B]
+                       [--reseg-sigma K] [--interpolate-2d S | --interpolate-3d S
+                       --interpolation M] > out.csv   (full list: docs/cli.md)
     tests/
       reference/         IBSI reference CSV + SOURCE.md
       compare_reference.py   runs the CLI, compares with the CSV, exit 1 on any fail
@@ -168,9 +170,13 @@ Later: run the pair loop of Moran's I and Geary's C in parallel with OpenMP.
 Done when: morphology features with reference values PASS.
 
 ### M5. CT phantom configurations (optional)
-- Configurations B to E: need interpolation and further resegmentation
-  (A is done in M3b).
-  Decide after M4 if this is worth the time.
+- [x] Interpolation (trilinear, cubic spline; 2D and 3D) and intensity outlier
+      filtering, checked against SciPy where possible.
+- [x] Config B: intensity statistics, intensity histogram, morphology.
+- [x] Config C, D, E: the same and all 3D texture families.
+- Not done: 2D texture values of A and B.
+Result: B 66 of 66, C 201 of 201, D and E 202 of 202.
+Done when: the reference values of B to E that apply to the implemented methods PASS.
 
 ### M6. Python bindings and PyRadiomics comparison
 - [ ] Python bindings (ctypes or cffi, decide then).

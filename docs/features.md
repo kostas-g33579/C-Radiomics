@@ -24,6 +24,24 @@ stored as int16, so the reference values do not test the rounding itself.
 from the intensity mask. The morphological mask is unchanged. Either bound can be
 given alone.
 
+## Interpolation (CT configurations B to E)
+
+- Grid: aligned centres, ceil(n x old / new) points per axis, edge voxels repeated
+  beyond the image (IBSI 3WE3, 026Q, QCY4). An axis whose spacing stays keeps its
+  points.
+- `linear` and `cubic-spline` (cubic B-spline with prefilter, edges padded by 12
+  voxels) agree with `scipy.ndimage.map_coordinates` in
+  `tests/compare_interpolation.py`.
+- Mask: always linear; inside if at least 0.5. The test allows 1e-9 below 0.5,
+  because the manual warns that 0.4999... must not drop a voxel.
+
+## Intensity outlier filtering
+
+`--reseg-sigma K` keeps voxels within K standard deviations of the mean of the
+morphological mask. The standard deviation divides by N. **Not proven by IBSI
+data:** configurations D and E pass all 202 values with N and with N - 1, and remove
+the same 1520 voxels in D.
+
 ## Intensity histogram
 
 ### Ties in the mode (AMMC): IBSI rule
@@ -135,9 +153,8 @@ ROI edge instead of their size.
 - A zone takes the smallest distance of its voxels.
 - Distances come from the morphological mask, zones from the intensity mask. The two
   are the same until re-segmentation exists (M3b).
-- **What the IBSI data does not test:** every zone of the digital phantom is at
-  distance 1, so its reference values would also pass with a wrong distance map. The
-  distance rules are checked by unit tests only.
+- Every zone of the digital phantom is at distance 1, so it does not test the
+  distance map. CT configurations C, D and E do, and pass.
 - In a one-slice ROI every distance is 1, because the slices next to it are outside
   the ROI. There is no note for this, as GLDZM is not direction-based.
 - `--max-levels` applies.

@@ -44,6 +44,32 @@ int radc_resegment(const radc_image *img, const radc_image *mask, double min, do
     return 0;
 }
 
+int radc_outlier_bounds(const radc_image *img, const radc_image *mask, double sigmas,
+                        double *min, double *max, char *err, size_t errlen)
+{
+    if (img->nx != mask->nx || img->ny != mask->ny || img->nz != mask->nz)
+        return radc_fail(err, errlen, "image and mask differ in size");
+    size_t total = img->nx * img->ny * img->nz, n = 0;
+    double mean = 0.0, sum = 0.0;
+    for (size_t i = 0; i < total; i++)
+        if (mask->data[i] > 0.5) {
+            if (!isfinite(img->data[i]))
+                return radc_fail(err, errlen, "image has a NaN or infinite value in the ROI");
+            mean += img->data[i];
+            n++;
+        }
+    if (n == 0)
+        return radc_fail(err, errlen, "mask has no voxel above 0.5");
+    mean /= (double)n;
+    for (size_t i = 0; i < total; i++)
+        if (mask->data[i] > 0.5)
+            sum += (img->data[i] - mean) * (img->data[i] - mean);
+    double deviation = sqrt(sum / (double)n);
+    *min = mean - sigmas * deviation;
+    *max = mean + sigmas * deviation;
+    return 0;
+}
+
 int radc_roi_extract(const radc_image *img, const radc_image *mask,
                      double **values, size_t *n, char *err, size_t errlen)
 {

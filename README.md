@@ -5,7 +5,8 @@ the Image Biomarker Standardisation Initiative (IBSI), with automatic tests agai
 the IBSI reference values.
 
 Status: NIfTI-1 reading, intensity statistics, morphology, the intensity histogram
-and six texture families (3D: GLCM, GLRLM, GLSZM, GLDZM, NGTDM, NGLDM) work. See
+and six texture families (3D: GLCM, GLRLM, GLSZM, GLDZM, NGTDM, NGLDM), with
+interpolation and re-segmentation for IBSI CT configurations A to E, work. See
 docs/PLAN.md.
 License: MIT. Third party material: THIRD_PARTY_NOTICES.md.
 
@@ -325,6 +326,18 @@ configuration are 2D and 2.5D, which are not implemented).
 | histogram | 8E6O | maximum histogram gradient intensity | 21 | 0 | PASS |
 | histogram | VQB3 | minimum histogram gradient | -10100 | 100 | PASS |
 | histogram | RHQZ | minimum histogram gradient intensity | 24 | 0 | PASS |
+
+## Results on the IBSI 1 CT phantom, configurations B to E
+
+| Config | Preparation | Passed | Families checked |
+|---|---|---|---|
+| B | 2D, 2 x 2 mm linear, -500..400 HU, 32 bins | 66 of 66 | statistics, histogram, morphology |
+| C | 3D, 2 mm linear, -1000..400 HU, 25 HU bins | 201 of 201 | those and all 3D textures |
+| D | 3D, 2 mm linear, 3 sigma, 32 bins | 202 of 202 | those and all 3D textures |
+| E | 3D, 2 mm cubic spline, -1000..400 HU and 3 sigma, 32 bins | 202 of 202 | those and all 3D textures |
+
+Not checked: the 2D and 2.5D texture values of configurations A and B. Settings:
+[docs/cli.md](docs/cli.md). Values and tolerances: `tests/reference/`.
 
 ## Data
 

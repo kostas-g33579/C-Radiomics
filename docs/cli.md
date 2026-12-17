@@ -22,9 +22,13 @@ twice, the last value is used.
 |---|---|---|---|
 | `-h`, `--help` | none | | Print the help and exit with status 0. |
 | `--family` | a family name | all | Write this family only. |
-| `--round-intensities` | none | off | Round intensities to integers, halves away from zero. IBSI asks for it for its CT phantom. |
+| `--round-intensities` | none | off | Round intensities to integers, halves away from zero, on loading and again after interpolation. IBSI asks for it for its CT phantom. |
+| `--interpolate-3d` | number S above 0 | none | Resample to voxels of S x S x S mm. |
+| `--interpolate-2d` | number S above 0 | none | Resample each slice to S x S mm; the slice spacing stays. Excludes `--interpolate-3d`. |
+| `--interpolation` | `linear` or `cubic-spline` | none | Method for the image. Required with either option above, and only with them. The mask is always interpolated linearly. |
 | `--reseg-min` | number A | none | Remove voxels with intensity below A from the intensity mask (A itself stays). |
 | `--reseg-max` | number B | none | Remove voxels above B (B itself stays). Not below A. |
+| `--reseg-sigma` | number K above 0 | none | Remove voxels more than K standard deviations from the mean of the morphological mask (IBSI uses 3). Combined with a range as the intersection. |
 | `--bin-number` | integer N, 1 to 16777216 | none | Fixed bin number: N bins between the ROI minimum and maximum (IBSI K15C). |
 | `--bin-size` | number W above 0 | none | Fixed bin size: bins of width W (IBSI Q3RU). Needs `--bin-min` or `--bin-min-roi`. |
 | `--bin-min` | number M | none | Lower edge of the first bin. No ROI value may be below M. Only with `--bin-size`. |
@@ -48,9 +52,14 @@ is not a memory safeguard: the GLCM matrix takes N x N x 8 bytes (128 MiB at 409
 
 1. Read image and mask.
 2. `--round-intensities`.
-3. `--reseg-min`, `--reseg-max`: give the intensity mask. The morphological mask
-   stays as read.
-4. Discretise the intensity mask (histogram and texture families).
+3. `--interpolate-2d` or `--interpolate-3d`: image and mask, then rounding again.
+4. `--reseg-sigma`, `--reseg-min`, `--reseg-max`: give the intensity mask. The
+   morphological mask is not re-segmented.
+5. Discretise the intensity mask (histogram and texture families).
+
+Interpolation (IBSI): the new grid is centred on the old one and has
+ceil(n x old spacing / S) points per axis; beyond the image the edge voxels are
+repeated. A mask voxel is inside if its interpolated value is at least 0.5.
 
 ## Families
 
@@ -85,6 +94,7 @@ stderr, one line each, when it applies:
 |---|---|
 | `radc: discretisation:` | Method and settings used. With `--reseg-max` and a bin size, also the bin of the ROI maximum and of the bound. |
 | `radc: intensities rounded` | `--round-intensities` was applied. |
+| `radc: interpolation:` | 2D or 3D, spacing, method and new grid size. |
 | `radc: re-segmentation:` | Range and number of voxels removed. |
 | `radc: skipped <families>: a bin option is necessary` | No bin option was given. |
 | `radc: skipped <family>: <reason>` | That family failed; the others are written. |
@@ -122,6 +132,16 @@ Arbitrary intensity units (MRI), 32 bins:
 
     build/radc mri.nii.gz mask.nii.gz --bin-number 32 > mri.csv
 
+The IBSI CT phantom configurations B to E (add `--max-pair-voxels 200000` to get
+Moran's I and Geary's C):
+
+| Config | Options |
+|---|---|
+| B | `--round-intensities --interpolate-2d 2 --interpolation linear --reseg-min -500 --reseg-max 400 --bin-number 32` |
+| C | `--round-intensities --interpolate-3d 2 --interpolation linear --reseg-min -1000 --reseg-max 400 --bin-size 25 --bin-min -1000` |
+| D | `--round-intensities --interpolate-3d 2 --interpolation linear --reseg-sigma 3 --bin-number 32` |
+| E | `--round-intensities --interpolate-3d 2 --interpolation cubic-spline --reseg-min -1000 --reseg-max 400 --reseg-sigma 3 --bin-number 32` |
+
 ## Helper scripts
 
 | Command | Purpose |
@@ -129,4 +149,5 @@ Arbitrary intensity units (MRI), 32 bins:
 | `scripts/fetch_ibsi_data.sh` | Download the IBSI 1 digital phantom (CC BY 4.0) and CT phantom (CC BY-NC 3.0, non-commercial) into `data/`. No arguments. |
 | `python3 tests/compare_reference.py --help` | Compare a `radc` run with a reference CSV. Options for `radc` that it does not know itself go after `--`. |
 | `python3 tests/compare_hull.py <build>/hull_check data` | Convex hull against SciPy; needs `python3-scipy`. |
-| `ctest --test-dir build --output-on-failure` | All tests; needs the data. The SciPy test is skipped without SciPy. |
+| `python3 tests/compare_interpolation.py <build>/interp_check` | Interpolation against SciPy; needs `python3-scipy`. |
+| `ctest --test-dir build --output-on-failure` | All tests; needs the data. The SciPy tests are skipped without SciPy. |

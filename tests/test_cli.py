@@ -109,6 +109,23 @@ def main():
                                capture_output=True, text=True)
             check("one slice note, " + family, r.stderr.count(note) == expected)
 
+    # Interpolation: the 5 x 4 x 4 voxels of 2 mm become 10 x 8 x 8 of 1 mm.
+    r = run("--interpolate-3d", "1", "--interpolation", "linear", "--family", "morphology")
+    check("interpolation", r.returncode == 0
+          and "3D to 1 mm, linear, grid 10 x 8 x 8" in r.stderr)
+    r = run("--interpolate-2d", "1", "--interpolation", "cubic-spline",
+            "--family", "intensity_statistics")
+    check("in-plane interpolation", r.returncode == 0 and "grid 10 x 8 x 4" in r.stderr)
+    r = run("--reseg-sigma", "1", "--family", "intensity_statistics")
+    check("outliers", r.returncode == 0 and "standard deviations" in r.stderr)
+    for options in (("--interpolate-3d", "1"), ("--interpolation", "linear"),
+                    ("--interpolate-3d", "1", "--interpolate-2d", "1", "--interpolation", "linear"),
+                    ("--interpolate-3d", "0", "--interpolation", "linear"),
+                    ("--interpolate-3d", "1", "--interpolation", "nearest"),
+                    ("--reseg-sigma", "0")):
+        r = run(*options)
+        check("rejects " + " ".join(options), r.returncode == 2 and r.stdout == "")
+
     # The voxel limit of Moran and Geary: the phantom ROI has 74 voxels.
     r = run("--family", "morphology", "--max-pair-voxels", "73")
     rows = [line.split(",") for line in r.stdout.splitlines()[1:]]
@@ -147,13 +164,14 @@ def main():
         reference = f.read()
     options = ("--help", "--family", "--round-intensities", "--reseg-min", "--reseg-max",
                "--bin-number", "--bin-size", "--bin-min", "--bin-min-roi", "--max-levels",
-               "--max-pair-voxels")
+               "--max-pair-voxels", "--reseg-sigma", "--interpolate-3d",
+               "--interpolate-2d", "--interpolation")
     families = {line.split(",")[0]
                 for line in run("--bin-number", "6").stdout.splitlines()[1:]}
     check("family count", len(families) == 11)
     for name in (*options, *sorted(families)):
         check("documented: " + name, name in shown.stdout and name in reference)
-    for name in set(re.findall(r"--[a-z][a-z-]*", shown.stdout)):
+    for name in set(re.findall(r"--[a-z][a-z0-9-]*", shown.stdout)):
         check("unexpected option in help: " + name, name in options)
 
     # A set minimum above the data is an error, with no partial CSV.

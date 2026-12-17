@@ -6,6 +6,7 @@
 #include "radc/histogram.h"
 #include "radc/image.h"
 #include "radc/intensity.h"
+#include "radc/interpolate.h"
 #include "radc/morphology.h"
 #include "radc/ngldm.h"
 #include "radc/ngtdm.h"
@@ -39,6 +40,10 @@ typedef struct {
     size_t max_pair_voxels;  /* voxel limit of Moran's I and Geary's C */
     int round;               /* round intensities to integers first */
     double reseg_min, reseg_max; /* NaN if not given */
+    double reseg_sigma;          /* outlier filtering, NaN if not given */
+    double spacing;              /* interpolation spacing, NaN if not given */
+    int in_plane;                /* interpolate x and y only */
+    const char *interpolation;   /* "linear" or "cubic-spline" */
 } options;
 
 #define ROW(family, name, code) printf("%s," #name "," code ",%.10g\n", family, f->name)
@@ -271,9 +276,15 @@ static const char HELP[] =
 "  --family NAME         write one family only (default: all that can be computed)\n"
 "\n"
 "  preparation of the ROI, applied in this order:\n"
-"  --round-intensities   round intensities to integers, halves away from zero\n"
+"  --round-intensities   round intensities to integers, halves away from zero, on\n"
+"                        loading and after interpolation\n"
+"  --interpolate-3d S    resample to voxels of S x S x S mm\n"
+"  --interpolate-2d S    resample each slice to S x S mm; slices stay as they are\n"
+"  --interpolation M     linear or cubic-spline, for the image; required with\n"
+"                        --interpolate-2d or -3d (the mask is always linear)\n"
 "  --reseg-min A         drop voxels below A from the intensity mask\n"
 "  --reseg-max B         drop voxels above B from the intensity mask\n"
+"  --reseg-sigma K       drop voxels more than K standard deviations from the mean\n"
 "\n"
 "  discretisation, needed by the histogram and texture families; no default:\n"
 "  --bin-number N        fixed bin number: N bins from ROI minimum to maximum\n"
@@ -346,7 +357,9 @@ static int parse_options(int argc, char **argv, options *o, char *err, size_t er
         if (strcmp(name, "--family") != 0 && strcmp(name, "--bin-number") != 0 &&
             strcmp(name, "--bin-size") != 0 && strcmp(name, "--bin-min") != 0 &&
             strcmp(name, "--reseg-min") != 0 && strcmp(name, "--reseg-max") != 0 &&
-            strcmp(name, "--max-levels") != 0 && strcmp(name, "--max-pair-voxels") != 0) {
+            strcmp(name, "--max-levels") != 0 && strcmp(name, "--max-pair-voxels") != 0 &&
+            strcmp(name, "--reseg-sigma") != 0 && strcmp(name, "--interpolate-3d") != 0 &&
+            strcmp(name, "--interpolate-2d") != 0 && strcmp(name, "--interpolation") != 0) {
             snprintf(err, errlen, "unknown option %s", name);
             return -1;
         }
@@ -363,8 +376,27 @@ static int parse_options(int argc, char **argv, options *o, char *err, size_t er
             o->family = value;
             continue;
         }
+        if (strcmp(name, "--interpolation") == 0) {
+            if (strcmp(value, "linear") != 0 && strcmp(value, "cubic-spline") != 0) {
+                snprintf(err, errlen, "%s: '%s' is not a valid value", name, value);
+                return -1;
+            }
+            o->interpolation = value;
+            continue;
+        }
         int valid = parse_number(value, &number) == 0;
-        if (valid && strcmp(name, "--bin-number") == 0)
+        if (valid && (strcmp(name, "--interpolate-3d") == 0 ||
+                      strcmp(name, "--interpolate-2d") == 0)) {
+            int in_plane = name[strlen(name) - 2] == '2';
+            if (!isnan(o->spacing) && in_plane != o->in_plane) {
+                snprintf(err, errlen, "--interpolate-2d and --interpolate-3d exclude each other");
+                return -1;
+            }
+            o->in_plane = in_plane;
+            valid = (o->spacing = number) > 0;
+        } else if (valid && strcmp(name, "--reseg-sigma") == 0) {
+            valid = (o->reseg_sigma = number) > 0;
+        } else        if (valid && strcmp(name, "--bin-number") == 0)
             valid = parse_count(number, &o->bins) == 0;
         else if (valid && strcmp(name, "--max-levels") == 0)
             valid = parse_count(number, &o->max_levels) == 0;
@@ -390,7 +422,9 @@ static int parse_options(int argc, char **argv, options *o, char *err, size_t er
     int fbs = !isnan(o->width);
     int set_minimum = !isnan(o->minimum);
     const char *problem = NULL;
-    if (o->reseg_min > o->reseg_max) /* false if either is NaN */
+    if (!isnan(o->spacing) != (o->interpolation != NULL))
+        problem = "--interpolate-2d or -3d and --interpolation need each other";
+    else if (o->reseg_min > o->reseg_max) /* false if either is NaN */
         problem = "--reseg-min is above --reseg-max";
     else if (o->bins && fbs)
         problem = "--bin-number and --bin-size exclude each other";
@@ -552,6 +586,44 @@ static void ngldm(const options *o, const int *volume, const radc_image *mask, i
     r->has_dependences = 1;
 }
 
+/* Resamples image and mask (IBSI VTM2) and reports the new grid. */
+static int interpolate(const options *o, radc_image *img, radc_image *mask,
+                       char *err, size_t errlen)
+{
+    if (img->nx != mask->nx || img->ny != mask->ny || img->nz != mask->nz) {
+        snprintf(err, errlen, "image and mask differ in size");
+        return -1;
+    }
+    const double spacing[3] = {o->spacing, o->spacing,
+                               o->in_plane ? fabs(img->spacing[2]) : o->spacing};
+    radc_interpolation method = strcmp(o->interpolation, "linear") == 0
+        ? RADC_LINEAR : RADC_CUBIC_SPLINE;
+    size_t total = mask->nx * mask->ny * mask->nz;
+    for (size_t i = 0; i < total; i++)
+        mask->data[i] = mask->data[i] > 0.5;
+
+    radc_image new_img = {0}, new_mask = {0};
+    /* The mask shares the grid of the image, so it takes the image spacing. */
+    for (int a = 0; a < 3; a++)
+        mask->spacing[a] = img->spacing[a];
+    if (radc_interpolate(img, spacing, method, &new_img, err, errlen) != 0 ||
+        radc_interpolate(mask, spacing, RADC_LINEAR, &new_mask, err, errlen) != 0) {
+        radc_image_free(&new_img);
+        return -1;
+    }
+    radc_mask_threshold(&new_mask);
+    if (o->round)
+        radc_image_round(&new_img);
+    radc_image_free(img);
+    radc_image_free(mask);
+    *img = new_img;
+    *mask = new_mask;
+    fprintf(stderr, "radc: interpolation: %s to %.10g mm, %s, grid %zu x %zu x %zu\n",
+            o->in_plane ? "2D" : "3D", o->spacing, o->interpolation,
+            img->nx, img->ny, img->nz);
+    return 0;
+}
+
 /* True if all ROI voxels share one z index. */
 static int one_slice(const radc_image *mask)
 {
@@ -624,7 +696,8 @@ int main(int argc, char **argv)
 {
     options o = {.width = NAN, .minimum = NAN, .max_levels = RADC_GLCM_MAX_LEVELS,
                  .max_pair_voxels = RADC_MAX_PAIR_VOXELS,
-                 .reseg_min = NAN, .reseg_max = NAN};
+                 .reseg_min = NAN, .reseg_max = NAN,
+                 .reseg_sigma = NAN, .spacing = NAN};
     for (int i = 1; i < argc; i++)
         if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
             fputs(HELP, stdout);
@@ -643,7 +716,8 @@ int main(int argc, char **argv)
     int want_binned = binned && !(o.family && (strcmp(o.family, STATISTICS) == 0 ||
                                                strcmp(o.family, MORPHOLOGY) == 0));
 
-    int resegment = !isnan(o.reseg_min) || !isnan(o.reseg_max);
+    int resegment = !isnan(o.reseg_min) || !isnan(o.reseg_max) || !isnan(o.reseg_sigma);
+    double lowest = -INFINITY, highest = INFINITY; /* re-segmentation range used */
     radc_image img = {0}, mask = {0}, kept = {0};
     const radc_image *roi = &mask; /* the intensity mask */
     results r = {0};
@@ -657,11 +731,16 @@ int main(int argc, char **argv)
     /* IBSI order: round after loading, then re-segment the intensity mask. */
     if (loaded && o.round)
         radc_image_round(&img);
+    if (loaded && !isnan(o.spacing))
+        loaded = interpolate(&o, &img, &mask, err, sizeof err) == 0;
+    /* Several re-segmentation methods combine as the intersection (IBSI IF9H). */
+    if (loaded && !isnan(o.reseg_sigma))
+        loaded = radc_outlier_bounds(&img, &mask, o.reseg_sigma, &lowest, &highest,
+                                     err, sizeof err) == 0;
     if (loaded && resegment) {
-        loaded = radc_resegment(&img, &mask,
-                                isnan(o.reseg_min) ? -INFINITY : o.reseg_min,
-                                isnan(o.reseg_max) ? INFINITY : o.reseg_max,
-                                &kept, err, sizeof err) == 0;
+        lowest = fmax(lowest, o.reseg_min); /* fmax ignores a NaN bound */
+        highest = fmin(highest, o.reseg_max);
+        loaded = radc_resegment(&img, &mask, lowest, highest, &kept, err, sizeof err) == 0;
         roi = &kept;
     }
 
@@ -698,9 +777,11 @@ int main(int argc, char **argv)
             for (size_t i = 0; i < mask.nx * mask.ny * mask.nz; i++)
                 before += mask.data[i] > 0.5;
             fprintf(stderr, "radc: re-segmentation: range %.10g to %.10g, %zu of %zu "
-                            "voxels removed\n",
-                    isnan(o.reseg_min) ? -INFINITY : o.reseg_min,
-                    isnan(o.reseg_max) ? INFINITY : o.reseg_max, before - n, before);
+                            "voxels removed", lowest, highest, before - n, before);
+            if (!isnan(o.reseg_sigma))
+                fprintf(stderr, " (with outliers beyond %.10g standard deviations)",
+                        o.reseg_sigma);
+            fputc('\n', stderr);
         }
         if (!binned && !o.family)
             fputs("radc: skipped " BINNED ": a bin option is necessary (--bin-number, "

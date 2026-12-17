@@ -23,6 +23,7 @@ add_library(radc STATIC
   src/morphology.c
   src/histogram.c
   src/intensity.c
+  src/interpolate.c
   src/ngldm.c
   src/ngtdm.c
   src/nifti_io.c
@@ -49,6 +50,13 @@ add_test(NAME hull_scipy
     $<TARGET_FILE:hull_check> ${CMAKE_SOURCE_DIR}/data)
 set_tests_properties(hull_scipy PROPERTIES SKIP_RETURN_CODE 77)
 
+add_executable(interp_check tests/unit/interp_check.c)
+target_link_libraries(interp_check PRIVATE radc)
+add_test(NAME interpolation_scipy
+  COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_interpolation.py
+    $<TARGET_FILE:interp_check>)
+set_tests_properties(interpolation_scipy PROPERTIES SKIP_RETURN_CODE 77)
+
 set(PHANTOM ${CMAKE_SOURCE_DIR}/data/ibsi_1_digital_phantom)
 # The phantom is left unchanged by both discretisation methods.
 add_test(NAME ibsi1_digital_phantom
@@ -69,6 +77,24 @@ add_test(NAME ibsi1_config_a
     --bin-size 25
     -- --bin-min -500 --round-intensities --reseg-min -500 --reseg-max 400
     --max-pair-voxels 200000) # 114596 voxels, for the Moran and Geary references
+# Configurations B to E. CT intensities are rounded on loading and after interpolation.
+set(prepare_b --round-intensities --interpolate-2d 2 --interpolation linear
+    --reseg-min -500 --reseg-max 400 --bin-number 32)
+set(prepare_c --round-intensities --interpolate-3d 2 --interpolation linear
+    --reseg-min -1000 --reseg-max 400 --bin-size 25 --bin-min -1000)
+set(prepare_d --round-intensities --interpolate-3d 2 --interpolation linear
+    --reseg-sigma 3 --bin-number 32)
+set(prepare_e --round-intensities --interpolate-3d 2 --interpolation cubic-spline
+    --reseg-min -1000 --reseg-max 400 --reseg-sigma 3 --bin-number 32)
+foreach(config b c d e)
+  add_test(NAME ibsi1_config_${config}
+    COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_reference.py
+      --radc $<TARGET_FILE:radc_cli>
+      --image ${CT}/image/phantom.nii.gz
+      --mask ${CT}/mask/mask.nii.gz
+      --reference ${CMAKE_SOURCE_DIR}/tests/reference/ibsi1_config_${config}.csv
+      -- ${prepare_${config}} --max-pair-voxels 200000)
+endforeach()
 add_test(NAME cli
   COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_cli.py
     $<TARGET_FILE:radc_cli>

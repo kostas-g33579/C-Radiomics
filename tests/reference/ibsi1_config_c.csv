@@ -1,0 +1,202 @@
+family,feature,code,value,tolerance,consensus
+morphology,volume_mesh,RNU0,367000,6000,strong
+morphology,volume_voxel_counting,YEKZ,368000,6000,strong
+morphology,surface_area,C0JK,34300,400,strong
+morphology,surface_to_volume_ratio,2PR5,0.0934,0.0007,strong
+morphology,compactness_2,BQWJ,0.378,0.004,strong
+morphology,spherical_disproportion,KRCK,1.38,0.01,strong
+morphology,sphericity,QCFX,0.723,0.003,strong
+morphology,asphericity,25C7,0.383,0.004,strong
+morphology,centre_of_mass_shift,KLMA,45.6,2.8,strong
+morphology,maximum_3d_diameter,L0JK,125,1,strong
+morphology,major_axis_length,TDIC,93.3,0.5,strong
+morphology,minor_axis_length,P9VJ,82,0.5,strong
+morphology,least_axis_length,7J51,70.9,0.4,strong
+morphology,elongation,Q3CK,0.879,0.001,strong
+morphology,flatness,N17B,0.76,0.001,strong
+morphology,volume_density_aabb,PBX1,0.478,0.003,strong
+morphology,area_density_aabb,R59B,0.678,0.003,strong
+morphology,volume_density_aee,6BDE,1.29,0.01,moderate
+morphology,area_density_aee,RDD2,1.62,0.01,moderate
+morphology,volume_density_convex_hull,R3ER,0.834,0.002,moderate
+morphology,area_density_convex_hull,7T7F,1.13,0.01,moderate
+morphology,integrated_intensity,99N0,-18000000,1400000,strong
+morphology,morans_i,N365,0.0824,0.0003,moderate
+morphology,gearys_c,NPT7,0.846,0.001,moderate
+intensity_statistics,mean,Q4LE,-49,2.9,very strong
+intensity_statistics,variance,ECT3,50600,1400,strong
+intensity_statistics,skewness,KE2A,-2.14,0.05,very strong
+intensity_statistics,excess_kurtosis,IPH6,3.53,0.23,very strong
+intensity_statistics,median,Y12H,40,0.4,strong
+intensity_statistics,minimum,1GSF,-939,4,strong
+intensity_statistics,p10,QG58,-424,14,very strong
+intensity_statistics,p90,8DWT,86,0.1,strong
+intensity_statistics,maximum,84IY,393,10,very strong
+intensity_statistics,interquartile_range,SALO,67,4.9,very strong
+intensity_statistics,range,2OJQ,1330,20,strong
+intensity_statistics,mean_absolute_deviation,4FUA,158,4,very strong
+intensity_statistics,robust_mean_absolute_deviation,1128,66.8,3.5,very strong
+intensity_statistics,median_absolute_deviation,N72L,119,4,strong
+intensity_statistics,coefficient_of_variation,7TET,-4.59,0.29,strong
+intensity_statistics,quartile_coefficient_of_dispersion,9S40,1.03,0.4,strong
+intensity_statistics,energy,N8CA,2440000000,120000000,strong
+intensity_statistics,root_mean_square,5ZWQ,230,4,strong
+intensity_histogram,mean,X6K6,38.6,0.2,strong
+intensity_histogram,variance,CH89,81.1,2.1,strong
+intensity_histogram,skewness,88K1,-2.14,0.05,strong
+intensity_histogram,excess_kurtosis,C3I7,3.52,0.23,strong
+intensity_histogram,median,WIFQ,42,0,strong
+intensity_histogram,minimum,1PR8,3,0.16,strong
+intensity_histogram,p10,GPMT,24,0.7,strong
+intensity_histogram,p90,OZ0C,44,0,strong
+intensity_histogram,maximum,3NCY,56,0.5,strong
+intensity_histogram,mode,AMMC,43,0.1,strong
+intensity_histogram,interquartile_range,WR0O,3,0.21,strong
+intensity_histogram,range,5Z3W,53,0.6,strong
+intensity_histogram,mean_absolute_deviation,D2ZX,6.32,0.15,strong
+intensity_histogram,robust_mean_absolute_deviation,WRZB,2.59,0.14,strong
+intensity_histogram,median_absolute_deviation,4RNL,4.75,0.12,strong
+intensity_histogram,coefficient_of_variation,CWYJ,0.234,0.005,strong
+intensity_histogram,quartile_coefficient_of_dispersion,SLWD,0.0361,0.0027,strong
+intensity_histogram,entropy,TLU2,3.73,0.04,strong
+intensity_histogram,uniformity,BJ5W,0.14,0.003,strong
+intensity_histogram,maximum_histogram_gradient,12CE,4750,30,strong
+intensity_histogram,maximum_histogram_gradient_intensity,8E6O,41,0,strong
+intensity_histogram,minimum_histogram_gradient,VQB3,-4680,50,strong
+intensity_histogram,minimum_histogram_gradient_intensity,RHQZ,44,0,strong
+glcm_3d_averaged,joint_maximum,GYBY,0.111,0.002,strong
+glcm_3d_averaged,joint_average,60VM,39,0.2,strong
+glcm_3d_averaged,joint_variance,UR99,73.7,2,strong
+glcm_3d_averaged,joint_entropy,TU9B,6.39,0.06,strong
+glcm_3d_averaged,difference_average,TF7R,2.17,0.05,strong
+glcm_3d_averaged,difference_variance,D3YU,14.4,0.5,strong
+glcm_3d_averaged,difference_entropy,NTRS,2.64,0.03,strong
+glcm_3d_averaged,sum_average,ZGXS,78,0.3,strong
+glcm_3d_averaged,sum_variance,OEEB,276,8,strong
+glcm_3d_averaged,sum_entropy,P6QZ,4.56,0.04,strong
+glcm_3d_averaged,angular_second_moment,8ZQL,0.045,0.001,strong
+glcm_3d_averaged,contrast,ACUI,19.2,0.7,strong
+glcm_3d_averaged,dissimilarity,8S9J,2.17,0.05,strong
+glcm_3d_averaged,inverse_difference,IB1Z,0.582,0.004,strong
+glcm_3d_averaged,normalised_inverse_difference,NDRX,0.966,0.001,strong
+glcm_3d_averaged,inverse_difference_moment,WF0Z,0.547,0.004,strong
+glcm_3d_averaged,normalised_inverse_difference_moment,1QCO,0.994,0.001,strong
+glcm_3d_averaged,inverse_variance,E8JP,0.39,0.003,strong
+glcm_3d_averaged,correlation,NI2N,0.869,0.001,strong
+glcm_3d_averaged,autocorrelation,QWB0,1580,10,strong
+glcm_3d_averaged,cluster_tendency,DG8W,276,8,strong
+glcm_3d_averaged,cluster_shade,7NFM,-10600,300,strong
+glcm_3d_averaged,cluster_prominence,AE86,569000,11000,strong
+glcm_3d_averaged,information_correlation_1,R8DG,-0.236,0.001,strong
+glcm_3d_averaged,information_correlation_2,JN9H,0.9,0.001,strong
+glcm_3d_merged,joint_maximum,GYBY,0.111,0.002,very strong
+glcm_3d_merged,joint_average,60VM,39,0.2,strong
+glcm_3d_merged,joint_variance,UR99,73.8,2,very strong
+glcm_3d_merged,joint_entropy,TU9B,6.42,0.06,very strong
+glcm_3d_merged,difference_average,TF7R,2.16,0.05,strong
+glcm_3d_merged,difference_variance,D3YU,14.4,0.5,strong
+glcm_3d_merged,difference_entropy,NTRS,2.64,0.03,very strong
+glcm_3d_merged,sum_average,ZGXS,78,0.3,strong
+glcm_3d_merged,sum_variance,OEEB,276,8,very strong
+glcm_3d_merged,sum_entropy,P6QZ,4.56,0.04,very strong
+glcm_3d_merged,angular_second_moment,8ZQL,0.0447,0.001,very strong
+glcm_3d_merged,contrast,ACUI,19.1,0.7,very strong
+glcm_3d_merged,dissimilarity,8S9J,2.16,0.05,very strong
+glcm_3d_merged,inverse_difference,IB1Z,0.583,0.004,very strong
+glcm_3d_merged,normalised_inverse_difference,NDRX,0.966,0.001,very strong
+glcm_3d_merged,inverse_difference_moment,WF0Z,0.548,0.004,very strong
+glcm_3d_merged,normalised_inverse_difference_moment,1QCO,0.994,0.001,very strong
+glcm_3d_merged,inverse_variance,E8JP,0.39,0.003,very strong
+glcm_3d_merged,correlation,NI2N,0.871,0.001,strong
+glcm_3d_merged,autocorrelation,QWB0,1580,10,strong
+glcm_3d_merged,cluster_tendency,DG8W,276,8,very strong
+glcm_3d_merged,cluster_shade,7NFM,-10600,300,very strong
+glcm_3d_merged,cluster_prominence,AE86,570000,11000,very strong
+glcm_3d_merged,information_correlation_1,R8DG,-0.228,0.001,very strong
+glcm_3d_merged,information_correlation_2,JN9H,0.899,0.001,very strong
+glrlm_3d_averaged,short_runs_emphasis,22OV,0.786,0.003,strong
+glrlm_3d_averaged,long_runs_emphasis,W4KF,3.31,0.04,strong
+glrlm_3d_averaged,low_grey_level_run_emphasis,V3SW,0.00155,5e-05,strong
+glrlm_3d_averaged,high_grey_level_run_emphasis,G3QZ,1470,10,strong
+glrlm_3d_averaged,short_run_low_grey_level_emphasis,HTZT,0.00136,5e-05,strong
+glrlm_3d_averaged,short_run_high_grey_level_emphasis,GD3A,1100,10,strong
+glrlm_3d_averaged,long_run_low_grey_level_emphasis,IVPO,0.00317,4e-05,strong
+glrlm_3d_averaged,long_run_high_grey_level_emphasis,3KUM,5590,80,strong
+glrlm_3d_averaged,grey_level_non_uniformity,R5YN,3180,10,strong
+glrlm_3d_averaged,normalised_grey_level_non_uniformity,OVBL,0.102,0.003,strong
+glrlm_3d_averaged,run_length_non_uniformity,W92Y,18000,500,strong
+glrlm_3d_averaged,normalised_run_length_non_uniformity,IC23,0.574,0.004,strong
+glrlm_3d_averaged,run_percentage,9ZK5,0.679,0.003,strong
+glrlm_3d_averaged,grey_level_variance,8CE5,101,3,strong
+glrlm_3d_averaged,run_length_variance,SXLW,1.12,0.02,strong
+glrlm_3d_averaged,run_entropy,HJ9O,5.35,0.03,strong
+glrlm_3d_merged,short_runs_emphasis,22OV,0.787,0.003,strong
+glrlm_3d_merged,long_runs_emphasis,W4KF,3.28,0.04,strong
+glrlm_3d_merged,low_grey_level_run_emphasis,V3SW,0.00155,5e-05,strong
+glrlm_3d_merged,high_grey_level_run_emphasis,G3QZ,1470,10,strong
+glrlm_3d_merged,short_run_low_grey_level_emphasis,HTZT,0.00136,5e-05,strong
+glrlm_3d_merged,short_run_high_grey_level_emphasis,GD3A,1100,10,strong
+glrlm_3d_merged,long_run_low_grey_level_emphasis,IVPO,0.00314,4e-05,strong
+glrlm_3d_merged,long_run_high_grey_level_emphasis,3KUM,5530,80,strong
+glrlm_3d_merged,grey_level_non_uniformity,R5YN,41300,100,strong
+glrlm_3d_merged,normalised_grey_level_non_uniformity,OVBL,0.102,0.003,very strong
+glrlm_3d_merged,run_length_non_uniformity,W92Y,234000,6000,strong
+glrlm_3d_merged,normalised_run_length_non_uniformity,IC23,0.575,0.004,strong
+glrlm_3d_merged,run_percentage,9ZK5,0.679,0.003,strong
+glrlm_3d_merged,grey_level_variance,8CE5,101,3,very strong
+glrlm_3d_merged,run_length_variance,SXLW,1.11,0.02,strong
+glrlm_3d_merged,run_entropy,HJ9O,5.35,0.03,very strong
+glszm_3d,small_zone_emphasis,5QRC,0.695,0.001,strong
+glszm_3d,large_zone_emphasis,48P8,38900,900,strong
+glszm_3d,low_grey_level_zone_emphasis,XMSY,0.00235,6e-05,strong
+glszm_3d,high_grey_level_zone_emphasis,5GN9,971,7,strong
+glszm_3d,small_zone_low_grey_level_emphasis,5RAI,0.0016,4e-05,strong
+glszm_3d,small_zone_high_grey_level_emphasis,HW1V,657,4,strong
+glszm_3d,large_zone_low_grey_level_emphasis,YH51,21.6,0.5,strong
+glszm_3d,large_zone_high_grey_level_emphasis,J17V,70700000,1500000,strong
+glszm_3d,grey_level_non_uniformity,JNSA,195,6,strong
+glszm_3d,normalised_grey_level_non_uniformity,Y1RO,0.0286,0.0003,strong
+glszm_3d,zone_size_non_uniformity,4JP3,3040,100,strong
+glszm_3d,normalised_zone_size_non_uniformity,VB3A,0.447,0.001,strong
+glszm_3d,zone_percentage,P30P,0.148,0.003,strong
+glszm_3d,grey_level_variance,BYLV,106,1,strong
+glszm_3d,zone_size_variance,3NSA,38900,900,strong
+glszm_3d,zone_size_entropy,GU8N,7,0.01,strong
+gldzm_3d,small_distance_emphasis,0GBI,0.531,0.006,strong
+gldzm_3d,large_distance_emphasis,MB4I,11,0.3,strong
+gldzm_3d,low_grey_level_zone_emphasis,S1RA,0.00235,6e-05,strong
+gldzm_3d,high_grey_level_zone_emphasis,K26C,971,7,strong
+gldzm_3d,small_distance_low_grey_level_emphasis,RUVG,0.00149,4e-05,strong
+gldzm_3d,small_distance_high_grey_level_emphasis,DKNJ,476,11,strong
+gldzm_3d,large_distance_low_grey_level_emphasis,A7WM,0.0154,0.0005,strong
+gldzm_3d,large_distance_high_grey_level_emphasis,KLTH,13400,200,strong
+gldzm_3d,grey_level_non_uniformity,VFT7,195,6,strong
+gldzm_3d,normalised_grey_level_non_uniformity,7HP3,0.0286,0.0003,strong
+gldzm_3d,zone_distance_non_uniformity,V294,1870,40,strong
+gldzm_3d,normalised_zone_distance_non_uniformity,IATH,0.274,0.005,strong
+gldzm_3d,zone_percentage,VIWW,0.148,0.003,strong
+gldzm_3d,grey_level_variance,QK93,106,1,strong
+gldzm_3d,zone_distance_variance,7WT1,4.6,0.06,strong
+gldzm_3d,zone_distance_entropy,GBDU,7.56,0.03,strong
+ngtdm_3d,coarseness,QCDE,0.000216,4e-06,strong
+ngtdm_3d,contrast,65HE,0.0873,0.0019,strong
+ngtdm_3d,busyness,NQ30,1.39,0.01,strong
+ngtdm_3d,complexity,HDEZ,1810,60,strong
+ngtdm_3d,strength,1X9X,0.651,0.015,strong
+ngldm_3d,low_dependence_emphasis,SODN,0.137,0.003,strong
+ngldm_3d,high_dependence_emphasis,IMOQ,126,2,strong
+ngldm_3d,low_grey_level_count_emphasis,TL9H,0.0013,4e-05,strong
+ngldm_3d,high_grey_level_count_emphasis,OAE7,1570,10,strong
+ngldm_3d,low_dependence_low_grey_level_emphasis,EQ3F,0.000306,1.2e-05,strong
+ngldm_3d,low_dependence_high_grey_level_emphasis,JA6D,141,2,strong
+ngldm_3d,high_dependence_low_grey_level_emphasis,NBZI,0.0828,0.0003,strong
+ngldm_3d,high_dependence_high_grey_level_emphasis,9QMG,227000,3000,strong
+ngldm_3d,grey_level_non_uniformity,FP8K,6420,10,strong
+ngldm_3d,normalised_grey_level_non_uniformity,5SPA,0.14,0.003,strong
+ngldm_3d,dependence_count_non_uniformity,Z87G,2450,60,strong
+ngldm_3d,normalised_dependence_count_non_uniformity,OKJI,0.0532,0.0005,strong
+ngldm_3d,dependence_count_percentage,6XV8,1,0,strong
+ngldm_3d,grey_level_variance,1PFV,81.1,2.1,strong
+ngldm_3d,dependence_count_variance,DNX2,39.2,0.1,strong
+ngldm_3d,dependence_count_entropy,FCBV,7.54,0.03,strong
+ngldm_3d,dependence_count_energy,CAS9,0.00789,0.00011,strong
