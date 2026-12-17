@@ -1,0 +1,31 @@
+cmake_minimum_required(VERSION 3.16)
+project(C_Radiomics VERSION 0.1.0 LANGUAGES C)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+add_compile_options(-Wall -Wextra -Wpedantic)
+
+find_package(ZLIB REQUIRED)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+add_library(radc STATIC
+  src/nifti_io.c)
+target_include_directories(radc PUBLIC include)
+target_link_libraries(radc PUBLIC ZLIB::ZLIB m)
+
+add_executable(radc_cli apps/radc.c)
+set_target_properties(radc_cli PROPERTIES OUTPUT_NAME radc)
+target_link_libraries(radc_cli PRIVATE radc)
+
+enable_testing()
+set(PHANTOM ${CMAKE_SOURCE_DIR}/data/ibsi_1_digital_phantom)
+add_test(NAME ibsi1_digital_phantom
+  COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_reference.py
+    --radc $<TARGET_FILE:radc_cli>
+    --image ${PHANTOM}/image/phantom.nii.gz
+    --mask ${PHANTOM}/mask/mask.nii.gz
+    --reference ${CMAKE_SOURCE_DIR}/tests/reference/ibsi1_digital_phantom.csv)

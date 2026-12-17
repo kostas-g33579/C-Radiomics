@@ -4,7 +4,8 @@ A C11 library and command-line tool that calculates radiomics features as define
 the Image Biomarker Standardisation Initiative (IBSI), with automatic tests against
 the IBSI reference values.
 
-Status: planning. See docs/PLAN.md.
+Status: in development. See docs/PLAN.md.
+License: MIT.
 
 ## Build (Linux / WSL2)
 

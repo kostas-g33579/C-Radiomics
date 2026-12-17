@@ -80,10 +80,10 @@ https://ibsi.readthedocs.io/en/latest/05_Reference_data_sets.html
 Mark a task done with [x] in this file when its test passes.
 
 ### M0. Skeleton and build
-- [ ] CMakeLists.txt: library `radc`, executable `radc`, warnings -Wall -Wextra -Wpedantic,
+- [x] CMakeLists.txt: library `radc`, executable `radc`, warnings -Wall -Wextra -Wpedantic,
       CTest test that runs tests/compare_reference.py.
-- [ ] LICENSE (decision open, see section 9), README with build steps.
-- [ ] tests/compare_reference.py: stdlib only. Arguments --radc --image --mask
+- [x] LICENSE (MIT), README with build steps.
+- [x] tests/compare_reference.py: stdlib only. Arguments --radc --image --mask
       --reference [--family]. Compare by IBSI code. Match rule: equal after rounding
       both to 3 significant digits, or |diff| <= tolerance. Print a table with
       code, expected, got, PASS/FAIL. Report reference codes missing from the output
@@ -150,7 +150,7 @@ Done when: a table and a figure in README.
 
 ## 9. Open decisions
 
-- License: MIT or BSD-3-Clause for the code (data stays CC BY 4.0, not committed).
+- License: decided, MIT for the code (data stays CC BY 4.0, not committed).
 - Project name: decided, C_Radiomics. The folder is still ibsi-radiomics-c; update the paths
   here when it is renamed.
 - Python binding method (M6).
