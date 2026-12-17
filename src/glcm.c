@@ -3,6 +3,7 @@
 #include "error.h"
 
 #include <math.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -141,59 +142,66 @@ static void set_all_nan(radc_glcm *f)
 }
 
 int radc_glcm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int ng,
-                      radc_glcm_method method, radc_glcm *out, char *err, size_t errlen)
+                      int max_levels, radc_glcm_method method, radc_glcm *out,
+                      char *err, size_t errlen)
 {
-    if (ng < 1 || ng > RADC_GLCM_MAX_LEVELS)
+    if (ng < 1)
+        return radc_fail(err, errlen, "glcm: invalid number of grey levels %d", ng);
+    if (ng > max_levels)
         return radc_fail(err, errlen, "glcm: %d grey levels, the limit is %d",
-                         ng, RADC_GLCM_MAX_LEVELS);
+                         ng, max_levels);
     size_t voxels = nx * ny * nz;
     for (size_t i = 0; i < voxels; i++)
         if (volume[i] < 0 || volume[i] > ng)
             return radc_fail(err, errlen, "glcm: grey level %d outside 0..%d", volume[i], ng);
 
     size_t n = (size_t)ng;
-    double *count = calloc(n * n, sizeof *count);
-    double *work = malloc(4 * n * sizeof *work);
-    if (!count || !work) {
-        free(count);
-        free(work);
-        return radc_fail(err, errlen, "glcm: out of memory");
-    }
-
+    double *work = n <= SIZE_MAX / sizeof(double) / n
+        ? malloc(4 * n * sizeof *work) : NULL;
+    double *count = NULL;
     const size_t dim[3] = {nx, ny, nz};
     int merged = method == RADC_GLCM_3D_MERGED;
     double sum[N_FEATURES] = {0};
     double total = 0.0;
-    int used = 0;
-    for (int m = 0; m < 13; m++) {
-        if (!merged) {
-            memset(count, 0, n * n * sizeof *count);
+    int used = 0, finished = 0;
+
+    /* Averaged: one matrix per direction, freed before the next one. */
+    for (int m = 0; work && m < 13; m++) {
+        if (!count) {
+            count = calloc(n * n, sizeof *count);
             total = 0.0;
+            if (!count)
+                break;
         }
         total += accumulate(volume, dim, directions[m], n, count);
-        /* A direction without any pair has no matrix and is left out of the mean. */
-        if (merged || total == 0.0)
+        if (merged && m < 12)
             continue;
-        radc_glcm one;
-        double v[N_FEATURES];
-        features(count, n, total, work, &one);
-        memcpy(v, &one, sizeof v);
-        for (size_t k = 0; k < N_FEATURES; k++)
-            sum[k] += v[k];
-        used++;
+        /* A direction without any pair has no matrix and is left out of the mean. */
+        if (total > 0.0) {
+            radc_glcm one;
+            double v[N_FEATURES];
+            features(count, n, total, work, &one);
+            memcpy(v, &one, sizeof v);
+            for (size_t k = 0; k < N_FEATURES; k++)
+                sum[k] += v[k];
+            used++;
+        }
+        free(count);
+        count = NULL;
+        if (m == 12)
+            finished = 1;
     }
+    free(count);
+    free(work);
+    if (!finished)
+        return radc_fail(err, errlen, "glcm: out of memory for %d grey levels", ng);
 
-    if (merged && total > 0.0) {
-        features(count, n, total, work, out);
-    } else if (!merged && used > 0) {
+    if (used == 0) {
+        set_all_nan(out);
+    } else {
         for (size_t k = 0; k < N_FEATURES; k++)
             sum[k] /= used;
         memcpy(out, sum, sizeof sum);
-    } else {
-        set_all_nan(out);
     }
-
-    free(count);
-    free(work);
     return 0;
 }

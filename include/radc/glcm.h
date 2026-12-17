@@ -3,7 +3,7 @@
 
 #include <stddef.h>
 
-/* The matrix is dense, so the number of grey levels is limited. */
+/* Default limit on grey levels: the dense matrix takes ng * ng * 8 bytes. */
 #define RADC_GLCM_MAX_LEVELS 4096
 
 typedef enum {
@@ -45,9 +45,10 @@ typedef struct {
 
 /*
  * 'volume' holds nx * ny * nz grey levels in 1..ng, x fastest, and 0 outside the
- * ROI. Symmetric matrices, distance 1, 13 directions.
+ * ROI. Symmetric matrices, distance 1, 13 directions. Fails if ng is above
+ * 'max_levels'.
  */
 int radc_glcm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int ng,
-                      radc_glcm_method method, radc_glcm *out, char *err, size_t errlen);
+                      int max_levels, radc_glcm_method method, radc_glcm *out, char *err, size_t errlen);
 
 #endif

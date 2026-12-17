@@ -36,13 +36,37 @@ above is deliberately not applied to the gradient features.
 The two aggregation methods are separate families, `glcm_3d_averaged` (ITBB) and
 `glcm_3d_merged` (IAZD), with the same IBSI codes.
 
-- N_g is the number of discretisation bins: the bin number, or the highest grey
-  level with fixed bin size. It is not the count of distinct levels in the ROI. The
-  manual's wording ("grey levels present") can be read either way; the phantom
-  reference values of the normalised features match this reading.
-- Rule of this library: with "averaged", a direction without any neighbouring pair
-  has no matrix and is left out of the mean. IBSI gives no rule.
-- Undefined values are NaN: correlation and information correlation 1 when only one
-  grey level occurs, and every feature when the ROI has no neighbouring voxels.
-- The matrix is dense, so at most 4096 grey levels are accepted. Beyond that the
-  run stops with an error.
+### N_g
+
+N_g is the highest possible bin index, not the count of grey levels present:
+
+- fixed bin number: the bin number;
+- fixed bin size: the bin of the ROI maximum, counted from the bin minimum. Once
+  range re-segmentation exists (M3b) and has an upper bound, the bin of that bound.
+
+The manual says "grey levels present", which can be read either way. Evidence, on
+the digital phantom (levels 1, 3, 4 and 6 present), both aggregation methods:
+
+| N_g | Failing codes | averaged: got / reference | merged: got / reference |
+|---|---|---|---|
+| 6, bins | none | | |
+| 4, present | NDRX | 0.810 / 0.851 | 0.817 / 0.856 |
+| 4, present | 1QCO | 0.831 / 0.898 | 0.837 / 0.902 |
+
+N_g enters only as the divisor in these two features; the matrix is indexed by the
+grey levels themselves.
+
+### Directions without voxel pairs (rule of this library)
+
+With "averaged", a direction without any neighbouring pair has no matrix and is left
+out of the mean. IBSI gives no rule. In a one-slice ROI only the 4 in-plane
+directions count. If no direction has a pair, every feature of the family is `nan`,
+for "merged" too, and the CLI says so on stderr.
+
+### Other points
+
+- Correlation and information correlation 1 are `nan` when only one grey level
+  occurs.
+- The matrix is dense (N_g x N_g doubles), so N_g is limited, by default to 4096
+  (`--max-levels`). Over the limit the GLCM families are skipped, the other families
+  are still written, and the exit status is 3.

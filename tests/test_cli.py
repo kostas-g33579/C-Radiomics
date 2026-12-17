@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Check the discretisation options of the radc CLI and what it writes to stderr."""
+import os
+import struct
 import subprocess
 import sys
+import tempfile
 
 
 def main():
@@ -49,6 +52,34 @@ def main():
             ("--family", "glcm_3d_merged")):
         r = run(*options)
         check("rejects " + " ".join(options), r.returncode == 2 and r.stdout == "")
+
+    # Over the GLCM limit: only those families are skipped, exit status 3.
+    r = run("--bin-number", "6", "--max-levels", "5")
+    check("level limit", r.returncode == 3 and csv_only(r.stdout)
+          and "intensity_histogram" in r.stdout and "glcm_" not in r.stdout
+          and "skipped glcm_3d_averaged: glcm: 6 grey levels, the limit is 5" in r.stderr
+          and "skipped glcm_3d_merged:" in r.stderr)
+    check("at the limit", run("--bin-number", "6", "--max-levels", "6").returncode == 0)
+
+    # A ROI without neighbouring voxels: nan rows and a note.
+    with tempfile.TemporaryDirectory() as folder:
+        paths = [os.path.join(folder, name) for name in ("image.nii", "mask.nii")]
+        for path, voxels in zip(paths, ((1, 0, 2), (1, 0, 1))):
+            header = bytearray(352)
+            struct.pack_into("<i", header, 0, 348)
+            struct.pack_into("<4h", header, 40, 3, 3, 1, 1)
+            struct.pack_into("<h", header, 70, 2)  # uint8
+            struct.pack_into("<f", header, 108, 352.0)
+            header[344:348] = b"n+1\0"
+            with open(path, "wb") as f:
+                f.write(bytes(header) + bytes(voxels))
+        r = subprocess.run([radc, *paths, "--bin-number", "2"],
+                           capture_output=True, text=True)
+        rows = [line for line in r.stdout.splitlines() if line.startswith("glcm_")]
+        check("no neighbours", r.returncode == 0 and len(rows) == 50
+              and all(line.endswith(",nan") for line in rows)
+              and "glcm_3d_averaged is nan" in r.stderr
+              and "glcm_3d_merged is nan" in r.stderr)
 
     # A set minimum above the data is an error, with no partial CSV.
     r = run("--bin-size", "1", "--bin-min", "2")

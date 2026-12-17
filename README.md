@@ -34,6 +34,13 @@ recommends one, for example -500 HU for CT or 0 SUV for PET), or `--bin-min-roi`
 the lowest intensity in the ROI. The settings used are written to stderr; report
 them with the results. The CSV on stdout holds only the features.
 
+`--max-levels N` limits the grey levels of the GLCM (default 4096). Its matrix takes
+N x N x 8 bytes: 128 MiB at 4096, 2 GiB at 16384. Over the limit, the GLCM families
+are skipped with a reason on stderr and the other families are still written.
+
+Exit status: 0 complete, 1 error, 2 wrong usage, 3 partial result (a family was
+skipped).
+
 ## Results on the IBSI 1 digital phantom
 
 Intensity-based statistics:

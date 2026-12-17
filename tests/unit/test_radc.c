@@ -245,23 +245,38 @@ static void test_glcm(void)
     int pair[] = {1, 2};
     for (int m = 0; m < 2; m++) {
         radc_glcm_method method = m ? RADC_GLCM_3D_MERGED : RADC_GLCM_3D_AVERAGED;
-        CHECK(radc_glcm_compute(pair, 2, 1, 1, 2, method, &f, err, sizeof err) == 0);
+        CHECK(radc_glcm_compute(pair, 2, 1, 1, 2, 2, method, &f, err, sizeof err) == 0);
         CHECK(near(f.joint_maximum, 0.5) && near(f.contrast, 1) && near(f.correlation, -1));
         CHECK(near(f.autocorrelation, 2) && near(f.sum_average, 3));
     }
 
     int flat[] = {2, 2};
-    CHECK(radc_glcm_compute(flat, 2, 1, 1, 2, RADC_GLCM_3D_MERGED, &f, err, sizeof err) == 0);
+    CHECK(radc_glcm_compute(flat, 2, 1, 1, 2, 2, RADC_GLCM_3D_MERGED, &f, err, sizeof err) == 0);
     CHECK(near(f.angular_second_moment, 1));
     CHECK(isnan(f.correlation) && isnan(f.information_correlation_1));
 
     int apart[] = {1, 0, 2}; /* the ROI voxels are not neighbours */
-    CHECK(radc_glcm_compute(apart, 3, 1, 1, 2, RADC_GLCM_3D_AVERAGED, &f, err, sizeof err) == 0);
+    CHECK(radc_glcm_compute(apart, 3, 1, 1, 2, 2, RADC_GLCM_3D_AVERAGED, &f, err, sizeof err) == 0);
     CHECK(isnan(f.contrast));
 
-    CHECK(radc_glcm_compute(pair, 2, 1, 1, 1, RADC_GLCM_3D_MERGED, &f, err, sizeof err) == -1);
-    CHECK(radc_glcm_compute(pair, 2, 1, 1, RADC_GLCM_MAX_LEVELS + 1, RADC_GLCM_3D_MERGED,
-                            &f, err, sizeof err) == -1);
+    CHECK(radc_glcm_compute(pair, 2, 1, 1, 1, 2, RADC_GLCM_3D_MERGED, &f, err, sizeof err) == -1);
+    CHECK(radc_glcm_compute(pair, 2, 1, 1, 2, 1, RADC_GLCM_3D_MERGED, &f, err, sizeof err) == -1);
+    CHECK(strstr(err, "limit is 1") != NULL);
+
+    /* One slice: the 9 directions with a z step have no pairs and do not count.
+       Contrast per in-plane direction is 0, 1, 1, 1. */
+    int slice[] = {1, 1, 2, 2};
+    CHECK(radc_glcm_compute(slice, 2, 2, 1, 2, 2, RADC_GLCM_3D_AVERAGED, &f, err,
+                            sizeof err) == 0);
+    CHECK(near(f.contrast, 0.75));
+    CHECK(radc_glcm_compute(slice, 2, 2, 1, 2, 2, RADC_GLCM_3D_MERGED, &f, err,
+                            sizeof err) == 0);
+    CHECK(near(f.contrast, 2.0 / 3.0));
+
+    /* All directions empty, with either method. */
+    CHECK(radc_glcm_compute(apart, 3, 1, 1, 2, 2, RADC_GLCM_3D_MERGED, &f, err,
+                            sizeof err) == 0);
+    CHECK(isnan(f.contrast) && isnan(f.joint_maximum));
 }
 
 static void test_intensity(void)

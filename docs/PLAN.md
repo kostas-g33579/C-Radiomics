@@ -67,6 +67,8 @@ Design rules:
   the skipped families on stderr.
 - Fixed bin size needs an explicit lower bound: --bin-min M or --bin-min-roi.
 - The discretisation settings used are written to stderr. stdout holds only the CSV.
+- A family over --max-levels (GLCM, default 4096) is skipped with a reason on stderr;
+  the others are written and the exit status is 3.
 
 ## 5. IBSI digital phantom: facts for the tests
 
@@ -132,7 +134,8 @@ test the binning. Configuration A: 2D, no interpolation, re-segmentation
 Source: https://ibsi.readthedocs.io/en/latest/05_Reference_data_sets.html
 - [ ] Fetch script for the IBSI 1 CT phantom (NIfTI image and GTV-1 mask). Convert
       to at least 32-bit float and round to the nearest integer, as IBSI requires.
-- [ ] Range re-segmentation of the intensity mask (bounds included).
+- [ ] Range re-segmentation of the intensity mask (bounds included). With fixed bin
+      size, N_g then comes from the upper bound (docs/features.md).
 - [ ] Reference rows for config A with their tolerances: intensity statistics and
       intensity histogram. Keep them apart from the digital phantom rows.
 - Texture features of config A are aggregated in 2D and are not part of this step.
