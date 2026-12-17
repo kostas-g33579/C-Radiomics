@@ -165,15 +165,25 @@ static void test_histogram(void)
     radc_histogram h;
     char err[256];
 
-    /* Modes 1 and 3 are equally far from the mean 2: the left one wins. */
+    /* AMMC: bins 1 and 3 tie and are equally far from the mean 2: left wins. */
     int tie[] = {1, 1, 3, 3};
     CHECK(radc_histogram_compute(tie, 4, 3, &h, err, sizeof err) == 0);
     CHECK(h.mode == 1 && near(h.entropy, 1) && near(h.uniformity, 0.5));
 
-    /* Mode 4 is nearer to the mean 2.8 than mode 1. */
-    int right[] = {1, 1, 4, 4, 4 };
-    CHECK(radc_histogram_compute(right, 5, 4, &h, err, sizeof err) == 0);
+    /* AMMC: bins 1 and 4 tie; 4 is closer to the mean 3. */
+    int closer[] = {1, 1, 4, 4, 5};
+    CHECK(radc_histogram_compute(closer, 5, 5, &h, err, sizeof err) == 0);
     CHECK(h.mode == 4);
+
+    /*
+     * Counts 2,2,4,4,6,6 give the gradient 0,1,1,1,1,0. The lowest grey level is
+     * reported, not the one closest to the mean (about 4.17) as for the mode.
+     */
+    int slope[] = {1, 1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4,
+                   5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6};
+    CHECK(radc_histogram_compute(slope, 24, 6, &h, err, sizeof err) == 0);
+    CHECK(h.maximum_histogram_gradient == 1 && h.maximum_histogram_gradient_intensity == 2);
+    CHECK(h.minimum_histogram_gradient == 0 && h.minimum_histogram_gradient_intensity == 1);
 
     int one[] = {1, 1};
     CHECK(radc_histogram_compute(one, 2, 1, &h, err, sizeof err) == 0);

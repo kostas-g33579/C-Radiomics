@@ -43,10 +43,7 @@ static int from_levels(const int *levels, size_t n, radc_histogram *out,
     return 0;
 }
 
-/*
- * Extremes of the histogram gradient (12CE to RHQZ). Empty bins are kept. IBSI
- * gives no rule for ties: the lowest grey level is reported.
- */
+/* Extremes of the histogram gradient (12CE to RHQZ). Empty bins are kept. */
 static void gradient(const size_t *count, int ng, radc_histogram *out)
 {
     double max = NAN, min = NAN, max_level = NAN, min_level = NAN;
@@ -58,6 +55,7 @@ static void gradient(const size_t *count, int ng, radc_histogram *out)
             g = (double)count[i] - (double)count[i - 1];
         else
             g = ((double)count[i + 1] - (double)count[i - 1]) / 2.0;
+        /* IBSI gives no tie rule (8E6O, RHQZ): strict > and < keep the lowest grey level. */
         if (i == 0 || g > max) {
             max = g;
             max_level = i + 1;
