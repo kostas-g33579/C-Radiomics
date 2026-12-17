@@ -5,6 +5,7 @@
  */
 #include "hull.h"
 
+#include <math.h>
 #include <stdlib.h>
 
 typedef struct {
@@ -90,8 +91,10 @@ int radc_hull(const int32_t (*p)[3], size_t n, size_t (**faces)[3], size_t *n_fa
     *faces = NULL;
     *n_faces = 0;
     size_t q[4];
-    if (n < 4 || n > SIZE_MAX / (4 * sizeof(face)) || first_tetrahedron(p, n, q) != 0)
+    if (n > SIZE_MAX / (4 * sizeof(face)))
         return -1;
+    if (n < 4 || first_tetrahedron(p, n, q) != 0)
+        return 1;
 
     size_t capacity = 4 * n + 16;
     face *f = malloc(capacity * sizeof *f);
@@ -171,4 +174,69 @@ done:
     free(born);
     free(starting);
     return status;
+}
+
+int radc_hull_measure(const int32_t (*p)[3], size_t n, const double scale[3],
+                      double *area, double *volume, double *diameter)
+{
+    size_t (*faces)[3] = NULL;
+    size_t n_faces = 0;
+    *area = *volume = *diameter = NAN;
+    int status = radc_hull(p, n, &faces, &n_faces);
+    if (status != 0)
+        return status;
+    unsigned char *on_hull = calloc(n, 1);
+    size_t *corner = malloc(n * sizeof *corner);
+    if (!on_hull || !corner) {
+        free(faces);
+        free(on_hull);
+        free(corner);
+        return -1;
+    }
+
+    double sum_area = 0.0, sum_volume = 0.0;
+    size_t n_corners = 0;
+    for (size_t f = 0; f < n_faces; f++) {
+        double q[3][3];
+        for (int i = 0; i < 3; i++) {
+            size_t id = faces[f][i];
+            /* Relative to the first point, which limits cancellation. */
+            for (int k = 0; k < 3; k++)
+                q[i][k] = (double)(p[id][k] - p[0][k]) * scale[k];
+            if (!on_hull[id]) {
+                on_hull[id] = 1;
+                corner[n_corners++] = id;
+            }
+        }
+        double u[3], w[3];
+        for (int k = 0; k < 3; k++) {
+            u[k] = q[1][k] - q[0][k];
+            w[k] = q[2][k] - q[0][k];
+        }
+        double nx = u[1] * w[2] - u[2] * w[1];
+        double ny = u[2] * w[0] - u[0] * w[2];
+        double nz = u[0] * w[1] - u[1] * w[0];
+        sum_area += 0.5 * sqrt(nx * nx + ny * ny + nz * nz);
+        sum_volume += q[0][0] * nx + q[0][1] * ny + q[0][2] * nz;
+    }
+    *area = sum_area;
+    *volume = fabs(sum_volume) / 6.0;
+
+    /* The two most distant points are corners of the hull. */
+    double longest = 0.0;
+    for (size_t i = 0; i < n_corners; i++)
+        for (size_t j = i + 1; j < n_corners; j++) {
+            double sum = 0.0;
+            for (int k = 0; k < 3; k++) {
+                double d = (double)(p[corner[i]][k] - p[corner[j]][k]) * scale[k];
+                sum += d * d;
+            }
+            longest = fmax(longest, sqrt(sum));
+        }
+    *diameter = longest;
+
+    free(faces);
+    free(on_hull);
+    free(corner);
+    return 0;
 }

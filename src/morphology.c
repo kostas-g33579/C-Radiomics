@@ -18,14 +18,6 @@ typedef struct {
 
 static double square(double x) { return x * x; }
 
-static double distance(const int32_t *a, const int32_t *b, const double half[3])
-{
-    double sum = 0.0;
-    for (int k = 0; k < 3; k++)
-        sum += square((a[k] - b[k]) * half[k]);
-    return sqrt(sum);
-}
-
 /* Eigenvalues of a symmetric 3x3 matrix by Jacobi rotations, in descending order. */
 static void eigenvalues(double m[3][3], double out[3])
 {
@@ -83,64 +75,9 @@ static double ellipsoid_area(double a, double b, double c)
     return 4.0 * PI * a * b * sum;
 }
 
-/* Area, volume, diameter and vertex extent of the convex hull of the mesh. */
-static int hull_features(const int32_t (*v)[3], size_t n, const double half[3],
-                         double *area, double *volume, double *diameter)
-{
-    size_t (*face)[3] = NULL;
-    size_t n_faces = 0;
-    if (radc_hull(v, n, &face, &n_faces) != 0)
-        return -1;
-    unsigned char *on_hull = calloc(n, 1);
-    size_t *corner = malloc(n * sizeof *corner);
-    if (!on_hull || !corner) {
-        free(face);
-        free(on_hull);
-        free(corner);
-        return -1;
-    }
-
-    *area = 0.0;
-    double signed_volume = 0.0;
-    size_t n_corners = 0;
-    for (size_t f = 0; f < n_faces; f++) {
-        double p[3][3];
-        for (int i = 0; i < 3; i++) {
-            size_t id = face[f][i];
-            for (int k = 0; k < 3; k++)
-                p[i][k] = (v[id][k] - v[0][k]) * half[k];
-            if (!on_hull[id]) {
-                on_hull[id] = 1;
-                corner[n_corners++] = id;
-            }
-        }
-        double u[3], w[3], normal[3];
-        for (int k = 0; k < 3; k++) {
-            u[k] = p[1][k] - p[0][k];
-            w[k] = p[2][k] - p[0][k];
-        }
-        normal[0] = u[1] * w[2] - u[2] * w[1];
-        normal[1] = u[2] * w[0] - u[0] * w[2];
-        normal[2] = u[0] * w[1] - u[1] * w[0];
-        *area += 0.5 * sqrt(square(normal[0]) + square(normal[1]) + square(normal[2]));
-        signed_volume += p[0][0] * normal[0] + p[0][1] * normal[1] + p[0][2] * normal[2];
-    }
-    *volume = fabs(signed_volume) / 6.0;
-
-    /* The two most distant mesh vertices are corners of the hull (L0JK). */
-    *diameter = 0.0;
-    for (size_t i = 0; i < n_corners; i++)
-        for (size_t j = i + 1; j < n_corners; j++)
-            *diameter = fmax(*diameter, distance(v[corner[i]], v[corner[j]], half));
-
-    free(face);
-    free(on_hull);
-    free(corner);
-    return 0;
-}
-
 /*
- * Moran's I and Geary's C over all pairs of the n voxels, weighted by the inverse
+ * Moran's I and Geary's C over all pairs of the n voxels, each pair visited once
+ * (b > a, the weights being symmetric), weighted by the inverse
  * distance. The values are offsets from their mean; 'extent' is the size of their
  * bounding box. Weights are tabulated by index offset.
  */
@@ -185,7 +122,8 @@ static int autocorrelation(const voxel *v, size_t n, const size_t extent[3],
 }
 
 int radc_morphology_compute(const radc_image *img, const radc_image *morph,
-                            const radc_image *intensity, radc_morphology *out,
+                            const radc_image *intensity, size_t max_pair_voxels,
+                            radc_morphology *out,
                             char *err, size_t errlen)
 {
     const size_t dim[3] = {img->nx, img->ny, img->nz};
@@ -231,9 +169,10 @@ int radc_morphology_compute(const radc_image *img, const radc_image *morph,
     size_t n_vertex = 0;
     double hull_area, hull_volume, diameter;
     voxel *roi = malloc(n_int * sizeof *roi);
+    /* Degenerate vertices (status 1) leave the three hull values at NaN. */
     if (!roi || radc_mesh_vertices(morph->data, dim, &vertex, &n_vertex) != 0 ||
-        hull_features((const int32_t (*)[3])vertex, n_vertex, half, &hull_area,
-                      &hull_volume, &diameter) != 0) {
+        radc_hull_measure((const int32_t (*)[3])vertex, n_vertex, half, &hull_area,
+                          &hull_volume, &diameter) < 0) {
         free(roi);
         free(vertex);
         return radc_fail(err, errlen, "morphology: out of memory");
@@ -286,7 +225,9 @@ int radc_morphology_compute(const radc_image *img, const radc_image *morph,
         roi[i].value -= mean_value;
     const size_t extent[3] = {high[0] - low[0] + 1, high[1] - low[1] + 1,
                               high[2] - low[2] + 1};
-    if (autocorrelation(roi, n_int, extent, spacing, &out->morans_i, &out->gearys_c) != 0) {
+    out->morans_i = out->gearys_c = NAN;
+    if (n_int <= max_pair_voxels &&
+        autocorrelation(roi, n_int, extent, spacing, &out->morans_i, &out->gearys_c) != 0) {
         free(roi);
         return radc_fail(err, errlen, "morphology: out of memory");
     }

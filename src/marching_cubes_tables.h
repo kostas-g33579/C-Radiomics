@@ -1,7 +1,8 @@
 /*
  * Marching cubes lookup tables, copied unchanged from PyRadiomics,
  * radiomics/src/cshape.c, https://github.com/AIM-Harvard/pyradiomics
- * commit 8ed579383b44806651c463d5e691f3b2b57522ab. BSD 3-Clause licence:
+ * commit 8ed579383b44806651c463d5e691f3b2b57522ab. The source file credits no
+ * further authors. See also THIRD_PARTY_NOTICES.md. BSD 3-Clause licence:
  *
  * Copyright 2017 Harvard Medical School
  *

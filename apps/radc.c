@@ -36,6 +36,7 @@ typedef struct {
     double width, minimum;   /* fixed bin size and its lower bound, NaN if not given */
     int roi_minimum;         /* the lower bound is the ROI minimum */
     int max_levels;          /* grey level limit of the texture matrices */
+    size_t max_pair_voxels;  /* voxel limit of Moran's I and Geary's C */
     int round;               /* round intensities to integers first */
     double reseg_min, reseg_max; /* NaN if not given */
 } options;
@@ -282,6 +283,8 @@ static const char HELP[] =
 "\n"
 "  limits:\n"
 "  --max-levels N        most grey levels for a texture family (default 4096)\n"
+"  --max-pair-voxels N   most ROI voxels for Moran's I and Geary's C, whose time\n"
+"                        grows with the square of the count (default 20000)\n"
 "\n"
 "families without a bin option:\n"
 "  intensity_statistics  morphology\n"
@@ -293,12 +296,13 @@ static const char HELP[] =
 "output: a CSV with columns family,feature,code,value (code is the IBSI code).\n"
 "An undefined value is nan. Settings used and skipped families go to stderr.\n"
 "\n"
-"exit status: 0 complete, 1 error, 2 wrong usage, 3 partial (a family skipped)\n"
+"exit status: 0 complete, 1 error, 2 wrong usage, 3 partial (a family or\n"
+"feature skipped because of a failure or a limit)\n"
 "\n"
 "examples:\n"
 "  radc image.nii.gz mask.nii.gz --family morphology\n"
 "  radc ct.nii.gz mask.nii.gz --reseg-min -500 --reseg-max 400 \\\n"
-"       --bin-size 25 --bin-min -500\n"
+"       --bin-size 25 --bin-min -500 --max-pair-voxels 200000\n"
 "  radc mri.nii.gz mask.nii.gz --bin-number 32\n"
 "\n"
 "Full reference: docs/cli.md\n";
@@ -342,7 +346,7 @@ static int parse_options(int argc, char **argv, options *o, char *err, size_t er
         if (strcmp(name, "--family") != 0 && strcmp(name, "--bin-number") != 0 &&
             strcmp(name, "--bin-size") != 0 && strcmp(name, "--bin-min") != 0 &&
             strcmp(name, "--reseg-min") != 0 && strcmp(name, "--reseg-max") != 0 &&
-            strcmp(name, "--max-levels") != 0) {
+            strcmp(name, "--max-levels") != 0 && strcmp(name, "--max-pair-voxels") != 0) {
             snprintf(err, errlen, "unknown option %s", name);
             return -1;
         }
@@ -364,6 +368,11 @@ static int parse_options(int argc, char **argv, options *o, char *err, size_t er
             valid = parse_count(number, &o->bins) == 0;
         else if (valid && strcmp(name, "--max-levels") == 0)
             valid = parse_count(number, &o->max_levels) == 0;
+        else if (valid && strcmp(name, "--max-pair-voxels") == 0) {
+            valid = number == floor(number) && number >= 0 && number <= 1e12;
+            if (valid)
+                o->max_pair_voxels = number < (double)SIZE_MAX ? (size_t)number : SIZE_MAX;
+        }
         else if (valid && strcmp(name, "--bin-size") == 0)
             valid = (o->width = number) > 0;
         else if (valid && strcmp(name, "--bin-min") == 0)
@@ -614,6 +623,7 @@ static int binned_features(const options *o, const radc_image *mask,
 int main(int argc, char **argv)
 {
     options o = {.width = NAN, .minimum = NAN, .max_levels = RADC_GLCM_MAX_LEVELS,
+                 .max_pair_voxels = RADC_MAX_PAIR_VOXELS,
                  .reseg_min = NAN, .reseg_max = NAN};
     for (int i = 1; i < argc; i++)
         if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
@@ -665,9 +675,17 @@ int main(int argc, char **argv)
         /* Like the texture families, a failing morphology is skipped with its reason. */
         if (want_morphology) {
             char reason[256] = "";
-            if (radc_morphology_compute(&img, &mask, roi, &r.morphology, reason,
-                                        sizeof reason) == 0) {
+            if (radc_morphology_compute(&img, &mask, roi, o.max_pair_voxels,
+                                        &r.morphology, reason, sizeof reason) == 0) {
                 r.has_morphology = 1;
+                if (n > o.max_pair_voxels) {
+                    fprintf(stderr, "radc: morans_i and gearys_c are nan: %zu voxels in the "
+                                    "ROI, --max-pair-voxels is %zu\n", n, o.max_pair_voxels);
+                    r.skipped = 1;
+                }
+                if (isnan(r.morphology.volume_density_convex_hull))
+                    fputs("radc: the mesh vertices do not span a volume: the convex hull "
+                          "features and the diameter are nan\n", stderr);
             } else {
                 fprintf(stderr, "radc: skipped " MORPHOLOGY ": %s\n", reason);
                 r.skipped = 1;

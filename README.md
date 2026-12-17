@@ -7,11 +7,12 @@ the IBSI reference values.
 Status: NIfTI-1 reading, intensity statistics, morphology, the intensity histogram
 and six texture families (3D: GLCM, GLRLM, GLSZM, GLDZM, NGTDM, NGLDM) work. See
 docs/PLAN.md.
-License: MIT.
+License: MIT. Third party material: THIRD_PARTY_NOTICES.md.
 
 ## Build (Linux / WSL2)
 
     sudo apt install build-essential cmake ninja-build zlib1g-dev python3
+    sudo apt install python3-scipy    # optional, for the convex hull test
     cmake -S . -B build -G Ninja
     cmake --build build
     scripts/fetch_ibsi_data.sh
@@ -41,7 +42,7 @@ them with the results. The CSV on stdout holds only the features.
 integers first. Both are reported on stderr. IBSI CT configuration A:
 
     build/radc <image> <mask> --round-intensities --reseg-min -500 --reseg-max 400 \
-        --bin-size 25 --bin-min -500 > out.csv
+        --bin-size 25 --bin-min -500 --max-pair-voxels 200000 > out.csv
 
 `--max-levels N` limits the grey levels of all texture families (default 4096). It guards
 against configuration errors, such as a bin size that is too small, not against
@@ -55,8 +56,14 @@ get a note on stderr and their values are written unchanged. In GLRLM, runs of l
 1 along the through-plane directions dominate. GLCM leaves those directions out, as
 they have no voxel pairs.
 
-Exit status: 0 complete, 1 error, 2 wrong usage, 3 partial result (a family was
-skipped).
+`--max-pair-voxels N` (default 20000) limits Moran's I and Geary's C, which compare
+every pair of voxels, so their time grows with the square of the ROI size (about 9 s
+for 115,000 voxels). Above the limit these two features are `nan`, with a note on
+stderr, the other morphology features are computed, and the exit status is 3. Raise
+the limit to compute them.
+
+Exit status: 0 complete, 1 error, 2 wrong usage, 3 partial result (a family or
+a feature was left out because of a failure or a limit).
 
 All options, output and exit statuses: [docs/cli.md](docs/cli.md).
 

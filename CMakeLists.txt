@@ -40,6 +40,15 @@ add_executable(test_radc tests/unit/test_radc.c)
 target_link_libraries(test_radc PRIVATE radc)
 add_test(NAME unit COMMAND test_radc WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
 
+# Convex hull against SciPy; reported as skipped if SciPy is not installed.
+add_executable(hull_check tests/unit/hull_check.c)
+target_link_libraries(hull_check PRIVATE radc)
+target_include_directories(hull_check PRIVATE src)
+add_test(NAME hull_scipy
+  COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_hull.py
+    $<TARGET_FILE:hull_check> ${CMAKE_SOURCE_DIR}/data)
+set_tests_properties(hull_scipy PROPERTIES SKIP_RETURN_CODE 77)
+
 set(PHANTOM ${CMAKE_SOURCE_DIR}/data/ibsi_1_digital_phantom)
 # The phantom is left unchanged by both discretisation methods.
 add_test(NAME ibsi1_digital_phantom
@@ -58,7 +67,8 @@ add_test(NAME ibsi1_config_a
     --mask ${CT}/mask/mask.nii.gz
     --reference ${CMAKE_SOURCE_DIR}/tests/reference/ibsi1_config_a.csv
     --bin-size 25
-    -- --bin-min -500 --round-intensities --reseg-min -500 --reseg-max 400)
+    -- --bin-min -500 --round-intensities --reseg-min -500 --reseg-max 400
+    --max-pair-voxels 200000) # 114596 voxels, for the Moran and Geary references
 add_test(NAME cli
   COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_cli.py
     $<TARGET_FILE:radc_cli>

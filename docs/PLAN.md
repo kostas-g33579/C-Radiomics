@@ -164,6 +164,7 @@ with --bin-size 25 --bin-min -500.
       morphology values depend on it.
 Result: the 25 features with reference values pass on the digital phantom and on
 config A (command reference: docs/cli.md).
+Later: run the pair loop of Moran's I and Geary's C in parallel with OpenMP.
 Done when: morphology features with reference values PASS.
 
 ### M5. CT phantom configurations (optional)

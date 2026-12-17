@@ -109,6 +109,17 @@ def main():
                                capture_output=True, text=True)
             check("one slice note, " + family, r.stderr.count(note) == expected)
 
+    # The voxel limit of Moran and Geary: the phantom ROI has 74 voxels.
+    r = run("--family", "morphology", "--max-pair-voxels", "73")
+    rows = [line.split(",") for line in r.stdout.splitlines()[1:]]
+    check("pair limit", r.returncode == 3 and len(rows) == 25
+          and [row[1] for row in rows if row[3] == "nan"] == ["morans_i", "gearys_c"]
+          and "74 voxels in the ROI, --max-pair-voxels is 73" in r.stderr)
+    r = run("--family", "morphology", "--max-pair-voxels", "74")
+    check("at the pair limit", r.returncode == 0 and ",nan" not in r.stdout and r.stderr == "")
+    r = run("--max-pair-voxels", "1.5")
+    check("bad pair limit", r.returncode == 2)
+
     # Morphology needs no bin option.
     r = run("--family", "morphology")
     check("morphology alone", r.returncode == 0 and r.stderr == ""
@@ -135,7 +146,8 @@ def main():
     with open(docs, encoding="utf-8") as f:
         reference = f.read()
     options = ("--help", "--family", "--round-intensities", "--reseg-min", "--reseg-max",
-               "--bin-number", "--bin-size", "--bin-min", "--bin-min-roi", "--max-levels")
+               "--bin-number", "--bin-size", "--bin-min", "--bin-min-roi", "--max-levels",
+               "--max-pair-voxels")
     families = {line.split(",")[0]
                 for line in run("--bin-number", "6").stdout.splitlines()[1:]}
     check("family count", len(families) == 11)

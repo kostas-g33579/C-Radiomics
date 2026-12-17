@@ -186,9 +186,22 @@ computed.
 - Principal axes: the covariance of the voxel centres is divided by N - 1. The
   manual does not say; the digital phantom references require it (with N, the minor
   and least axis lengths are outside their tolerances).
+
+  Evidence: with N, these four codes fail on the digital phantom.
+
+  | Code | Feature | With N | Reference | Tolerance |
+  |---|---|---|---|---|
+  | P9VJ | minor axis length | 9.245 | 9.31 | 0.06 |
+  | 7J51 | least axis length | 8.478 | 8.54 | 0.05 |
+  | 6BDE | volume density (ellipsoid) | 1.197 | 1.17 | 0.01 |
+  | RDD2 | area density (ellipsoid) | 1.374 | 1.36 | 0.01 |
 - Area of the enclosing ellipsoid: Legendre series up to nu = 20, as in the manual.
-- Moran's I and Geary's C are exact over all pairs of intensity voxels, with no
-  subsampling: about 9 s for 115,000 voxels, growing with the square of the count.
+- Moran's I and Geary's C are exact over all pairs of intensity voxels, each pair
+  once, with no subsampling: about 9 s for 115,000 voxels, growing with the square
+  of the count. Above `--max-pair-voxels` (default 20000) the two are `nan`.
+- Convex hull: own code (`src/hull.c`), compared with SciPy in
+  `tests/compare_hull.py`. Fewer than 4 points, collinear or coplanar points give
+  `nan` with a note. The mesh of a non-empty mask always spans a volume.
 - `nan` cases: enclosing ellipsoid densities of a flat ROI (least axis 0), Moran and
   Geary with one voxel or constant intensity, centre of mass shift if the
   intensities sum to 0.

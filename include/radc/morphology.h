@@ -37,16 +37,21 @@ typedef struct {
     double gearys_c;                   /* NPT7 */
 } radc_morphology;
 
+/* Default limit of intensity voxels for Moran's I and Geary's C. */
+#define RADC_MAX_PAIR_VOXELS 20000
+
 /*
  * 'morph' is the morphological mask (shape), 'intensity' the intensity mask (which
  * voxels have their values used); a voxel is inside if its value is above 0.5. The
  * two are the same without re-segmentation. Spacing is taken from 'img'.
  *
  * Moran's I and Geary's C are computed exactly over all pairs of intensity voxels,
- * so their time grows with the square of the voxel count.
+ * so their time grows with the square of the voxel count. With more than
+ * 'max_pair_voxels' of them, these two are NaN and the rest is computed.
  */
 int radc_morphology_compute(const radc_image *img, const radc_image *morph,
-                            const radc_image *intensity, radc_morphology *out,
+                            const radc_image *intensity, size_t max_pair_voxels,
+                            radc_morphology *out,
                             char *err, size_t errlen);
 
 #endif

@@ -30,6 +30,7 @@ twice, the last value is used.
 | `--bin-min` | number M | none | Lower edge of the first bin. No ROI value may be below M. Only with `--bin-size`. |
 | `--bin-min-roi` | none | off | Use the ROI minimum as the lower edge. Only with `--bin-size`. |
 | `--max-levels` | integer N, 1 to 16777216 | 4096 | Most grey levels a texture family accepts. |
+| `--max-pair-voxels` | integer N, 0 or more | 20000 | Most intensity-mask voxels for Moran's I and Geary's C. Above it both are `nan`, the other morphology features are computed, and the exit status is 3. 0 always leaves them out. |
 
 `--bin-number` and `--bin-size` exclude each other, as do `--bin-min` and
 `--bin-min-roi`.
@@ -71,7 +72,7 @@ Definitions and choices the IBSI manual leaves open: [features.md](features.md).
 
 `morphology` uses the voxel spacing of the image (mm). Moran's I and Geary's C are
 computed exactly over all voxel pairs, so their time grows with the square of the
-ROI size.
+ROI size (about 9 s for 115,000 voxels); hence `--max-pair-voxels`.
 
 ## Output
 
@@ -87,6 +88,8 @@ stderr, one line each, when it applies:
 | `radc: re-segmentation:` | Range and number of voxels removed. |
 | `radc: skipped <families>: a bin option is necessary` | No bin option was given. |
 | `radc: skipped <family>: <reason>` | That family failed; the others are written. |
+| `radc: morans_i and gearys_c are nan:` | The ROI is above `--max-pair-voxels`. |
+| `radc: the mesh vertices do not span a volume:` | Convex hull features and diameter are `nan`. Not expected for a non-empty mask. |
 | `radc: <family> is nan:` | No voxel of the ROI has a neighbour. |
 | `radc: the ROI spans one slice:` | GLCM and GLRLM of a single slice. |
 | `radc: <message>` then `Try 'radc --help'.` | Wrong usage; nothing was computed. |
@@ -98,7 +101,7 @@ stderr, one line each, when it applies:
 | 0 | Complete. |
 | 1 | Error, for example an unreadable file or an empty ROI. No CSV. |
 | 2 | Wrong usage. No CSV. |
-| 3 | Partial: at least one selected family was skipped. |
+| 3 | Partial: a selected family or feature was left out because of a failure or a limit. |
 
 ## Examples
 
@@ -109,7 +112,11 @@ Shape only:
 CT with a soft-tissue range and 25 HU bins (IBSI configuration A preparation):
 
     build/radc ct.nii.gz mask.nii.gz --round-intensities \
-        --reseg-min -500 --reseg-max 400 --bin-size 25 --bin-min -500 > ct.csv
+        --reseg-min -500 --reseg-max 400 --bin-size 25 --bin-min -500 \
+        --max-pair-voxels 200000 > ct.csv
+
+Without `--max-pair-voxels`, a ROI of this size (the IBSI CT phantom) gives `nan`
+for Moran's I and Geary's C and exit status 3.
 
 Arbitrary intensity units (MRI), 32 bins:
 
@@ -121,4 +128,5 @@ Arbitrary intensity units (MRI), 32 bins:
 |---|---|
 | `scripts/fetch_ibsi_data.sh` | Download the IBSI 1 digital phantom (CC BY 4.0) and CT phantom (CC BY-NC 3.0, non-commercial) into `data/`. No arguments. |
 | `python3 tests/compare_reference.py --help` | Compare a `radc` run with a reference CSV. Options for `radc` that it does not know itself go after `--`. |
-| `ctest --test-dir build --output-on-failure` | All tests; needs the data. |
+| `python3 tests/compare_hull.py <build>/hull_check data` | Convex hull against SciPy; needs `python3-scipy`. |
+| `ctest --test-dir build --output-on-failure` | All tests; needs the data. The SciPy test is skipped without SciPy. |
