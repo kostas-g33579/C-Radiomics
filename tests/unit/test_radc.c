@@ -160,6 +160,48 @@ static void test_discretise(void)
     CHECK(d[0] == 8 && d[1] == 8);
 }
 
+/* Bin boundaries of both methods (K15C, Q3RU). */
+static void test_bin_edges(void)
+{
+    int d[8], ng;
+    char err[256];
+
+    /* FBN with exact edges at 0, 5, 10, 15: an edge value opens the upper bin,
+       the maximum stays in the last bin, the minimum is in bin 1. */
+    double edges[] = {0, 4.999999, 5, 10, 14.999999, 15, 19.999999, 20};
+    int fbn[] = {1, 1, 2, 3, 3, 4, 4, 4};
+    CHECK(radc_discretise_fbn(edges, 8, 4, d, &ng, err, sizeof err) == 0);
+    CHECK(ng == 4 && memcmp(d, fbn, sizeof fbn) == 0);
+
+    /* FBS with negative values, as for CT with -500 HU and 25 HU bins. */
+    double hu[] = {-500, -475.000001, -475, -0.5, 0, 399.999999, 400};
+    int fbs[] = {1, 1, 2, 20, 21, 36, 37};
+    CHECK(radc_discretise_fbs(hu, 7, 25, -500, d, &ng, err, sizeof err) == 0);
+    CHECK(ng == 37 && memcmp(d, fbs, sizeof fbs) == 0);
+
+    /* A negative ROI minimum is bin 1 for both methods. */
+    double neg[] = {-7, -3, -1};
+    CHECK(radc_discretise_fbn(neg, 3, 3, d, &ng, err, sizeof err) == 0);
+    CHECK(d[0] == 1 && d[1] == 3 && d[2] == 3);
+    CHECK(radc_discretise_fbs(neg, 3, 2, -7, d, &ng, err, sizeof err) == 0);
+    CHECK(d[0] == 1 && d[1] == 3 && d[2] == 4 && ng == 4);
+
+    /* 49 * (1 / 49) is below 1 in double, 49 * 1 / 49 is not: multiply first. */
+    double product[] = {0, 1, 49};
+    CHECK(radc_discretise_fbn(product, 3, 49, d, &ng, err, sizeof err) == 0);
+    CHECK(d[1] == 2);
+
+    /* 0.3 as a double lies just below the edge 3 * 0.1: no tolerance is added. */
+    double tenth[] = {0, 0.3};
+    CHECK(radc_discretise_fbs(tenth, 2, 0.1, 0, d, &ng, err, sizeof err) == 0);
+    CHECK(d[1] == 3 && ng == 3);
+
+    /* Below the maximum, but value - min rounds to max - min. */
+    double close[] = {-1, 0, 1e-17};
+    CHECK(radc_discretise_fbn(close, 3, 4, d, &ng, err, sizeof err) == 0);
+    CHECK(d[0] == 1 && d[1] == 4 && d[2] == 4);
+}
+
 static void test_histogram(void)
 {
     radc_histogram h;
@@ -219,6 +261,7 @@ int main(void)
     test_reader();
     test_roi();
     test_discretise();
+    test_bin_edges();
     test_histogram();
     test_intensity();
     printf("%d failure(s)\n", failures);

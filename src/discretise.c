@@ -33,10 +33,13 @@ int radc_discretise_fbn(const double *values, size_t n, int bins,
         return radc_fail(err, errlen, "discretise: intensity range is too large");
 
     /* The maximum belongs to the last bin, also when max == min. */
-    for (size_t i = 0; i < n; i++)
-        levels[i] = values[i] < max
+    for (size_t i = 0; i < n; i++) {
+        int level = values[i] < max
             ? (int)floor(bins * (values[i] - min) / (max - min)) + 1
             : bins;
+        /* Below max the quotient can still round up to 'bins'. */
+        levels[i] = level < bins ? level : bins;
+    }
     *ng = bins;
     return 0;
 }

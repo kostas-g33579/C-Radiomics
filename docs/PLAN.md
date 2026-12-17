@@ -19,8 +19,9 @@ In scope (v1):
 - Tests against the IBSI 1 digital phantom.
 
 Out of scope (v1):
-- Image filters (IBSI 2), interpolation and resegmentation (needed only for the
-  CT phantom configurations, see M5).
+- Image filters (IBSI 2) and interpolation (needed only for CT phantom
+  configurations B to E, see M5).
+- Resegmentation, except the range resegmentation of configuration A (M3b).
 - DICOM input. NIfTI only.
 - GPU code.
 
@@ -124,6 +125,20 @@ Done when: all IH features with reference values PASS.
 - [ ] GLSZM (26-connectivity), GLDZM, NGTDM, NGLDM: one at a time.
 Done when: each family PASS before the next one starts.
 
+### M3b. IBSI CT configuration A: first IBSI-referenced test of discretisation
+The digital phantom is unchanged by both discretisation methods, so it does not
+test the binning. Configuration A: 2D, no interpolation, re-segmentation
+-500..400 HU, no outlier filtering, FBS 25 HU.
+Source: https://ibsi.readthedocs.io/en/latest/05_Reference_data_sets.html
+- [ ] Fetch script for the IBSI 1 CT phantom (NIfTI image and GTV-1 mask). Convert
+      to at least 32-bit float and round to the nearest integer, as IBSI requires.
+- [ ] Range re-segmentation of the intensity mask (bounds included).
+- [ ] Reference rows for config A with their tolerances: intensity statistics and
+      intensity histogram. Keep them apart from the digital phantom rows.
+- Texture features of config A are aggregated in 2D and are not part of this step.
+Done when: the config A intensity statistics and intensity histogram features PASS
+with --bin-size 25 --bin-min -500.
+
 ### M4. Morphology
 - [ ] Mesh from the mask (marching cubes), volume, surface area, then the shape
       features that depend on them. Check the mesh method in the IBSI manual first;
@@ -131,7 +146,8 @@ Done when: each family PASS before the next one starts.
 Done when: morphology features with reference values PASS.
 
 ### M5. CT phantom configurations (optional)
-- Needs interpolation, resegmentation and the IBSI configurations A to E.
+- Configurations B to E: need interpolation and further resegmentation
+  (A is done in M3b).
   Decide after M4 if this is worth the time.
 
 ### M6. Python bindings and PyRadiomics comparison

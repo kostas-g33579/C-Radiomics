@@ -3,6 +3,17 @@
 Choices made where the implementation needs more than the IBSI reference manual
 states, and tie rules that are easy to confuse.
 
+## Discretisation
+
+Bin edges are evaluated in double precision, with no tolerance. A value that is
+meant to lie on an edge but is stored slightly below it goes into the lower bin:
+with a minimum of 0 and a bin size of 0.1, the double 0.3 is in bin 3, not bin 4.
+Integer intensities with integer bin sizes, such as HU with 25 HU bins, are not
+affected.
+
+With fixed bin number, a value just below the maximum can round up past the last
+bin. It is kept in bin N, where exact arithmetic would put it.
+
 ## Intensity histogram
 
 ### Ties in the mode (AMMC): IBSI rule
