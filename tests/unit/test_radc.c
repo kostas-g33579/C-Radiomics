@@ -1,4 +1,5 @@
 /* Unit tests for what the digital phantom does not exercise. */
+#include "mesh.h"
 #include "radc/bindings.h"
 #include "radc/discretise.h"
 #include "radc/pipeline.h"
@@ -569,6 +570,37 @@ static void test_morphology(void)
     CHECK(radc_morphology_compute(&img2, &mask2, &mask2, 100, &f, err, sizeof err) == -1);
 }
 
+/*
+ * A closed, consistently oriented mesh has the same volume wherever the mask lies
+ * (IBSI: every edge is shared by two faces). Random masks give every cube pattern.
+ */
+static void test_mesh_shift(void)
+{
+    enum { N = 6, B = 40 };
+    static double small[N * N * N], big[B * B * B];
+    const double spacing[3] = {0.7, 1.3, 2.1};
+    const size_t small_dim[3] = {N, N, N}, big_dim[3] = {B, B, B};
+    unsigned state = 1;
+    int moved = 0;
+
+    for (int trial = 0; trial < 200; trial++) {
+        for (int i = 0; i < N * N * N; i++) {
+            state = state * 1103515245u + 12345u;
+            small[i] = (state >> 16) % 2;
+        }
+        memset(big, 0, sizeof big);
+        for (int z = 0; z < N; z++)
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                    big[((z + 31) * B + y + 17) * B + x + 29] = small[(z * N + y) * N + x];
+        double area, volume, shifted_area, shifted_volume;
+        radc_mesh_area_volume(small, small_dim, spacing, &area, &volume);
+        radc_mesh_area_volume(big, big_dim, spacing, &shifted_area, &shifted_volume);
+        moved += fabs(volume - shifted_volume) > 1e-7 || fabs(area - shifted_area) > 1e-7;
+    }
+    CHECK(moved == 0);
+}
+
 static void test_intensity(void)
 {
     double sorted[] = {1, 2, 3, 4};
@@ -607,6 +639,7 @@ int main(void)
     test_ngtdm();
     test_ngldm();
     test_morphology();
+    test_mesh_shift();
     test_intensity();
     printf("%d failure(s)\n", failures);
     return failures != 0;

@@ -28,11 +28,6 @@ void radc_mesh_area_volume(const double *mask, const size_t dim[3],
                                cy - 1 + (size_t)gridAngles[k][1],
                                cz - 1 + (size_t)gridAngles[k][0]))
                         cube |= 1u << k;
-                double sign = 1.0;
-                if (cube & 0x80) {
-                    cube ^= 0xff;
-                    sign = -1.0;
-                }
                 const double origin[3] = {(double)cz - 1, (double)cy - 1, (double)cx - 1};
                 for (const int *t = triTable[cube]; t < triTable[cube] + 15 && *t >= 0; t += 3) {
                     double a[3], b[3], c[3];
@@ -42,7 +37,7 @@ void radc_mesh_area_volume(const double *mask, const size_t dim[3],
                         c[d] = (origin[d] + vertList[t[2]][d]) * step[d];
                     }
                     /* Signed tetrahedron with the origin (RNU0). */
-                    sum_volume += sign * ((a[1] * b[2] - b[1] * a[2]) * c[0] +
+                    sum_volume += ((a[1] * b[2] - b[1] * a[2]) * c[0] +
                                           (a[2] * b[0] - b[2] * a[0]) * c[1] +
                                           (a[0] * b[1] - b[0] * a[1]) * c[2]);
                     double u[3], v[3];

@@ -196,8 +196,17 @@ bounding box and minimum volume enclosing ellipsoid features have none and are n
 computed.
 
 - Mesh: marching cubes at level 0.5 on the morphological mask, padded with zeros.
-  The lookup tables are from PyRadiomics (`src/marching_cubes_tables.h`, BSD
-  3-Clause). Mesh values depend on the algorithm.
+  The 256-case triangle table is from PyMCubes, the corner and edge definitions from
+  PyRadiomics (`src/marching_cubes_tables.h`, both BSD 3-Clause). Mesh values depend
+  on the algorithm.
+- The mesh must be closed, or its volume depends on where the origin lies. An
+  earlier version used PyRadiomics' 128-case table with the complement for the other
+  cases, which leaves gaps at ambiguous faces: cropping one BraTS case moved its
+  volume by 0.06%. `test_mesh_shift` checks that shifting random masks changes
+  neither volume nor area.
+- Because of this, mesh values differ slightly from PyRadiomics. On BraTS-GLI-00000
+  (whole tumour, 57,305 voxels): volume 57224.8 here and 57215.6 there, area 10669.6
+  and 10661.6.
 - Spacing comes from the image header (mm). The bounding box is aligned with the
   image axes; rotations in the header are not applied.
 - Principal axes: the covariance of the voxel centres is divided by N - 1. The

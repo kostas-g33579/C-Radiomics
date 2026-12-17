@@ -48,6 +48,7 @@ target_link_libraries(radc_cli PRIVATE radc)
 enable_testing()
 add_executable(test_radc tests/unit/test_radc.c)
 target_link_libraries(test_radc PRIVATE radc)
+target_include_directories(test_radc PRIVATE src)
 add_test(NAME unit COMMAND test_radc WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
 
 # Convex hull against SciPy; reported as skipped if SciPy is not installed.
