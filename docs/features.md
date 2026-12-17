@@ -88,3 +88,14 @@ Families `glrlm_3d_averaged` (ITBB) and `glrlm_3d_merged` (IAZD).
   is a plane of constant z.
 - N_g does not enter any GLRLM formula except as the size of the matrix.
 - `--max-levels` applies here as to the GLCM.
+
+## GLSZM (3D)
+
+Family `glszm_3d` (KOBO): zones of equal grey level, 26-connected.
+
+- A voxel outside the ROI does not link two others.
+- No dense matrix is built: a zone can be as large as the ROI, so the features are
+  computed from the list of zones.
+- `--max-levels` applies here too, so that one setting treats all texture families
+  alike. Memory does not require it for this family.
+- There is no one-slice note: zones have no direction.

@@ -2,6 +2,7 @@
 #include "radc/discretise.h"
 #include "radc/glcm.h"
 #include "radc/glrlm.h"
+#include "radc/glszm.h"
 #include "radc/histogram.h"
 #include "radc/image.h"
 #include "radc/intensity.h"
@@ -309,6 +310,35 @@ static void test_glrlm(void)
                              sizeof err) == -1);
 }
 
+static void test_glszm(void)
+{
+    radc_glszm f;
+    char err[256];
+
+    /* The two voxels of level 1 touch only at opposite corners: 26-connected. */
+    int cube[] = {1, 2, 2, 2, 2, 2, 2, 1};
+    CHECK(radc_glszm_compute(cube, 2, 2, 2, 2, 2, &f, err, sizeof err) == 0);
+    CHECK(near(f.zone_percentage, 2.0 / 8.0));
+    CHECK(near(f.large_zone_emphasis, (4 + 36) / 2.0));
+
+    /* Zones do not wrap from one row to the next: 2 zones of level 1, 1 of level 2. */
+    int rows[] = {2, 2, 1, 1, 2, 2};
+    CHECK(radc_glszm_compute(rows, 3, 2, 1, 2, 2, &f, err, sizeof err) == 0);
+    CHECK(near(f.zone_percentage, 3.0 / 6.0));
+    CHECK(near(f.grey_level_non_uniformity, 5.0 / 3.0));
+    CHECK(near(f.zone_size_non_uniformity, 5.0 / 3.0));
+    CHECK(near(f.zone_size_entropy, -(2.0 / 3 * log2(2.0 / 3) + 1.0 / 3 * log2(1.0 / 3))));
+
+    int gap[] = {1, 0, 1}; /* a voxel outside the ROI does not link */
+    CHECK(radc_glszm_compute(gap, 3, 1, 1, 1, 1, &f, err, sizeof err) == 0);
+    CHECK(near(f.zone_percentage, 1) && near(f.zone_size_variance, 0));
+
+    int none[] = {0, 0};
+    CHECK(radc_glszm_compute(none, 2, 1, 1, 1, 1, &f, err, sizeof err) == 0);
+    CHECK(isnan(f.zone_percentage));
+    CHECK(radc_glszm_compute(cube, 2, 2, 2, 2, 1, &f, err, sizeof err) == -1);
+}
+
 static void test_intensity(void)
 {
     double sorted[] = {1, 2, 3, 4};
@@ -339,6 +369,7 @@ int main(void)
     test_histogram();
     test_glcm();
     test_glrlm();
+    test_glszm();
     test_intensity();
     printf("%d failure(s)\n", failures);
     return failures != 0;

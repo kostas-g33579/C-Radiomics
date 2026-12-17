@@ -67,7 +67,7 @@ Design rules:
   the skipped families on stderr.
 - Fixed bin size needs an explicit lower bound: --bin-min M or --bin-min-roi.
 - The discretisation settings used are written to stderr. stdout holds only the CSV.
-- A family over --max-levels (GLCM and GLRLM, default 4096) is skipped with a reason on stderr;
+- A texture family over --max-levels (default 4096) is skipped with a reason on stderr;
   the others are written and the exit status is 3.
 
 ## 5. IBSI digital phantom: facts for the tests
@@ -124,7 +124,8 @@ Done when: all IH features with reference values PASS.
 - [x] GLCM: 13 directions, distance 1, symmetric. Two aggregation methods first:
       "3D averaged" and "3D merged". Add reference rows per method.
 - [x] GLRLM: same aggregation methods.
-- [ ] GLSZM (26-connectivity), GLDZM, NGTDM, NGLDM: one at a time.
+- [x] GLSZM (26-connectivity).
+- [ ] GLDZM, NGTDM, NGLDM: one at a time.
 Done when: each family PASS before the next one starts.
 
 ### M3b. IBSI CT configuration A: first IBSI-referenced test of discretisation

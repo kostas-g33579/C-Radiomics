@@ -16,6 +16,7 @@ add_library(radc STATIC
   src/discretise.c
   src/glcm.c
   src/glrlm.c
+  src/glszm.c
   src/histogram.c
   src/intensity.c
   src/nifti_io.c

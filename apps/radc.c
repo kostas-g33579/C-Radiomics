@@ -1,6 +1,7 @@
 #include "radc/discretise.h"
 #include "radc/glcm.h"
 #include "radc/glrlm.h"
+#include "radc/glszm.h"
 #include "radc/histogram.h"
 #include "radc/image.h"
 #include "radc/intensity.h"
@@ -17,8 +18,9 @@
 #define GLCM_MERGED "glcm_3d_merged"
 #define GLRLM_AVERAGED "glrlm_3d_averaged"
 #define GLRLM_MERGED "glrlm_3d_merged"
+#define GLSZM "glszm_3d"
 #define BINNED HISTOGRAM ", " GLCM_AVERAGED ", " GLCM_MERGED ", " \
-    GLRLM_AVERAGED ", " GLRLM_MERGED
+    GLRLM_AVERAGED ", " GLRLM_MERGED ", " GLSZM
 
 typedef struct {
     const char *image, *mask, *family;
@@ -128,11 +130,32 @@ static void print_glrlm(const char *family, const radc_glrlm *f)
     ROW(family, run_entropy, "HJ9O");
 }
 
+static void print_glszm(const radc_glszm *f)
+{
+    ROW(GLSZM, small_zone_emphasis, "5QRC");
+    ROW(GLSZM, large_zone_emphasis, "48P8");
+    ROW(GLSZM, low_grey_level_zone_emphasis, "XMSY");
+    ROW(GLSZM, high_grey_level_zone_emphasis, "5GN9");
+    ROW(GLSZM, small_zone_low_grey_level_emphasis, "5RAI");
+    ROW(GLSZM, small_zone_high_grey_level_emphasis, "HW1V");
+    ROW(GLSZM, large_zone_low_grey_level_emphasis, "YH51");
+    ROW(GLSZM, large_zone_high_grey_level_emphasis, "J17V");
+    ROW(GLSZM, grey_level_non_uniformity, "JNSA");
+    ROW(GLSZM, normalised_grey_level_non_uniformity, "Y1RO");
+    ROW(GLSZM, zone_size_non_uniformity, "4JP3");
+    ROW(GLSZM, normalised_zone_size_non_uniformity, "VB3A");
+    ROW(GLSZM, zone_percentage, "P30P");
+    ROW(GLSZM, grey_level_variance, "BYLV");
+    ROW(GLSZM, zone_size_variance, "3NSA");
+    ROW(GLSZM, zone_size_entropy, "GU8N");
+}
+
 static int is_family(const char *name)
 {
     return strcmp(name, STATISTICS) == 0 || strcmp(name, HISTOGRAM) == 0 ||
            strcmp(name, GLCM_AVERAGED) == 0 || strcmp(name, GLCM_MERGED) == 0 ||
-           strcmp(name, GLRLM_AVERAGED) == 0 || strcmp(name, GLRLM_MERGED) == 0;
+           strcmp(name, GLRLM_AVERAGED) == 0 || strcmp(name, GLRLM_MERGED) == 0 ||
+           strcmp(name, GLSZM) == 0;
 }
 
 static int selected(const options *o, const char *family)
@@ -144,7 +167,7 @@ static int usage(void)
 {
     fputs("usage: radc <image> <mask> [--family NAME]\n"
           "            [--bin-number N | --bin-size W (--bin-min M | --bin-min-roi)]\n"
-          "            [--max-levels N]   (grey level limit of GLCM and GLRLM)\n"
+          "            [--max-levels N]   (grey level limit of the texture families)\n"
           "families: " STATISTICS ", and with a bin option " BINNED "\n"
           "exit status: 0 complete, 1 error, 2 usage, 3 partial (a family was skipped)\n",
           stderr);
@@ -240,6 +263,8 @@ typedef struct {
     radc_glrlm run_averaged, run_merged;
     int has_averaged, has_merged; /* computed, so to be printed */
     int has_run_averaged, has_run_merged;
+    radc_glszm zones;
+    int has_zones;
     int skipped;                  /* a selected family failed */
 } results;
 
@@ -276,6 +301,21 @@ static void glrlm(const options *o, const char *family, radc_glrlm_method method
         return;
     }
     *has = 1;
+}
+
+static void glszm(const options *o, const int *volume, const radc_image *mask, int ng,
+                  results *r)
+{
+    char reason[256] = "";
+    if (!selected(o, GLSZM))
+        return;
+    if (radc_glszm_compute(volume, mask->nx, mask->ny, mask->nz, ng, o->max_levels,
+                           &r->zones, reason, sizeof reason) != 0) {
+        fprintf(stderr, "radc: skipped " GLSZM ": %s\n", reason);
+        r->skipped = 1;
+        return;
+    }
+    r->has_zones = 1;
 }
 
 /* True if all ROI voxels share one z index. */
@@ -325,6 +365,7 @@ static int binned_features(const options *o, const radc_image *mask, const doubl
               &out->run_averaged, &out->has_run_averaged, out);
         glrlm(o, GLRLM_MERGED, RADC_GLRLM_3D_MERGED, volume, mask, ng,
               &out->run_merged, &out->has_run_merged, out);
+        glszm(o, volume, mask, ng, out);
         /* GLCM leaves the empty z directions out; GLRLM counts their unit runs. */
         if ((out->has_run_averaged || out->has_run_merged) && one_slice(mask))
             fputs("radc: the ROI spans one slice: 3D texture features dominated by "
@@ -378,6 +419,8 @@ int main(int argc, char **argv)
             print_glrlm(GLRLM_AVERAGED, &r.run_averaged);
         if (r.has_run_merged)
             print_glrlm(GLRLM_MERGED, &r.run_merged);
+        if (r.has_zones)
+            print_glszm(&r.zones);
         status = r.skipped ? 3 : 0;
     } else {
         fprintf(stderr, "radc: %s\n", err);

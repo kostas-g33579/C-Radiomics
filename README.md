@@ -5,7 +5,7 @@ the Image Biomarker Standardisation Initiative (IBSI), with automatic tests agai
 the IBSI reference values.
 
 Status: NIfTI-1 reading intensity-based statistics, the intensity
-histogram, GLCM (3D) and GLRLM (3D) work. See docs/PLAN.md.
+histogram, GLCM, GLRLM and GLSZM (all 3D) work. See docs/PLAN.md.
 License: MIT.
 
 ## Build (Linux / WSL2)
@@ -23,22 +23,22 @@ License: MIT.
     build/radc <image> <mask> --bin-size 25 --bin-min -500 > out.csv
     build/radc <image> <mask> --bin-size 25 --bin-min-roi > out.csv
 
-Histogram, GLCM and GLRLM features need discretised intensities. There is no default method or bin
+Histogram and texture features need discretised intensities. There is no default method or bin
 number, because IBSI defines none and the best choice depends on the modality.
 Without a bin option, those families are skipped and named on stderr.
 Choose one family with `--family`: `intensity_statistics`, `intensity_histogram`,
-`glcm_3d_averaged`, `glcm_3d_merged`, `glrlm_3d_averaged` or `glrlm_3d_merged`.
+`glcm_3d_averaged`, `glcm_3d_merged`, `glrlm_3d_averaged`, `glrlm_3d_merged` or `glszm_3d`.
 
 `--bin-size` needs a lower bound: `--bin-min M`, a set value (IBSI strongly
 recommends one, for example -500 HU for CT or 0 SUV for PET), or `--bin-min-roi`,
 the lowest intensity in the ROI. The settings used are written to stderr; report
 them with the results. The CSV on stdout holds only the features.
 
-`--max-levels N` limits the grey levels of GLCM and GLRLM (default 4096). It guards
+`--max-levels N` limits the grey levels of the texture families (default 4096). It guards
 against configuration errors, such as a bin size that is too small, not against
 running out of memory: the GLCM matrix takes N x N x 8 bytes (128 MiB at 4096, 2 GiB
 at 16384), and a raised limit is not checked against the memory available. Over the
-limit, both kinds of family are skipped with a reason on stderr and the other
+limit, those families are skipped with a reason on stderr and the other
 families are still written.
 
 When the ROI lies in a single slice, the GLRLM values are dominated by runs of length
@@ -151,6 +151,27 @@ GLRLM, 3D:
 | 8CE5 | grey level variance | 3.46 | 3.48 | PASS |
 | SXLW | run length variance | 0.574 | 0.598 | PASS |
 | HJ9O | run entropy | 2.43 | 2.62 | PASS |
+
+GLSZM, 3D:
+
+| IBSI code | Feature | Reference | Result |
+|---|---|---|---|
+| 5QRC | small zone emphasis | 0.255 | PASS |
+| 48P8 | large zone emphasis | 550 | PASS |
+| XMSY | low grey level zone emphasis | 0.253 | PASS |
+| 5GN9 | high grey level zone emphasis | 15.6 | PASS |
+| 5RAI | small zone low grey level emphasis | 0.0256 | PASS |
+| HW1V | small zone high grey level emphasis | 2.76 | PASS |
+| YH51 | large zone low grey level emphasis | 503 | PASS |
+| J17V | large zone high grey level emphasis | 1490 | PASS |
+| JNSA | grey level non uniformity | 1.4 | PASS |
+| Y1RO | normalised grey level non uniformity | 0.28 | PASS |
+| 4JP3 | zone size non uniformity | 1 | PASS |
+| VB3A | normalised zone size non uniformity | 0.2 | PASS |
+| P30P | zone percentage | 0.0676 | PASS |
+| BYLV | grey level variance | 2.64 | PASS |
+| 3NSA | zone size variance | 331 | PASS |
+| GU8N | zone size entropy | 2.32 | PASS |
 
 ## Data
 
