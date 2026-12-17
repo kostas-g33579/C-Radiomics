@@ -119,3 +119,22 @@ ROI edge instead of their size.
 - In a one-slice ROI every distance is 1, because the slices next to it are outside
   the ROI. There is no note for this, as GLDZM is not direction-based.
 - `--max-levels` applies.
+
+## NGTDM (3D)
+
+Family `ngtdm_3d` (KOBO), neighbourhood of Chebyshev distance 1.
+
+From the manual:
+- A voxel counts if at least one neighbour is in the ROI; the mean uses only those.
+- Coarseness is at most 1e6, also when its denominator is 0.
+- With one grey level, contrast and busyness are 0. Strength is 0 when all
+  differences are 0.
+
+Where the manual gives no rule:
+- Busyness is `nan` if its denominator is 0 with more than one grey level, for
+  example levels 1 and 2 with twice as many voxels of level 1.
+- Every feature is `nan` if no voxel has a neighbour, and the CLI says so on stderr.
+
+Only the grey levels present enter the formulas, so N_g does not change the values.
+`--max-levels` applies. There is no one-slice note: the family is not
+direction-based.

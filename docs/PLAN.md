@@ -126,7 +126,8 @@ Done when: all IH features with reference values PASS.
 - [x] GLRLM: same aggregation methods.
 - [x] GLSZM (26-connectivity).
 - [x] GLDZM.
-- [ ] NGTDM, NGLDM: one at a time. --max-levels applies to each.
+- [x] NGTDM.
+- [ ] NGLDM. --max-levels applies.
 Done when: each family PASS before the next one starts.
 
 ### M3b. IBSI CT configuration A: first IBSI-referenced test of discretisation

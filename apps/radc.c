@@ -6,6 +6,7 @@
 #include "radc/histogram.h"
 #include "radc/image.h"
 #include "radc/intensity.h"
+#include "radc/ngtdm.h"
 
 #include <math.h>
 #include <stdint.h>
@@ -21,8 +22,9 @@
 #define GLRLM_MERGED "glrlm_3d_merged"
 #define GLSZM "glszm_3d"
 #define GLDZM "gldzm_3d"
+#define NGTDM "ngtdm_3d"
 #define BINNED HISTOGRAM ", " GLCM_AVERAGED ", " GLCM_MERGED ", " \
-    GLRLM_AVERAGED ", " GLRLM_MERGED ", " GLSZM ", " GLDZM
+    GLRLM_AVERAGED ", " GLRLM_MERGED ", " GLSZM ", " GLDZM ", " NGTDM
 
 typedef struct {
     const char *image, *mask, *family;
@@ -172,12 +174,22 @@ static void print_gldzm(const radc_gldzm *f)
     ROW(GLDZM, zone_distance_entropy, "GBDU");
 }
 
+static void print_ngtdm(const radc_ngtdm *f)
+{
+    ROW(NGTDM, coarseness, "QCDE");
+    ROW(NGTDM, contrast, "65HE");
+    ROW(NGTDM, busyness, "NQ30");
+    ROW(NGTDM, complexity, "HDEZ");
+    ROW(NGTDM, strength, "1X9X");
+}
+
 static int is_family(const char *name)
 {
     return strcmp(name, STATISTICS) == 0 || strcmp(name, HISTOGRAM) == 0 ||
            strcmp(name, GLCM_AVERAGED) == 0 || strcmp(name, GLCM_MERGED) == 0 ||
            strcmp(name, GLRLM_AVERAGED) == 0 || strcmp(name, GLRLM_MERGED) == 0 ||
-           strcmp(name, GLSZM) == 0 || strcmp(name, GLDZM) == 0;
+           strcmp(name, GLSZM) == 0 || strcmp(name, GLDZM) == 0 ||
+           strcmp(name, NGTDM) == 0;
 }
 
 static int selected(const options *o, const char *family)
@@ -289,6 +301,8 @@ typedef struct {
     int has_zones;
     radc_gldzm distances;
     int has_distances;
+    radc_ngtdm tones;
+    int has_tones;
     int skipped;                  /* a selected family failed */
 } results;
 
@@ -358,6 +372,23 @@ static void gldzm(const options *o, const int *volume, const radc_image *mask, i
     r->has_distances = 1;
 }
 
+static void ngtdm(const options *o, const int *volume, const radc_image *mask, int ng,
+                  results *r)
+{
+    char reason[256] = "";
+    if (!selected(o, NGTDM))
+        return;
+    if (radc_ngtdm_compute(volume, mask->nx, mask->ny, mask->nz, ng, o->max_levels,
+                           &r->tones, reason, sizeof reason) != 0) {
+        fprintf(stderr, "radc: skipped " NGTDM ": %s\n", reason);
+        r->skipped = 1;
+        return;
+    }
+    r->has_tones = 1;
+    if (isnan(r->tones.coarseness))
+        fputs("radc: " NGTDM " is nan: the ROI has no neighbouring voxels\n", stderr);
+}
+
 /* True if all ROI voxels share one z index. */
 static int one_slice(const radc_image *mask)
 {
@@ -407,6 +438,7 @@ static int binned_features(const options *o, const radc_image *mask, const doubl
               &out->run_merged, &out->has_run_merged, out);
         glszm(o, volume, mask, ng, out);
         gldzm(o, volume, mask, ng, out);
+        ngtdm(o, volume, mask, ng, out);
         /* Only for the direction-based families, GLCM and GLRLM. */
         if ((out->has_averaged || out->has_merged ||
              out->has_run_averaged || out->has_run_merged) && one_slice(mask))
@@ -465,6 +497,8 @@ int main(int argc, char **argv)
             print_glszm(&r.zones);
         if (r.has_distances)
             print_gldzm(&r.distances);
+        if (r.has_tones)
+            print_ngtdm(&r.tones);
         status = r.skipped ? 3 : 0;
     } else {
         fprintf(stderr, "radc: %s\n", err);

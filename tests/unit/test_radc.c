@@ -7,6 +7,7 @@
 #include "radc/histogram.h"
 #include "radc/image.h"
 #include "radc/intensity.h"
+#include "radc/ngtdm.h"
 
 #include <math.h>
 #include <stdint.h>
@@ -386,6 +387,39 @@ static void test_gldzm(void)
     CHECK(isnan(f.zone_percentage));
 }
 
+static void test_ngtdm(void)
+{
+    radc_ngtdm f;
+    char err[256];
+
+    /* Two neighbours: s_1 = s_2 = 1, p_1 = p_2 = 0.5. */
+    int pair[] = {1, 2};
+    CHECK(radc_ngtdm_compute(pair, 2, 1, 1, 2, 2, &f, err, sizeof err) == 0);
+    CHECK(near(f.coarseness, 1) && near(f.contrast, 0.25) && near(f.busyness, 1));
+    CHECK(near(f.complexity, 1) && near(f.strength, 1));
+
+    /* One grey level: coarseness is capped, the rest is 0. */
+    int flat[] = {2, 2};
+    CHECK(radc_ngtdm_compute(flat, 2, 1, 1, 2, 2, &f, err, sizeof err) == 0);
+    CHECK(f.coarseness == 1e6 && f.contrast == 0 && f.busyness == 0);
+    CHECK(f.complexity == 0 && f.strength == 0);
+
+    /* 1 * p_1 = 2 * p_2, so the busyness denominator is 0. */
+    int balanced[] = {1, 1, 2};
+    CHECK(radc_ngtdm_compute(balanced, 3, 1, 1, 2, 2, &f, err, sizeof err) == 0);
+    CHECK(isnan(f.busyness) && !isnan(f.contrast));
+
+    /* The last voxel has no neighbour in the ROI and is left out: as 'pair'. */
+    int alone[] = {1, 2, 0, 2};
+    CHECK(radc_ngtdm_compute(alone, 4, 1, 1, 2, 2, &f, err, sizeof err) == 0);
+    CHECK(near(f.coarseness, 1) && near(f.strength, 1));
+
+    int apart[] = {1, 0, 2};
+    CHECK(radc_ngtdm_compute(apart, 3, 1, 1, 2, 2, &f, err, sizeof err) == 0);
+    CHECK(isnan(f.coarseness) && isnan(f.strength));
+    CHECK(radc_ngtdm_compute(pair, 2, 1, 1, 2, 1, &f, err, sizeof err) == -1);
+}
+
 static void test_intensity(void)
 {
     double sorted[] = {1, 2, 3, 4};
@@ -418,6 +452,7 @@ int main(void)
     test_glrlm();
     test_glszm();
     test_gldzm();
+    test_ngtdm();
     test_intensity();
     printf("%d failure(s)\n", failures);
     return failures != 0;

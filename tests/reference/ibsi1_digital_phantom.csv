@@ -154,3 +154,8 @@ gldzm_3d,zone_percentage,VIWW,0.0676,0,very strong
 gldzm_3d,grey_level_variance,QK93,2.64,0,very strong
 gldzm_3d,zone_distance_variance,7WT1,0,0,very strong
 gldzm_3d,zone_distance_entropy,GBDU,1.92,0,very strong
+ngtdm_3d,coarseness,QCDE,0.0296,0,very strong
+ngtdm_3d,contrast,65HE,0.584,0,very strong
+ngtdm_3d,busyness,NQ30,6.54,0,very strong
+ngtdm_3d,complexity,HDEZ,13.5,0,very strong
+ngtdm_3d,strength,1X9X,0.763,0,very strong

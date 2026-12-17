@@ -5,7 +5,7 @@ the Image Biomarker Standardisation Initiative (IBSI), with automatic tests agai
 the IBSI reference values.
 
 Status: NIfTI-1 reading intensity-based statistics, the intensity
-histogram, GLCM, GLRLM, GLSZM and GLDZM (all 3D) work. See docs/PLAN.md.
+histogram, GLCM, GLRLM, GLSZM, GLDZM and NGTDM (all 3D) work. See docs/PLAN.md.
 License: MIT.
 
 ## Build (Linux / WSL2)
@@ -27,7 +27,7 @@ Histogram and texture features need discretised intensities. There is no default
 number, because IBSI defines none and the best choice depends on the modality.
 Without a bin option, those families are skipped and named on stderr.
 Choose one family with `--family`: `intensity_statistics`, `intensity_histogram`,
-`glcm_3d_averaged`, `glcm_3d_merged`, `glrlm_3d_averaged`, `glrlm_3d_merged`, `glszm_3d` or `gldzm_3d`.
+`glcm_3d_averaged`, `glcm_3d_merged`, `glrlm_3d_averaged`, `glrlm_3d_merged`, `glszm_3d`, `gldzm_3d` or `ngtdm_3d`.
 
 `--bin-size` needs a lower bound: `--bin-min M`, a set value (IBSI strongly
 recommends one, for example -500 HU for CT or 0 SUV for PET), or `--bin-min-roi`,
@@ -195,6 +195,16 @@ distances):
 | QK93 | grey level variance | 2.64 | PASS |
 | 7WT1 | zone distance variance | 0 | PASS |
 | GBDU | zone distance entropy | 1.92 | PASS |
+
+NGTDM, 3D:
+
+| IBSI code | Feature | Reference | Result |
+|---|---|---|---|
+| QCDE | coarseness | 0.0296 | PASS |
+| 65HE | contrast | 0.584 | PASS |
+| NQ30 | busyness | 6.54 | PASS |
+| HDEZ | complexity | 13.5 | PASS |
+| 1X9X | strength | 0.763 | PASS |
 
 ## Data
 
