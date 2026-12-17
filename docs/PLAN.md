@@ -19,9 +19,9 @@ In scope (v1):
 - Tests against the IBSI 1 digital phantom.
 
 Out of scope (v1):
-- Image filters (IBSI 2).
-- 2D and 2.5D texture aggregation (configurations A and B), and the intensity-volume
-  histogram and local intensity families.
+- Image filters (IBSI 2) until M8; the Riesz transform stays deferred.
+- Until M7: 2D and 2.5D texture aggregation, and the intensity-volume histogram and
+  local intensity families.
 - DICOM input. NIfTI only.
 - GPU code.
 
@@ -183,6 +183,60 @@ Done when: the reference values of B to E that apply to the implemented methods 
       Document where they differ and why (for example PyRadiomics kurtosis is not
       excess kurtosis).
 Done when: a table and a figure in README.
+
+### M7. IBSI 1 completion
+Status of every IBSI 1 family and aggregation method (IBSI codes in brackets):
+- [x] Morphology, 3D: the 25 features with reference values.
+- [ ] Local intensity: local and global intensity peak.
+- [x] Intensity statistics, 3D.
+- [x] Intensity histogram, 3D.
+- [ ] Intensity-volume histogram (5 features).
+- [x] GLCM and GLRLM, 3D averaged (ITBB) and 3D merged (IAZD).
+- [ ] GLCM and GLRLM, 2D averaged (BTW3) and 2D slice-merged (SUJT).
+- [ ] GLCM and GLRLM, 2.5D direction-merged (JJUI) and 2.5D merged (ZW7Z).
+- [x] GLSZM, GLDZM, NGTDM, NGLDM, 3D (KOBO).
+- [ ] GLSZM, GLDZM, NGTDM, NGLDM, 2D (8QNN) and 2.5D (62GR).
+
+Order: local intensity, intensity-volume histogram, 2D, 2.5D. Reference rows first,
+one family per commit. Test against the digital phantom and configurations A to E
+(the 2D and 2.5D values are those of A and B).
+Done when: every family and method with reference values PASS.
+
+### M8. IBSI 2 convolutional filters
+Manual: arXiv:2006.05470. Paper: Whybra P. et al., Radiology 2024;310:e231319.
+
+Sources and licences (found 2026-12-17, to be confirmed in the first task):
+- Reference response maps (phase 1) and feature values (phase 2):
+  https://github.com/theibsi/ibsi_2_reference_data, CC0-1.0.
+- IBSI 2 digital phantoms: theibsi/data_sets, ibsi_2_digital_phantom, CC BY 4.0.
+- IBSI 2 CT phantom: theibsi/data_sets, ibsi_2_ct_radiomics_phantom, CC BY-NC 3.0
+  (non-commercial).
+
+Tasks, in this order:
+- [ ] Record the sources and licences above (tests/reference/SOURCE.md,
+      THIRD_PARTY_NOTICES.md) and extend the fetch script.
+- [ ] Mean filter.
+- [ ] Laplacian of Gaussian.
+- [ ] Separable wavelets, including decomposed.
+- [ ] Laws kernels.
+- [ ] Gabor. If it is done in the frequency domain, do the FFT step first.
+- [ ] FFT step. No GPL code (no FFTW): a BSD or MIT FFT (check the licence files of
+      KissFFT and pocketfft) or our own radix-2. Record the choice and licence in
+      THIRD_PARTY_NOTICES.md. Test forward and inverse against NumPy on random 3D
+      arrays, including sizes that are not powers of 2. Document the padding rule.
+- [ ] Non-separable wavelets (Simoncelli). Before coding, confirm in
+      arXiv:2006.05470 that they are defined in the frequency domain.
+- Riesz transform: deferred, because there are no IBSI 2 reference values for it.
+  Add it later only as experimental, behind its own flag.
+
+A filter is done when: its phase 1 response maps PASS (every voxel within 1% of the
+intensity range of the reference map). Phase 2 feature values are recorded, not
+required.
+
+### M9. Validation
+- [ ] Fetch theibsi/data_sets, ibsi_validation (CC BY 3.0); cite as its README says.
+- [ ] Find what the results can be compared against, then set the pass criterion.
+- [ ] Run all supported families on the GTV_Mass masks and report.
 
 ## 7. Testing rules
 
