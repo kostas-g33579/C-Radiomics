@@ -38,7 +38,12 @@ add_test(NAME ibsi1_digital_phantom
     --image ${PHANTOM}/image/phantom.nii.gz
     --mask ${PHANTOM}/mask/mask.nii.gz
     --reference ${CMAKE_SOURCE_DIR}/tests/reference/ibsi1_digital_phantom.csv
-    --bin-size 1)
+    --bin-size 1 --bin-min-roi)
+add_test(NAME cli
+  COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_cli.py
+    $<TARGET_FILE:radc_cli>
+    ${PHANTOM}/image/phantom.nii.gz
+    ${PHANTOM}/mask/mask.nii.gz)
 add_test(NAME ibsi1_digital_phantom_fbn
   COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_reference.py
     --radc $<TARGET_FILE:radc_cli>

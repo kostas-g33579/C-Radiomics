@@ -16,6 +16,7 @@ typedef struct {
     const char *image, *mask, *family;
     int bins;                /* fixed bin number, 0 if not given */
     double width, minimum;   /* fixed bin size and its lower bound, NaN if not given */
+    int roi_minimum;         /* the lower bound is the ROI minimum */
 } options;
 
 #define ROW(family, name, code) printf(family "," #name "," code ",%.10g\n", f->name)
@@ -71,7 +72,8 @@ static void print_histogram(const radc_histogram *f)
 
 static int usage(void)
 {
-    fputs("usage: radc <image> <mask> [--family NAME] [--bin-number N | --bin-size W [--bin-min M]]\n"
+    fputs("usage: radc <image> <mask> [--family NAME]\n"
+          "            [--bin-number N | --bin-size W (--bin-min M | --bin-min-roi)]\n"
           "families: " STATISTICS ", " HISTOGRAM " (needs a bin option)\n", stderr);
     return 2;
 }
@@ -86,13 +88,20 @@ static int parse_number(const char *s, double *out)
 
 static int parse_options(int argc, char **argv, options *o)
 {
-    if (argc < 3 || argc % 2 == 0)
+    if (argc < 3)
         return -1;
     o->image = argv[1];
     o->mask = argv[2];
-    for (int i = 3; i < argc; i += 2) {
-        const char *name = argv[i], *value = argv[i + 1];
+    for (int i = 3; i < argc; i++) {
+        const char *name = argv[i];
         double number;
+        if (strcmp(name, "--bin-min-roi") == 0) {
+            o->roi_minimum = 1;
+            continue;
+        }
+        if (i + 1 >= argc)
+            return -1;
+        const char *value = argv[++i];
         if (strcmp(name, "--family") == 0) {
             if (strcmp(value, STATISTICS) != 0 && strcmp(value, HISTOGRAM) != 0)
                 return -1;
@@ -116,11 +125,35 @@ static int parse_options(int argc, char **argv, options *o)
         }
     }
     int fbs = !isnan(o->width);
-    if ((o->bins && fbs) || (!isnan(o->minimum) && !fbs))
+    int set_minimum = !isnan(o->minimum);
+    if ((o->bins && fbs) || (set_minimum && o->roi_minimum) ||
+        (!fbs && (set_minimum || o->roi_minimum)))
         return -1;
+    /* IBSI Q3RU: the lower bound is user-set or data-driven, never implied. */
+    if (fbs && !set_minimum && !o->roi_minimum) {
+        fputs("radc: --bin-size needs --bin-min M or --bin-min-roi\n", stderr);
+        return -1;
+    }
     if (o->family && strcmp(o->family, HISTOGRAM) == 0 && !o->bins && !fbs)
         return -1;
     return 0;
+}
+
+/* The settings are reported so that they can be stated with the results. */
+static void report_discretisation(const options *o, const double *values, size_t n)
+{
+    double min = values[0], max = values[0];
+    for (size_t i = 1; i < n; i++) {
+        min = fmin(min, values[i]);
+        max = fmax(max, values[i]);
+    }
+    if (o->bins)
+        fprintf(stderr, "radc: discretisation: fixed bin number %d, "
+                        "ROI range %.10g to %.10g\n", o->bins, min, max);
+    else
+        fprintf(stderr, "radc: discretisation: fixed bin size %.10g, minimum %.10g (%s)\n",
+                o->width, o->roi_minimum ? min : o->minimum,
+                o->roi_minimum ? "ROI minimum" : "user-set");
 }
 
 static int histogram(const options *o, const double *values, size_t n,
@@ -148,9 +181,9 @@ int main(int argc, char **argv)
         return usage();
 
     /* Without a bin option only the intensity statistics can be computed. */
+    int binned = o.bins || !isnan(o.width);
     int want_statistics = !o.family || strcmp(o.family, STATISTICS) == 0;
-    int want_histogram = (o.bins || !isnan(o.width)) &&
-                         (!o.family || strcmp(o.family, HISTOGRAM) == 0);
+    int want_histogram = binned && (!o.family || strcmp(o.family, HISTOGRAM) == 0);
 
     radc_image img = {0}, mask = {0};
     radc_intensity statistics;
@@ -168,6 +201,11 @@ int main(int argc, char **argv)
          radc_intensity_compute(values, n, &statistics, err, sizeof err) == 0) &&
         (!want_histogram ||
          histogram(&o, values, n, &hist, err, sizeof err) == 0)) {
+        if (!binned && !o.family)
+            fputs("radc: skipped " HISTOGRAM ": a bin option is necessary (--bin-number, "
+                  "or --bin-size with --bin-min or --bin-min-roi)\n", stderr);
+        if (want_histogram)
+            report_discretisation(&o, values, n);
         puts("family,feature,code,value");
         if (want_statistics)
             print_statistics(&statistics);

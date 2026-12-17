@@ -42,7 +42,8 @@ Out of scope (v1):
       ...                one header per feature family
     src/                 one .c file per header
     apps/radc.c          CLI: radc <image> <mask> [--family NAME]
-                       [--bin-number N | --bin-size W [--bin-min M]] > out.csv
+                       [--bin-number N |
+                        --bin-size W (--bin-min M | --bin-min-roi)] > out.csv
     tests/
       reference/         IBSI reference CSV + SOURCE.md
       compare_reference.py   runs the CLI, compares with the CSV, exit 1 on any fail
@@ -61,6 +62,10 @@ Design rules:
 - One struct per feature family, fields named after the feature, IBSI code in a
   short comment.
 - CLI prints values with %.10g. Rounding happens only in the test script.
+- No default discretisation (IBSI defines none). Without a bin option the CLI names
+  the skipped families on stderr.
+- Fixed bin size needs an explicit lower bound: --bin-min M or --bin-min-roi.
+- The discretisation settings used are written to stderr. stdout holds only the CSV.
 
 ## 5. IBSI digital phantom: facts for the tests
 

@@ -22,6 +22,7 @@ def main():
     parser.add_argument("--family")
     parser.add_argument("--bin-number")
     parser.add_argument("--bin-size")
+    parser.add_argument("--bin-min-roi", action="store_true")
     args = parser.parse_args()
 
     with open(args.reference, newline="", encoding="utf-8") as f:
@@ -37,6 +38,8 @@ def main():
         command += ["--bin-number", args.bin_number]
     if args.bin_size:
         command += ["--bin-size", args.bin_size]
+    if args.bin_min_roi:
+        command += ["--bin-min-roi"]
     run = subprocess.run(command, capture_output=True, text=True)
     if run.returncode != 0:
         sys.exit(f"radc failed ({run.returncode}): {run.stderr.strip()}")

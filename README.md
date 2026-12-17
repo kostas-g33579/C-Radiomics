@@ -21,10 +21,16 @@ License: MIT.
     build/radc <image> <mask> > out.csv
     build/radc <image> <mask> --bin-number 32 > out.csv
     build/radc <image> <mask> --bin-size 25 --bin-min -500 > out.csv
+    build/radc <image> <mask> --bin-size 25 --bin-min-roi > out.csv
 
-Histogram features need discretised intensities, so they are written only when
-`--bin-number` or `--bin-size` is given. Without `--bin-min`, fixed bin size starts at
-the lowest intensity in the ROI.
+Histogram features need discretised intensities. There is no default method or bin
+number, because IBSI defines none and the best choice depends on the modality.
+Without a bin option, the histogram family is skipped and named on stderr.
+
+`--bin-size` needs a lower bound: `--bin-min M`, a set value (IBSI strongly
+recommends one, for example -500 HU for CT or 0 SUV for PET), or `--bin-min-roi`,
+the lowest intensity in the ROI. The settings used are written to stderr; report
+them with the results. The CSV on stdout holds only the features.
 
 ## Results on the IBSI 1 digital phantom
 
