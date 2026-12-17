@@ -1,0 +1,167 @@
+/* Unit tests for what the digital phantom does not exercise. */
+#include "radc/image.h"
+#include "radc/intensity.h"
+
+#include <math.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static int failures;
+
+#define CHECK(cond)                                                   \
+    do {                                                              \
+        if (!(cond)) {                                                \
+            printf("%s:%d: failed: %s\n", __FILE__, __LINE__, #cond); \
+            failures++;                                               \
+        }                                                             \
+    } while (0)
+
+static int near(double a, double b) { return fabs(a - b) < 1e-9; }
+
+/* Stores 'size' bytes of v, reversed if 'swap'. */
+static void put(unsigned char *p, const void *v, size_t size, int swap)
+{
+    for (size_t i = 0; i < size; i++)
+        p[i] = ((const unsigned char *)v)[swap ? size - 1 - i : i];
+}
+
+static void put_i16(unsigned char *p, int16_t v, int swap) { put(p, &v, 2, swap); }
+static void put_f32(unsigned char *p, float v, int swap) { put(p, &v, 4, swap); }
+
+/* Writes an uncompressed n x 1 x 1 NIfTI-1 file with a 4 byte gap after the header. */
+static void write_nii(const char *path, int16_t datatype, const void *data, size_t size,
+                      int16_t n, int16_t nt, float slope, float inter, int swap)
+{
+    unsigned char h[356] = {0};
+    int32_t hdr_size = 348;
+    put(h, &hdr_size, 4, swap);
+    int16_t dim[5] = {(int16_t)(nt > 1 ? 4 : 3), n, 1, 1, nt};
+    for (int i = 0; i < 5; i++)
+        put_i16(h + 40 + 2 * i, dim[i], swap);
+    put_i16(h + 70, datatype, swap);
+    for (int i = 0; i < 3; i++)
+        put_f32(h + 80 + 4 * i, (float)(i + 1), swap);
+    put_f32(h + 108, 356.0f, swap);
+    put_f32(h + 112, slope, swap);
+    put_f32(h + 116, inter, swap);
+    memcpy(h + 344, "n+1", 4);
+
+    FILE *f = fopen(path, "wb");
+    if (!f)
+        exit(1);
+    fwrite(h, 1, sizeof h, f);
+    for (int16_t i = 0; i < n; i++) {
+        unsigned char v[8];
+        put(v, (const unsigned char *)data + (size_t)i * size, size, swap);
+        fwrite(v, 1, size, f);
+    }
+    fclose(f);
+}
+
+static void check_read(int16_t datatype, const void *data, size_t size,
+                       double first, double second)
+{
+    for (int swap = 0; swap < 2; swap++) {
+        radc_image img;
+        char err[256] = "";
+        write_nii("t.nii", datatype, data, size, 2, 1, 0.0f, 0.0f, swap);
+        CHECK(radc_image_read("t.nii", &img, err, sizeof err) == 0);
+        if (!img.data)
+            continue;
+        CHECK(img.nx == 2 && img.ny == 1 && img.nz == 1);
+        CHECK(near(img.spacing[0], 1) && near(img.spacing[2], 3));
+        CHECK(img.data[0] == first && img.data[1] == second);
+        radc_image_free(&img);
+    }
+}
+
+static void test_reader(void)
+{
+    uint8_t u8[] = {0, 200};
+    int8_t i8[] = {-100, 100};
+    int16_t i16[] = {-30000, 30000};
+    uint16_t u16[] = {1, 60000};
+    int32_t i32[] = {-2000000000, 7};
+    uint32_t u32[] = {4000000000u, 7};
+    float f32[] = {-1.5f, 2.25f};
+    double f64[] = {-1e100, 3.125};
+
+    check_read(2, u8, 1, 0, 200);
+    check_read(256, i8, 1, -100, 100);
+    check_read(4, i16, 2, -30000, 30000);
+    check_read(512, u16, 2, 1, 60000);
+    check_read(8, i32, 4, -2000000000.0, 7);
+    check_read(768, u32, 4, 4000000000.0, 7);
+    check_read(16, f32, 4, -1.5, 2.25);
+    check_read(64, f64, 8, -1e100, 3.125);
+
+    radc_image img;
+    char err[256] = "";
+
+    write_nii("t.nii", 4, i16, 2, 2, 1, 2.0f, 10.0f, 0);
+    CHECK(radc_image_read("t.nii", &img, err, sizeof err) == 0);
+    CHECK(img.data && img.data[0] == -59990 && img.data[1] == 60010);
+    radc_image_free(&img);
+
+    write_nii("t.nii", 4, i16, 2, 2, 2, 0.0f, 0.0f, 0); /* 4D */
+    CHECK(radc_image_read("t.nii", &img, err, sizeof err) == -1 && err[0]);
+
+    write_nii("t.nii", 128, i16, 2, 2, 1, 0.0f, 0.0f, 0); /* RGB */
+    CHECK(radc_image_read("t.nii", &img, err, sizeof err) == -1);
+
+    write_nii("t.nii", 64, i16, 2, 2, 1, 0.0f, 0.0f, 0); /* truncated */
+    CHECK(radc_image_read("t.nii", &img, err, sizeof err) == -1);
+
+    CHECK(radc_image_read("missing.nii", &img, err, sizeof err) == -1);
+    remove("t.nii");
+}
+
+static void test_roi(void)
+{
+    double a[] = {1, 2, 3}, m[] = {1, 0, 0.6}, zero[] = {0, 0, 0};
+    radc_image img = {3, 1, 1, {1, 1, 1}, a};
+    radc_image mask = {3, 1, 1, {1, 1, 1}, m};
+    radc_image empty = {3, 1, 1, {1, 1, 1}, zero};
+    radc_image other = {1, 3, 1, {1, 1, 1}, m};
+    double *values;
+    size_t n;
+    char err[256];
+
+    CHECK(radc_roi_extract(&img, &mask, &values, &n, err, sizeof err) == 0);
+    CHECK(n == 2 && values && values[0] == 1 && values[1] == 3);
+    free(values);
+    CHECK(radc_roi_extract(&img, &empty, &values, &n, err, sizeof err) == -1);
+    CHECK(radc_roi_extract(&img, &other, &values, &n, err, sizeof err) == -1);
+}
+
+static void test_intensity(void)
+{
+    double sorted[] = {1, 2, 3, 4};
+    CHECK(near(radc_percentile(sorted, 4, 0), 1));
+    CHECK(near(radc_percentile(sorted, 4, 10), 1.3));
+    CHECK(near(radc_percentile(sorted, 4, 50), 2.5));
+    CHECK(near(radc_percentile(sorted, 4, 100), 4));
+
+    radc_intensity f;
+    char err[256];
+    double flat[] = {0.1, 0.1, 0.1};
+    CHECK(radc_intensity_compute(flat, 3, &f, err, sizeof err) == 0);
+    CHECK(f.variance == 0 && f.skewness == 0 && f.excess_kurtosis == 0);
+    CHECK(radc_intensity_compute(flat, 0, &f, err, sizeof err) == -1);
+
+    double two[] = {-1, 1}; /* no value inside [P10, P90], mean 0 */
+    CHECK(radc_intensity_compute(two, 2, &f, err, sizeof err) == 0);
+    CHECK(isnan(f.robust_mean_absolute_deviation));
+    CHECK(isnan(f.coefficient_of_variation));
+}
+
+int main(void)
+{
+    test_reader();
+    test_roi();
+    test_intensity();
+    printf("%d failure(s)\n", failures);
+    return failures != 0;
+}

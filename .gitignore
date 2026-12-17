@@ -1,4 +1,4 @@
-build/
+build*/
 data/*
 !data/README.md
 __pycache__/

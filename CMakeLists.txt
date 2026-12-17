@@ -13,7 +13,9 @@ find_package(ZLIB REQUIRED)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 add_library(radc STATIC
-  src/nifti_io.c)
+  src/intensity.c
+  src/nifti_io.c
+  src/roi.c)
 target_include_directories(radc PUBLIC include)
 target_link_libraries(radc PUBLIC ZLIB::ZLIB m)
 
@@ -22,6 +24,10 @@ set_target_properties(radc_cli PROPERTIES OUTPUT_NAME radc)
 target_link_libraries(radc_cli PRIVATE radc)
 
 enable_testing()
+add_executable(test_radc tests/unit/test_radc.c)
+target_link_libraries(test_radc PRIVATE radc)
+add_test(NAME unit COMMAND test_radc WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
+
 set(PHANTOM ${CMAKE_SOURCE_DIR}/data/ibsi_1_digital_phantom)
 add_test(NAME ibsi1_digital_phantom
   COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_reference.py

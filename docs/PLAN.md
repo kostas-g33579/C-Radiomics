@@ -91,16 +91,17 @@ Mark a task done with [x] in this file when its test passes.
 Done when: empty CLI builds, and the test runs and reports all features as missing.
 
 ### M1. NIfTI reader and intensity statistics (18 features)
-- [ ] src/nifti_io.c: NIfTI-1 single file (magic "n+1"), both byte orders,
+- [x] src/nifti_io.c: NIfTI-1 single file (magic "n+1"), both byte orders,
       datatypes uint8/int8/int16/uint16/int32/uint32/float32/float64, skip extensions
       up to vox_offset, apply scl_slope/scl_inter (slope 0 = no scaling), read via
       zlib gzread (this reads .nii and .nii.gz). Reject 4D with nt > 1.
-- [ ] src/roi.c: voxel values where mask > 0.5; error on size mismatch or empty ROI.
-- [ ] src/intensity.c: the 18 features in tests/reference/ibsi1_digital_phantom.csv.
+- [x] src/roi.c: voxel values where mask > 0.5; error on size mismatch or empty ROI.
+- [x] src/intensity.c: the 18 features in tests/reference/ibsi1_digital_phantom.csv.
       Definitions to check in the IBSI manual before coding:
       - variance, skewness, kurtosis use biased moments (divide by N);
         kurtosis is excess kurtosis (minus 3); if variance is 0, skewness = kurtosis = 0.
-      - percentile method: confirm which definition gives the reference values.
+      - percentile method: linear interpolation (NumPy default). IBSI prescribes none;
+        on the phantom, nearest rank gives the same values.
       - robust MAD uses only values between P10 and P90 (inclusive).
       - median absolute deviation (N72L) is the mean of |x - median|.
 Done when: all 18 intensity features PASS on the digital phantom.
