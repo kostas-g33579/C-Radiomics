@@ -1,6 +1,7 @@
 /* Unit tests for what the digital phantom does not exercise. */
 #include "radc/discretise.h"
 #include "radc/glcm.h"
+#include "radc/glrlm.h"
 #include "radc/histogram.h"
 #include "radc/image.h"
 #include "radc/intensity.h"
@@ -279,6 +280,35 @@ static void test_glcm(void)
     CHECK(isnan(f.contrast) && isnan(f.joint_maximum));
 }
 
+static void test_glrlm(void)
+{
+    radc_glrlm f;
+    char err[256];
+
+    /* Along x the runs are (1, length 2) and (2, length 1); the other 12
+       directions have 3 runs of length 1. */
+    int line[] = {1, 1, 2};
+    CHECK(radc_glrlm_compute(line, 3, 1, 1, 2, 2, RADC_GLRLM_3D_AVERAGED, &f, err,
+                             sizeof err) == 0);
+    CHECK(near(f.run_percentage, (2.0 / 3.0 + 12) / 13));
+    CHECK(near(f.short_runs_emphasis, (0.625 + 12) / 13));
+    CHECK(radc_glrlm_compute(line, 3, 1, 1, 2, 2, RADC_GLRLM_3D_MERGED, &f, err,
+                             sizeof err) == 0);
+    CHECK(near(f.run_percentage, 38.0 / 39.0));
+
+    int gap[] = {1, 0, 1}; /* a voxel outside the ROI ends the run */
+    CHECK(radc_glrlm_compute(gap, 3, 1, 1, 1, 1, RADC_GLRLM_3D_MERGED, &f, err,
+                             sizeof err) == 0);
+    CHECK(near(f.long_runs_emphasis, 1) && near(f.run_percentage, 1));
+
+    int none[] = {0, 0};
+    CHECK(radc_glrlm_compute(none, 2, 1, 1, 1, 1, RADC_GLRLM_3D_AVERAGED, &f, err,
+                             sizeof err) == 0);
+    CHECK(isnan(f.run_percentage));
+    CHECK(radc_glrlm_compute(line, 3, 1, 1, 2, 1, RADC_GLRLM_3D_MERGED, &f, err,
+                             sizeof err) == -1);
+}
+
 static void test_intensity(void)
 {
     double sorted[] = {1, 2, 3, 4};
@@ -308,6 +338,7 @@ int main(void)
     test_bin_edges();
     test_histogram();
     test_glcm();
+    test_glrlm();
     test_intensity();
     printf("%d failure(s)\n", failures);
     return failures != 0;

@@ -5,7 +5,7 @@ the Image Biomarker Standardisation Initiative (IBSI), with automatic tests agai
 the IBSI reference values.
 
 Status: NIfTI-1 reading intensity-based statistics, the intensity
-histogram and GLCM (3D) work. See docs/PLAN.md.
+histogram, GLCM (3D) and GLRLM (3D) work. See docs/PLAN.md.
 License: MIT.
 
 ## Build (Linux / WSL2)
@@ -23,20 +23,22 @@ License: MIT.
     build/radc <image> <mask> --bin-size 25 --bin-min -500 > out.csv
     build/radc <image> <mask> --bin-size 25 --bin-min-roi > out.csv
 
-Histogram and GLCM features need discretised intensities. There is no default method or bin
+Histogram, GLCM and GLRLM features need discretised intensities. There is no default method or bin
 number, because IBSI defines none and the best choice depends on the modality.
 Without a bin option, those families are skipped and named on stderr.
 Choose one family with `--family`: `intensity_statistics`, `intensity_histogram`,
-`glcm_3d_averaged` or `glcm_3d_merged`.
+`glcm_3d_averaged`, `glcm_3d_merged`, `glrlm_3d_averaged` or `glrlm_3d_merged`.
 
 `--bin-size` needs a lower bound: `--bin-min M`, a set value (IBSI strongly
 recommends one, for example -500 HU for CT or 0 SUV for PET), or `--bin-min-roi`,
 the lowest intensity in the ROI. The settings used are written to stderr; report
 them with the results. The CSV on stdout holds only the features.
 
-`--max-levels N` limits the grey levels of the GLCM (default 4096). Its matrix takes
-N x N x 8 bytes: 128 MiB at 4096, 2 GiB at 16384. Over the limit, the GLCM families
-are skipped with a reason on stderr and the other families are still written.
+`--max-levels N` limits the grey levels of GLCM and GLRLM (default 4096). The GLCM
+matrix takes N x N x 8 bytes: 128 MiB at 4096, 2 GiB at 16384. The GLRLM matrix
+takes N x (largest image dimension) x 8 bytes, much less. Over the limit, both kinds
+of family are skipped with a reason on stderr and the other families are still
+written.
 
 Exit status: 0 complete, 1 error, 2 wrong usage, 3 partial result (a family was
 skipped).
@@ -123,6 +125,27 @@ GLCM, 3D:
 | AE86 | cluster prominence | 145 | 147 | PASS |
 | R8DG | information correlation 1 | -0.157 | -0.0288 | PASS |
 | JN9H | information correlation 2 | 0.52 | 0.269 | PASS |
+
+GLRLM, 3D:
+
+| IBSI code | Feature | Averaged | Merged | Result |
+|---|---|---|---|---|
+| 22OV | short runs emphasis | 0.705 | 0.729 | PASS |
+| W4KF | long runs emphasis | 3.06 | 2.76 | PASS |
+| V3SW | low grey level run emphasis | 0.603 | 0.607 | PASS |
+| G3QZ | high grey level run emphasis | 9.7 | 9.64 | PASS |
+| HTZT | short run low grey level emphasis | 0.352 | 0.372 | PASS |
+| GD3A | short run high grey level emphasis | 8.54 | 8.67 | PASS |
+| IVPO | long run low grey level emphasis | 2.39 | 2.16 | PASS |
+| 3KUM | long run high grey level emphasis | 17.6 | 15.6 | PASS |
+| R5YN | grey level non uniformity | 21.8 | 281 | PASS |
+| OVBL | normalised grey level non uniformity | 0.43 | 0.43 | PASS |
+| W92Y | run length non uniformity | 26.9 | 328 | PASS |
+| IC23 | normalised run length non uniformity | 0.513 | 0.501 | PASS |
+| 9ZK5 | run percentage | 0.68 | 0.68 | PASS |
+| 8CE5 | grey level variance | 3.46 | 3.48 | PASS |
+| SXLW | run length variance | 0.574 | 0.598 | PASS |
+| HJ9O | run entropy | 2.43 | 2.62 | PASS |
 
 ## Data
 

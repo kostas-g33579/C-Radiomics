@@ -1,5 +1,6 @@
 /* Definitions: IBSI reference manual, grey level co-occurrence features (LFYI). */
 #include "radc/glcm.h"
+#include "directions.h"
 #include "error.h"
 
 #include <math.h>
@@ -9,11 +10,6 @@
 
 #define N_FEATURES (sizeof(radc_glcm) / sizeof(double))
 _Static_assert(sizeof(radc_glcm) == 25 * sizeof(double), "radc_glcm has padding");
-
-static const int directions[13][3] = {
-    {0, 0, 1}, {0, 1, 0}, {1, 0, 0}, {0, 1, 1}, {0, 1, -1}, {1, 0, 1}, {1, 0, -1},
-    {1, 1, 0}, {1, -1, 0}, {1, 1, 1}, {1, 1, -1}, {1, -1, 1}, {1, -1, -1}
-};
 
 /* Adds the co-occurrences along direction d and its opposite; returns their number. */
 static double accumulate(const int *volume, const size_t dim[3], const int d[3],
@@ -173,7 +169,7 @@ int radc_glcm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int ng
             if (!count)
                 break;
         }
-        total += accumulate(volume, dim, directions[m], n, count);
+        total += accumulate(volume, dim, radc_directions[m], n, count);
         if (merged && m < 12)
             continue;
         /* A direction without any pair has no matrix and is left out of the mean. */

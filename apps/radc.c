@@ -1,5 +1,6 @@
 #include "radc/discretise.h"
 #include "radc/glcm.h"
+#include "radc/glrlm.h"
 #include "radc/histogram.h"
 #include "radc/image.h"
 #include "radc/intensity.h"
@@ -14,14 +15,17 @@
 #define HISTOGRAM "intensity_histogram"
 #define GLCM_AVERAGED "glcm_3d_averaged"
 #define GLCM_MERGED "glcm_3d_merged"
-#define BINNED HISTOGRAM ", " GLCM_AVERAGED ", " GLCM_MERGED
+#define GLRLM_AVERAGED "glrlm_3d_averaged"
+#define GLRLM_MERGED "glrlm_3d_merged"
+#define BINNED HISTOGRAM ", " GLCM_AVERAGED ", " GLCM_MERGED ", " \
+    GLRLM_AVERAGED ", " GLRLM_MERGED
 
 typedef struct {
     const char *image, *mask, *family;
     int bins;                /* fixed bin number, 0 if not given */
     double width, minimum;   /* fixed bin size and its lower bound, NaN if not given */
     int roi_minimum;         /* the lower bound is the ROI minimum */
-    int max_levels;          /* grey level limit of the GLCM */
+    int max_levels;          /* grey level limit of the texture matrices */
 } options;
 
 #define ROW(family, name, code) printf("%s," #name "," code ",%.10g\n", family, f->name)
@@ -104,10 +108,31 @@ static void print_glcm(const char *family, const radc_glcm *f)
     ROW(family, information_correlation_2, "JN9H");
 }
 
+static void print_glrlm(const char *family, const radc_glrlm *f)
+{
+    ROW(family, short_runs_emphasis, "22OV");
+    ROW(family, long_runs_emphasis, "W4KF");
+    ROW(family, low_grey_level_run_emphasis, "V3SW");
+    ROW(family, high_grey_level_run_emphasis, "G3QZ");
+    ROW(family, short_run_low_grey_level_emphasis, "HTZT");
+    ROW(family, short_run_high_grey_level_emphasis, "GD3A");
+    ROW(family, long_run_low_grey_level_emphasis, "IVPO");
+    ROW(family, long_run_high_grey_level_emphasis, "3KUM");
+    ROW(family, grey_level_non_uniformity, "R5YN");
+    ROW(family, normalised_grey_level_non_uniformity, "OVBL");
+    ROW(family, run_length_non_uniformity, "W92Y");
+    ROW(family, normalised_run_length_non_uniformity, "IC23");
+    ROW(family, run_percentage, "9ZK5");
+    ROW(family, grey_level_variance, "8CE5");
+    ROW(family, run_length_variance, "SXLW");
+    ROW(family, run_entropy, "HJ9O");
+}
+
 static int is_family(const char *name)
 {
     return strcmp(name, STATISTICS) == 0 || strcmp(name, HISTOGRAM) == 0 ||
-           strcmp(name, GLCM_AVERAGED) == 0 || strcmp(name, GLCM_MERGED) == 0;
+           strcmp(name, GLCM_AVERAGED) == 0 || strcmp(name, GLCM_MERGED) == 0 ||
+           strcmp(name, GLRLM_AVERAGED) == 0 || strcmp(name, GLRLM_MERGED) == 0;
 }
 
 static int selected(const options *o, const char *family)
@@ -119,7 +144,7 @@ static int usage(void)
 {
     fputs("usage: radc <image> <mask> [--family NAME]\n"
           "            [--bin-number N | --bin-size W (--bin-min M | --bin-min-roi)]\n"
-          "            [--max-levels N]\n"
+          "            [--max-levels N]   (grey level limit of GLCM and GLRLM)\n"
           "families: " STATISTICS ", and with a bin option " BINNED "\n"
           "exit status: 0 complete, 1 error, 2 usage, 3 partial (a family was skipped)\n",
           stderr);
@@ -212,7 +237,9 @@ typedef struct {
     radc_intensity statistics;
     radc_histogram histogram;
     radc_glcm averaged, merged;
+    radc_glrlm run_averaged, run_merged;
     int has_averaged, has_merged; /* computed, so to be printed */
+    int has_run_averaged, has_run_merged;
     int skipped;                  /* a selected family failed */
 } results;
 
@@ -233,6 +260,22 @@ static void glcm(const options *o, const char *family, radc_glcm_method method,
     *has = 1;
     if (isnan(out->joint_maximum))
         fprintf(stderr, "radc: %s is nan: the ROI has no neighbouring voxels\n", family);
+}
+
+static void glrlm(const options *o, const char *family, radc_glrlm_method method,
+                  const int *volume, const radc_image *mask, int ng,
+                  radc_glrlm *out, int *has, results *r)
+{
+    char reason[256] = "";
+    if (!selected(o, family))
+        return;
+    if (radc_glrlm_compute(volume, mask->nx, mask->ny, mask->nz, ng, o->max_levels,
+                           method, out, reason, sizeof reason) != 0) {
+        fprintf(stderr, "radc: skipped %s: %s\n", family, reason);
+        r->skipped = 1;
+        return;
+    }
+    *has = 1;
 }
 
 /* Discretises the ROI once and computes the selected families that need it. */
@@ -263,6 +306,10 @@ static int binned_features(const options *o, const radc_image *mask, const doubl
              &out->averaged, &out->has_averaged, out);
         glcm(o, GLCM_MERGED, RADC_GLCM_3D_MERGED, volume, mask, ng,
              &out->merged, &out->has_merged, out);
+        glrlm(o, GLRLM_AVERAGED, RADC_GLRLM_3D_AVERAGED, volume, mask, ng,
+              &out->run_averaged, &out->has_run_averaged, out);
+        glrlm(o, GLRLM_MERGED, RADC_GLRLM_3D_MERGED, volume, mask, ng,
+              &out->run_merged, &out->has_run_merged, out);
     }
 
     free(levels);
@@ -308,6 +355,10 @@ int main(int argc, char **argv)
             print_glcm(GLCM_AVERAGED, &r.averaged);
         if (r.has_merged)
             print_glcm(GLCM_MERGED, &r.merged);
+        if (r.has_run_averaged)
+            print_glrlm(GLRLM_AVERAGED, &r.run_averaged);
+        if (r.has_run_merged)
+            print_glrlm(GLRLM_MERGED, &r.run_merged);
         status = r.skipped ? 3 : 0;
     } else {
         fprintf(stderr, "radc: %s\n", err);

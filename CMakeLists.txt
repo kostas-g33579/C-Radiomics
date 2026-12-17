@@ -15,6 +15,7 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_library(radc STATIC
   src/discretise.c
   src/glcm.c
+  src/glrlm.c
   src/histogram.c
   src/intensity.c
   src/nifti_io.c

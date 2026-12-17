@@ -21,13 +21,15 @@ def main():
     def csv_only(out):
         lines = out.splitlines()
         return (lines[:1] == ["family,feature,code,value"]
-                and all(line.startswith(("intensity_", "glcm_")) for line in lines[1:]))
+                and all(line.startswith(("intensity_", "glcm_", "glrlm_")) for line in lines[1:]))
 
     r = run()
     check("no bin option", r.returncode == 0 and csv_only(r.stdout)
           and "intensity_histogram" not in r.stdout and "glcm_" not in r.stdout
+          and "glrlm_" not in r.stdout
           and r.stderr.count("\n") == 1
-          and "skipped intensity_histogram, glcm_3d_averaged, glcm_3d_merged" in r.stderr
+          and "skipped intensity_histogram, glcm_3d_averaged, glcm_3d_merged, "
+          "glrlm_3d_averaged, glrlm_3d_merged:" in r.stderr
           and "bin option is necessary" in r.stderr)
 
     r = run("--family", "intensity_statistics")
@@ -57,6 +59,7 @@ def main():
     r = run("--bin-number", "6", "--max-levels", "5")
     check("level limit", r.returncode == 3 and csv_only(r.stdout)
           and "intensity_histogram" in r.stdout and "glcm_" not in r.stdout
+          and "glrlm_" not in r.stdout and "skipped glrlm_3d_merged:" in r.stderr
           and "skipped glcm_3d_averaged: glcm: 6 grey levels, the limit is 5" in r.stderr
           and "skipped glcm_3d_merged:" in r.stderr)
     check("at the limit", run("--bin-number", "6", "--max-levels", "6").returncode == 0)

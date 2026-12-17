@@ -73,3 +73,16 @@ for "merged" too, and the CLI says so on stderr.
 - The matrix is dense (N_g x N_g doubles), so N_g is limited, by default to 4096
   (`--max-levels`). Over the limit the GLCM families are skipped, the other families
   are still written, and the exit status is 3.
+
+## GLRLM (3D)
+
+Families `glrlm_3d_averaged` (ITBB) and `glrlm_3d_merged` (IAZD).
+
+- A voxel outside the ROI ends a run.
+- With "merged", N_v is summed over the 13 matrices, as the manual requires, so run
+  percentage stays between 0 and 1.
+- Every direction has runs (at least of length 1), so all 13 always take part. The
+  GLCM rule about empty directions does not apply: in a one-slice ROI the 9
+  directions with a z step count, with runs of length 1.
+- N_g does not enter any GLRLM formula except as the size of the matrix.
+- `--max-levels` applies here as to the GLCM.

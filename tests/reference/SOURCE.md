@@ -13,3 +13,5 @@
   for the 10th (GPMT) and 90th (OZ0C) percentiles follow arXiv:1612.07003.
 - Added: GLCM, 3D averaged (ITBB) and 3D merged (IAZD), 25 features each, from the
   same page on 2026-12-17. Codes checked against arXiv:1612.07003.
+- Added: GLRLM, 3D averaged (ITBB) and 3D merged (IAZD), 16 features each, from the
+  same page on 2026-12-17. Codes checked against arXiv:1612.07003.
