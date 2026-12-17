@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: release
+            flags: ""
+          - name: sanitizers
+            flags: "-fsanitize=address,undefined -fno-sanitize-recover=all -g -O1"
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build zlib1g-dev python3-numpy python3-scipy
+      # The IBSI phantoms are not stored in this repository; see data/README.md.
+      - name: Download IBSI test data
+        run: scripts/fetch_ibsi_data.sh
+      - name: Configure and build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_C_FLAGS="${{ matrix.flags }}"
+          cmake --build build
+      - name: Test
+        run: ctest --test-dir build -j4 --output-on-failure

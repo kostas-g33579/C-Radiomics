@@ -8,7 +8,8 @@ Status: NIfTI-1 reading, intensity statistics, morphology, the intensity histogr
 and six texture families (3D: GLCM, GLRLM, GLSZM, GLDZM, NGTDM, NGLDM), with
 interpolation and re-segmentation for IBSI CT configurations A to E, and Python
 bindings work. See docs/PLAN.md.
-License: MIT. Third party material: THIRD_PARTY_NOTICES.md.
+License: MIT for the code. The CT phantom reference values and golden file are for
+non-commercial use only (CC BY-NC 3.0); see THIRD_PARTY_NOTICES.md.
 
 ## Build (Linux / WSL2)
 

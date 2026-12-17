@@ -74,4 +74,26 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
+## IBSI test data: not covered by the MIT licence
+
+No image is stored in this repository; `scripts/fetch_ibsi_data.sh` downloads them
+from https://github.com/theibsi/data_sets.
+
+These files are **not** under the MIT licence of the code:
+
+- `tests/reference/ibsi1_config_a.csv` to `ibsi1_config_e.csv`: IBSI reference
+  values for the IBSI 1 CT radiomics phantom.
+- `tests/golden/ct_config_a.csv`: feature values computed by this library from that
+  phantom.
+- The CT phantom tables in `README.md`, which repeat those values.
+
+The CT phantom is licensed under Creative Commons Attribution-NonCommercial 3.0
+Unported (https://creativecommons.org/licenses/by-nc/3.0/). Use these files for
+non-commercial purposes only, with attribution: Lambin P. Radiomics Digital Phantom,
+CancerData (2016), doi:10.17195/candat.2016.08.1.
+
+The digital phantom is licensed CC BY 4.0. `tests/reference/ibsi1_digital_phantom.csv`
+and `tests/golden/digital_phantom.csv` refer to it. Cite Zwanenburg A. et al., the
+IBSI reference manual, arXiv:1612.07003.
+
 Anyone who distributes a binary built from this code must include this notice.

@@ -27,10 +27,9 @@ Out of scope (v1):
 
 ## 3. Environment
 
-- Windows 11 PC, WSL2 Ubuntu. Repo on the Windows side:
-  ~/ibsi-radiomics-c
-  Note: builds on /mnt/c are slower than on the WSL file system. If build time
-  becomes a problem, move the repo to ~/projects/ inside WSL.
+- Windows 11 PC, WSL2 Ubuntu, or any Linux.
+  Note: in WSL, builds on the Windows drives (/mnt/c) are slower than on the WSL file
+  system.
 - Packages: `sudo apt install build-essential cmake ninja-build zlib1g-dev python3 git`
 - Build: `cmake -S . -B build -G Ninja && cmake --build build`
 - Test: `scripts/fetch_ibsi_data.sh` once, then `ctest --test-dir build --output-on-failure`
@@ -204,8 +203,7 @@ Done when: a table and a figure in README.
 ## 9. Open decisions
 
 - License: decided, MIT for the code (data stays CC BY 4.0, not committed).
-- Project name: decided, C_Radiomics. The folder is still ibsi-radiomics-c; update the paths
-  here when it is renamed.
+- Project name: decided, C_Radiomics.
 - Python binding method: decided, ctypes (standard library, no build step for the
   wrapper). CMake builds libradc.so; one flat C function (include/radc/bindings.h)
   takes arrays and plain settings and returns values with family, name and IBSI
