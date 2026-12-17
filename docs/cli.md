@@ -63,19 +63,24 @@ repeated. A mask voxel is inside if its interpolated value is at least 0.5.
 
 ## Families
 
-| Family | Needs a bin option | Features | Mask used |
+| Family in the CSV | Needs a bin option | Features | Mask used |
 |---|---|---|---|
 | `intensity_statistics` | no | 18 | intensity |
 | `morphology` | no | 25 | shape: morphological; values: intensity |
 | `intensity_histogram` | yes | 23 | intensity |
-| `glcm_3d_averaged` | yes | 25 | intensity |
-| `glcm_3d_merged` | yes | 25 | intensity |
-| `glrlm_3d_averaged` | yes | 16 | intensity |
-| `glrlm_3d_merged` | yes | 16 | intensity |
-| `glszm_3d` | yes | 16 | intensity |
-| `gldzm_3d` | yes | 16 | zones: intensity; distances: morphological |
-| `ngtdm_3d` | yes | 5 | intensity |
-| `ngldm_3d` | yes | 17 | intensity |
+| `glcm_3d_averaged/ITBB` | yes | 25 | intensity |
+| `glcm_3d_merged/IAZD` | yes | 25 | intensity |
+| `glrlm_3d_averaged/ITBB` | yes | 16 | intensity |
+| `glrlm_3d_merged/IAZD` | yes | 16 | intensity |
+| `glszm_3d/KOBO` | yes | 16 | intensity |
+| `gldzm_3d/KOBO` | yes | 16 | zones: intensity; distances: morphological |
+| `ngtdm_3d/KOBO` | yes | 5 | intensity |
+| `ngldm_3d/KOBO` | yes | 17 | intensity |
+
+The part after the slash is the IBSI code of the aggregation method: ITBB (features
+of each 3D direction, averaged), IAZD (one matrix merged over all directions), KOBO
+(one 3D matrix). `--family` accepts a name with or without it; a wrong code is
+refused. Messages on stderr use the name without it.
 
 Definitions and choices the IBSI manual leaves open: [features.md](features.md).
 
@@ -85,7 +90,8 @@ ROI size (about 9 s for 115,000 voxels); hence `--max-pair-voxels`.
 
 ## Output
 
-stdout: a header `family,feature,code,value`, then one row per feature. `code` is
+stdout: a header `family,feature,code,value`, then one row per feature. `family` of
+a texture feature ends in the aggregation code (see Families). `code` is
 the IBSI code, values are printed with `%.10g`, and an undefined value is `nan`.
 
 stderr, one line each, when it applies:
@@ -150,4 +156,5 @@ Moran's I and Geary's C):
 | `python3 tests/compare_reference.py --help` | Compare a `radc` run with a reference CSV. Options for `radc` that it does not know itself go after `--`. |
 | `python3 tests/compare_hull.py <build>/hull_check data` | Convex hull against SciPy; needs `python3-scipy`. |
 | `python3 tests/compare_interpolation.py <build>/interp_check` | Interpolation against SciPy; needs `python3-scipy`. |
+| `python3 tests/test_golden.py <radc> <golden file> <image> <mask> [--update] -- [options]` | Compare a full CSV with a stored one; `--update` rewrites it (rules: `tests/golden/README.md`). |
 | `ctest --test-dir build --output-on-failure` | All tests; needs the data. The SciPy and Python tests are skipped without SciPy or NumPy. |

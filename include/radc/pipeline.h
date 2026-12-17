@@ -24,7 +24,11 @@ typedef struct {
 /* Enough for all notes of one run. */
 #define RADC_LOG_SIZE 8192
 
-/* One feature. The strings are constants of the library. */
+/*
+ * One feature. 'family' of a texture family ends in the IBSI code of its aggregation
+ * method, for example "glcm_3d_averaged/ITBB". The three strings have static storage
+ * in the library: they stay valid while it is loaded and must not be freed.
+ */
 typedef struct {
     const char *family, *name, *code;
     double value;

@@ -58,6 +58,8 @@ static const char HELP[] =
 "  gldzm_3d              ngtdm_3d            ngldm_3d\n"
 "\n"
 "output: a CSV with columns family,feature,code,value (code is the IBSI code).\n"
+"A texture family ends in its aggregation code (ITBB, IAZD or KOBO), as in\n"
+"glcm_3d_merged/IAZD; --family accepts the name with or without it.\n"
 "An undefined value is nan. Settings used and skipped families go to stderr.\n"
 "\n"
 "exit status: 0 complete, 1 error, 2 wrong usage, 3 partial (a family or\n"

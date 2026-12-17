@@ -53,7 +53,8 @@ def main():
     if run.returncode != 0:
         sys.exit(f"radc failed ({run.returncode}): {run.stderr.strip()}")
     # The GLCM aggregation methods share their codes, so the family is part of the key.
-    got = {(row["family"], row["code"]): row["value"]
+    # Reference files name a family without the aggregation code that radc appends.
+    got = {(row["family"].split("/")[0], row["code"]): row["value"]
            for row in csv.DictReader(io.StringIO(run.stdout))}
 
     failed = 0

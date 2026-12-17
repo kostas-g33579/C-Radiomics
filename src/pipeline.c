@@ -37,6 +37,27 @@
 #define BINNED HISTOGRAM ", " GLCM_AVERAGED ", " GLCM_MERGED ", " \
     GLRLM_AVERAGED ", " GLRLM_MERGED ", " GLSZM ", " GLDZM ", " NGTDM ", " NGLDM
 
+/*
+ * Family strings of the output rows. A texture family also carries the IBSI code of
+ * its aggregation method: ITBB (3D, averaged), IAZD (3D, merged), KOBO (one 3D
+ * matrix). Settings and notes use the name without the code.
+ */
+static const char *const LABELS[][2] = {
+    {GLCM_AVERAGED, GLCM_AVERAGED "/ITBB"},   {GLCM_MERGED, GLCM_MERGED "/IAZD"},
+    {GLRLM_AVERAGED, GLRLM_AVERAGED "/ITBB"}, {GLRLM_MERGED, GLRLM_MERGED "/IAZD"},
+    {GLSZM, GLSZM "/KOBO"},                   {GLDZM, GLDZM "/KOBO"},
+    {NGTDM, NGTDM "/KOBO"},                   {NGLDM, NGLDM "/KOBO"}
+};
+
+/* The output string of a family; a family without aggregation method is unchanged. */
+static const char *label_of(const char *family)
+{
+    for (size_t i = 0; i < sizeof LABELS / sizeof LABELS[0]; i++)
+        if (strcmp(LABELS[i][0], family) == 0)
+            return LABELS[i][1];
+    return family;
+}
+
 /* Lines for the user, appended to a caller buffer and cut off when it is full. */
 typedef struct {
     char *text;
@@ -60,7 +81,7 @@ static void add_row(radc_table *t, const char *family, const char *name,
                     const char *code, double value)
 {
     if (t->count < RADC_MAX_ROWS)
-        t->row[t->count++] = (radc_row){family, name, code, value};
+        t->row[t->count++] = (radc_row){label_of(family), name, code, value};
 }
 
 #define ROW(family, name, code) add_row(t, family, #name, code, f->name)
@@ -262,19 +283,27 @@ static void add_ngldm(radc_table *t, const radc_ngldm *f)
     ROW(NGLDM, dependence_count_energy, "CAS9");
 }
 
+/* True if 'name' is the family, with or without its aggregation code. */
+static int names_family(const char *name, const char *family)
+{
+    return strcmp(name, family) == 0 || strcmp(name, label_of(family)) == 0;
+}
+
 int radc_is_family(const char *name)
 {
-    return strcmp(name, STATISTICS) == 0 || strcmp(name, MORPHOLOGY) == 0 ||
-           strcmp(name, HISTOGRAM) == 0 ||
-           strcmp(name, GLCM_AVERAGED) == 0 || strcmp(name, GLCM_MERGED) == 0 ||
-           strcmp(name, GLRLM_AVERAGED) == 0 || strcmp(name, GLRLM_MERGED) == 0 ||
-           strcmp(name, GLSZM) == 0 || strcmp(name, GLDZM) == 0 ||
-           strcmp(name, NGTDM) == 0 || strcmp(name, NGLDM) == 0;
+    static const char *const families[] = {
+        STATISTICS, MORPHOLOGY, HISTOGRAM, GLCM_AVERAGED, GLCM_MERGED, GLRLM_AVERAGED,
+        GLRLM_MERGED, GLSZM, GLDZM, NGTDM, NGLDM
+    };
+    for (size_t k = 0; k < sizeof families / sizeof families[0]; k++)
+        if (names_family(name, families[k]))
+            return 1;
+    return 0;
 }
 
 static int selected(const radc_settings *o, const char *family)
 {
-    return !o->family || strcmp(o->family, family) == 0;
+    return !o->family || names_family(o->family, family);
 }
 
 void radc_settings_default(radc_settings *o)

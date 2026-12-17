@@ -30,7 +30,8 @@ License: MIT. Third party material: THIRD_PARTY_NOTICES.md.
 Histogram and texture features need discretised intensities. There is no default method or bin
 number, because IBSI defines none and the best choice depends on the modality.
 Without a bin option, those families are skipped and named on stderr.
-Choose one family with `--family`: `intensity_statistics`, `morphology`, `intensity_histogram`,
+Choose one family with `--family` (the CSV appends the IBSI aggregation code to texture families, as in
+`glcm_3d_merged/IAZD`): `intensity_statistics`, `morphology`, `intensity_histogram`,
 `glcm_3d_averaged`, `glcm_3d_merged`, `glrlm_3d_averaged`, `glrlm_3d_merged`, `glszm_3d`, `gldzm_3d`, `ngtdm_3d` or `ngldm_3d`.
 
 `--bin-size` needs a lower bound: `--bin-min M`, a set value (IBSI strongly

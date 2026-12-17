@@ -81,6 +81,12 @@ def main():
     if not (np.array_equal(image, original[0]) and np.array_equal(mask, original[1])):
         failed.append("an input array was changed")
 
+    merged = radc.compute(image, mask, spacing, bin_number=6, family="glcm_3d_merged/IAZD")
+    if not (merged.features[0].family == "glcm_3d_merged/IAZD"
+            and merged.value("glcm_3d_merged", "ACUI")
+            == merged.value("glcm_3d_merged/IAZD", "ACUI")):
+        failed.append("aggregation code in family")
+
     result = radc.compute(image, mask, spacing, family="intensity_statistics")
     if abs(result.value("intensity_statistics", "Q4LE") - 2.15) > 0.005:
         failed.append("Result.value")

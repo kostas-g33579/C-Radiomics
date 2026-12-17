@@ -61,6 +61,10 @@ it.
 | `partial` | True if a family or feature was left out (CLI exit status 3). |
 | `value(family, code)` | One value; `KeyError` if not computed. |
 
+`family` of a texture feature ends in the IBSI code of the aggregation method
+(`glcm_3d_merged/IAZD`); `value` and the `family` setting accept it with or without.
+The strings come from static storage in the library; Python copies them.
+
 Invalid settings or input raise `radc.RadcError`, a `ValueError`. Some messages name
 the command line form of a setting (`--bin-size` for `bin_size`).
 

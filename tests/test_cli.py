@@ -166,8 +166,19 @@ def main():
                "--bin-number", "--bin-size", "--bin-min", "--bin-min-roi", "--max-levels",
                "--max-pair-voxels", "--reseg-sigma", "--interpolate-3d",
                "--interpolate-2d", "--interpolation")
-    families = {line.split(",")[0]
-                for line in run("--bin-number", "6").stdout.splitlines()[1:]}
+    labels = {line.split(",")[0]
+              for line in run("--bin-number", "6").stdout.splitlines()[1:]}
+    check("aggregation codes", {label for label in labels if "/" in label} == {
+        "glcm_3d_averaged/ITBB", "glcm_3d_merged/IAZD", "glrlm_3d_averaged/ITBB",
+        "glrlm_3d_merged/IAZD", "glszm_3d/KOBO", "gldzm_3d/KOBO", "ngtdm_3d/KOBO",
+        "ngldm_3d/KOBO"})
+    for label in labels:
+        r = run("--bin-number", "6", "--family", label)
+        check("--family " + label, r.returncode == 0 and len(r.stdout.splitlines()) > 1
+              and all(line.startswith(label + ",") for line in r.stdout.splitlines()[1:]))
+        check("documented label " + label, "/" not in label or label in reference)
+    check("wrong code", run("--bin-number", "6", "--family", "glcm_3d_merged/ITBB").returncode == 2)
+    families = {label.split("/")[0] for label in labels}
     check("family count", len(families) == 11)
     for name in (*options, *sorted(families)):
         check("documented: " + name, name in shown.stdout and name in reference)

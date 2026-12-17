@@ -117,6 +117,20 @@ if(CMAKE_C_FLAGS MATCHES "fsanitize=[a-z,]*address")
   set_tests_properties(python_bindings PROPERTIES
     ENVIRONMENT "LD_PRELOAD=${ASAN_RUNTIME};ASAN_OPTIONS=detect_leaks=0")
 endif()
+# The full CSV against stored files; see tests/golden/README.md before changing one.
+set(golden_digital_phantom_data ${PHANTOM})
+set(golden_digital_phantom_options --bin-number 6)
+set(golden_ct_config_a_data ${CT})
+set(golden_ct_config_a_options --round-intensities --reseg-min -500 --reseg-max 400
+    --bin-size 25 --bin-min -500 --max-pair-voxels 200000)
+foreach(golden digital_phantom ct_config_a)
+  add_test(NAME golden_${golden}
+    COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_golden.py
+      $<TARGET_FILE:radc_cli> ${CMAKE_SOURCE_DIR}/tests/golden/${golden}.csv
+      ${golden_${golden}_data}/image/phantom.nii.gz
+      ${golden_${golden}_data}/mask/mask.nii.gz
+      -- ${golden_${golden}_options})
+endforeach()
 add_test(NAME cli
   COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_cli.py
     $<TARGET_FILE:radc_cli>

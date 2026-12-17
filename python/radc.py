@@ -44,9 +44,13 @@ class Result(NamedTuple):
     partial: bool   # True if a family or feature was left out (CLI exit status 3)
 
     def value(self, family, code):
-        """The value of one feature; KeyError if it was not computed."""
+        """The value of one feature; KeyError if it was not computed.
+
+        'family' may be given with or without the aggregation code:
+        "glcm_3d_merged" or "glcm_3d_merged/IAZD".
+        """
         for feature in self.features:
-            if feature.family == family and feature.code == code:
+            if family in (feature.family, feature.family.split("/")[0]) and feature.code == code:
                 return feature.value
         raise KeyError((family, code))
 

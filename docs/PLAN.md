@@ -190,6 +190,8 @@ Done when: a table and a figure in README.
 - Every feature family adds its reference rows to the CSV in the same commit as
   its code, with the source in tests/reference/SOURCE.md.
 - Never change a reference value to make a test pass.
+- Golden files (tests/golden/) hold the full CSV for both phantoms. Update one only
+  on purpose, in the same commit as its cause, with the reason in the commit message.
 - Valgrind or AddressSanitizer run on the phantom before each milestone is closed:
   `cmake -B build-asan -DCMAKE_C_FLAGS="-fsanitize=address,undefined -g"`
 

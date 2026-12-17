@@ -15,7 +15,13 @@
  *               max_pair_voxels (default limit), NULL for family and interpolation.
  * values, families, names, codes
  *               arrays of 'capacity' elements; capacity RADC_MAX_ROWS is enough.
- *               The strings are constants of the library and must not be freed.
+ *
+ * String ownership: every pointer written to families, names and codes refers to a
+ * string with static storage in the library. The caller owns the three arrays, not
+ * the strings: do not free or change them. They stay valid while the library is
+ * loaded, also after later calls. There is no radc_ free function because the
+ * library hands out no memory. A texture family string ends in the IBSI code of its
+ * aggregation method ("glcm_3d_merged/IAZD").
  * count         number of rows written.
  * partial       set if a family or feature was skipped (CLI exit status 3).
  * log           notes, as the CLI writes to stderr; may be NULL.
