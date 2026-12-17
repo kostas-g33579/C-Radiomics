@@ -4,9 +4,9 @@ A C11 library and command-line tool that calculates radiomics features as define
 the Image Biomarker Standardisation Initiative (IBSI), with automatic tests against
 the IBSI reference values.
 
-Status: NIfTI-1 reading intensity-based statistics, the intensity
-histogram, all six texture families (3D: GLCM, GLRLM,
-GLSZM, GLDZM, NGTDM, NGLDM) work. See docs/PLAN.md.
+Status: NIfTI-1 reading, intensity statistics, morphology, the intensity histogram
+and six texture families (3D: GLCM, GLRLM, GLSZM, GLDZM, NGTDM, NGLDM) work. See
+docs/PLAN.md.
 License: MIT.
 
 ## Build (Linux / WSL2)
