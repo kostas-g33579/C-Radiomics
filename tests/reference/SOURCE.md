@@ -17,3 +17,5 @@
   same page on 2026-12-17. Codes checked against arXiv:1612.07003.
 - Added: GLSZM, 3D (KOBO), 16 features, from the same page on 2026-12-17. The page
   gives no code for small zone emphasis; 5QRC is from arXiv:1612.07003.
+- Added: GLDZM, 3D (KOBO), 16 features, from the same page on 2026-12-17. Codes
+  checked against arXiv:1612.07003.

@@ -1,6 +1,7 @@
 /* Unit tests for what the digital phantom does not exercise. */
 #include "radc/discretise.h"
 #include "radc/glcm.h"
+#include "radc/gldzm.h"
 #include "radc/glrlm.h"
 #include "radc/glszm.h"
 #include "radc/histogram.h"
@@ -339,6 +340,52 @@ static void test_glszm(void)
     CHECK(radc_glszm_compute(cube, 2, 2, 2, 2, 1, &f, err, sizeof err) == -1);
 }
 
+/* The phantom has every zone at distance 1, so the distances are tested here. */
+static void test_gldzm(void)
+{
+    radc_gldzm f;
+    char err[256];
+    int v[125], morph[125];
+
+    /* 5x5x5 of level 1 around a centre voxel of level 2: distances 1 and 3. */
+    for (int i = 0; i < 125; i++)
+        v[i] = i == 62 ? 2 : 1;
+    CHECK(radc_gldzm_compute(v, v, 5, 5, 5, 2, 2, &f, err, sizeof err) == 0);
+    CHECK(near(f.large_distance_emphasis, (1 + 9) / 2.0));
+    CHECK(near(f.zone_distance_variance, 1));
+    CHECK(near(f.zone_percentage, 2.0 / 125));
+
+    /* A zone takes the smallest distance of its voxels. */
+    for (int i = 0; i < 125; i++)
+        v[i] = 1;
+    CHECK(radc_gldzm_compute(v, v, 5, 5, 5, 1, 1, &f, err, sizeof err) == 0);
+    CHECK(near(f.large_distance_emphasis, 1));
+
+    /* 3x3x3: the centre is 2 from the edge. With one corner removed it still is,
+       because only face neighbours count (26-connectivity would give 1). */
+    for (int i = 0; i < 27; i++) {
+        v[i] = i == 13 ? 1 : 0;
+        morph[i] = i != 0;
+    }
+    CHECK(radc_gldzm_compute(v, morph, 3, 3, 3, 1, 1, &f, err, sizeof err) == 0);
+    CHECK(near(f.large_distance_emphasis, 4));
+
+    /* Removing a face neighbour brings the centre to the edge. */
+    morph[4] = 0;
+    CHECK(radc_gldzm_compute(v, morph, 3, 3, 3, 1, 1, &f, err, sizeof err) == 0);
+    CHECK(near(f.large_distance_emphasis, 1));
+
+    /* The distances come from the morphological mask, not the intensity mask. */
+    CHECK(radc_gldzm_compute(v, v, 3, 3, 3, 1, 1, &f, err, sizeof err) == 0);
+    CHECK(near(f.large_distance_emphasis, 1));
+    morph[13] = 0;
+    CHECK(radc_gldzm_compute(v, morph, 3, 3, 3, 1, 1, &f, err, sizeof err) == -1);
+
+    int none[] = {0, 0};
+    CHECK(radc_gldzm_compute(none, none, 2, 1, 1, 1, 1, &f, err, sizeof err) == 0);
+    CHECK(isnan(f.zone_percentage));
+}
+
 static void test_intensity(void)
 {
     double sorted[] = {1, 2, 3, 4};
@@ -370,6 +417,7 @@ int main(void)
     test_glcm();
     test_glrlm();
     test_glszm();
+    test_gldzm();
     test_intensity();
     printf("%d failure(s)\n", failures);
     return failures != 0;

@@ -5,7 +5,7 @@ the Image Biomarker Standardisation Initiative (IBSI), with automatic tests agai
 the IBSI reference values.
 
 Status: NIfTI-1 reading intensity-based statistics, the intensity
-histogram, GLCM, GLRLM and GLSZM (all 3D) work. See docs/PLAN.md.
+histogram, GLCM, GLRLM, GLSZM and GLDZM (all 3D) work. See docs/PLAN.md.
 License: MIT.
 
 ## Build (Linux / WSL2)
@@ -27,7 +27,7 @@ Histogram and texture features need discretised intensities. There is no default
 number, because IBSI defines none and the best choice depends on the modality.
 Without a bin option, those families are skipped and named on stderr.
 Choose one family with `--family`: `intensity_statistics`, `intensity_histogram`,
-`glcm_3d_averaged`, `glcm_3d_merged`, `glrlm_3d_averaged`, `glrlm_3d_merged` or `glszm_3d`.
+`glcm_3d_averaged`, `glcm_3d_merged`, `glrlm_3d_averaged`, `glrlm_3d_merged`, `glszm_3d` or `gldzm_3d`.
 
 `--bin-size` needs a lower bound: `--bin-min M`, a set value (IBSI strongly
 recommends one, for example -500 HU for CT or 0 SUV for PET), or `--bin-min-roi`,
@@ -173,6 +173,28 @@ GLSZM, 3D:
 | BYLV | grey level variance | 2.64 | PASS |
 | 3NSA | zone size variance | 331 | PASS |
 | GU8N | zone size entropy | 2.32 | PASS |
+
+GLDZM, 3D (all zones of the phantom are at distance 1; unit tests cover other
+distances):
+
+| IBSI code | Feature | Reference | Result |
+|---|---|---|---|
+| 0GBI | small distance emphasis | 1 | PASS |
+| MB4I | large distance emphasis | 1 | PASS |
+| S1RA | low grey level zone emphasis | 0.253 | PASS |
+| K26C | high grey level zone emphasis | 15.6 | PASS |
+| RUVG | small distance low grey level emphasis | 0.253 | PASS |
+| DKNJ | small distance high grey level emphasis | 15.6 | PASS |
+| A7WM | large distance low grey level emphasis | 0.253 | PASS |
+| KLTH | large distance high grey level emphasis | 15.6 | PASS |
+| VFT7 | grey level non uniformity | 1.4 | PASS |
+| 7HP3 | normalised grey level non uniformity | 0.28 | PASS |
+| V294 | zone distance non uniformity | 5 | PASS |
+| IATH | normalised zone distance non uniformity | 1 | PASS |
+| VIWW | zone percentage | 0.0676 | PASS |
+| QK93 | grey level variance | 2.64 | PASS |
+| 7WT1 | zone distance variance | 0 | PASS |
+| GBDU | zone distance entropy | 1.92 | PASS |
 
 ## Data
 

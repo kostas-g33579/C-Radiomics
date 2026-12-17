@@ -101,3 +101,21 @@ Family `glszm_3d` (KOBO): zones of equal grey level, 26-connected.
 - `--max-levels` applies to all texture families: it guards against configuration
   errors. Memory does not require it for this family.
 - There is no one-slice note: zones have no direction.
+
+## GLDZM (3D)
+
+Family `gldzm_3d` (KOBO): the zones of the GLSZM, indexed by their distance to the
+ROI edge instead of their size.
+
+- Zones are 26-connected. Distance uses face neighbours (6-connected); an edge voxel
+  has distance 1, and the image border counts as ROI edge.
+- Holes inside the ROI are edges too.
+- A zone takes the smallest distance of its voxels.
+- Distances come from the morphological mask, zones from the intensity mask. The two
+  are the same until re-segmentation exists (M3b).
+- **What the IBSI data does not test:** every zone of the digital phantom is at
+  distance 1, so its reference values would also pass with a wrong distance map. The
+  distance rules are checked by unit tests only.
+- In a one-slice ROI every distance is 1, because the slices next to it are outside
+  the ROI. There is no note for this, as GLDZM is not direction-based.
+- `--max-levels` applies.

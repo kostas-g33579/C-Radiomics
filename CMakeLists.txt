@@ -15,12 +15,14 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_library(radc STATIC
   src/discretise.c
   src/glcm.c
+  src/gldzm.c
   src/glrlm.c
   src/glszm.c
   src/histogram.c
   src/intensity.c
   src/nifti_io.c
-  src/roi.c)
+  src/roi.c
+  src/zones.c)
 target_include_directories(radc PUBLIC include)
 target_link_libraries(radc PUBLIC ZLIB::ZLIB m)
 

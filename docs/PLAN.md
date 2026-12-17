@@ -125,7 +125,8 @@ Done when: all IH features with reference values PASS.
       "3D averaged" and "3D merged". Add reference rows per method.
 - [x] GLRLM: same aggregation methods.
 - [x] GLSZM (26-connectivity).
-- [ ] GLDZM, NGTDM, NGLDM: one at a time. --max-levels applies to each.
+- [x] GLDZM.
+- [ ] NGTDM, NGLDM: one at a time. --max-levels applies to each.
 Done when: each family PASS before the next one starts.
 
 ### M3b. IBSI CT configuration A: first IBSI-referenced test of discretisation
@@ -135,7 +136,8 @@ test the binning. Configuration A: 2D, no interpolation, re-segmentation
 Source: https://ibsi.readthedocs.io/en/latest/05_Reference_data_sets.html
 - [ ] Fetch script for the IBSI 1 CT phantom (NIfTI image and GTV-1 mask). Convert
       to at least 32-bit float and round to the nearest integer, as IBSI requires.
-- [ ] Range re-segmentation of the intensity mask (bounds included). With fixed bin
+- [ ] Range re-segmentation of the intensity mask (bounds included). GLDZM keeps
+      taking its distances from the morphological mask. With fixed bin
       size, decide N_g as below.
 - [ ] One N_g for the intensity histogram and the GLCM. Before comparing, print the
       bin of the ROI maximum and the bin of the upper range bound.

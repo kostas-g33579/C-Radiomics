@@ -1,5 +1,6 @@
 #include "radc/discretise.h"
 #include "radc/glcm.h"
+#include "radc/gldzm.h"
 #include "radc/glrlm.h"
 #include "radc/glszm.h"
 #include "radc/histogram.h"
@@ -19,8 +20,9 @@
 #define GLRLM_AVERAGED "glrlm_3d_averaged"
 #define GLRLM_MERGED "glrlm_3d_merged"
 #define GLSZM "glszm_3d"
+#define GLDZM "gldzm_3d"
 #define BINNED HISTOGRAM ", " GLCM_AVERAGED ", " GLCM_MERGED ", " \
-    GLRLM_AVERAGED ", " GLRLM_MERGED ", " GLSZM
+    GLRLM_AVERAGED ", " GLRLM_MERGED ", " GLSZM ", " GLDZM
 
 typedef struct {
     const char *image, *mask, *family;
@@ -150,12 +152,32 @@ static void print_glszm(const radc_glszm *f)
     ROW(GLSZM, zone_size_entropy, "GU8N");
 }
 
+static void print_gldzm(const radc_gldzm *f)
+{
+    ROW(GLDZM, small_distance_emphasis, "0GBI");
+    ROW(GLDZM, large_distance_emphasis, "MB4I");
+    ROW(GLDZM, low_grey_level_zone_emphasis, "S1RA");
+    ROW(GLDZM, high_grey_level_zone_emphasis, "K26C");
+    ROW(GLDZM, small_distance_low_grey_level_emphasis, "RUVG");
+    ROW(GLDZM, small_distance_high_grey_level_emphasis, "DKNJ");
+    ROW(GLDZM, large_distance_low_grey_level_emphasis, "A7WM");
+    ROW(GLDZM, large_distance_high_grey_level_emphasis, "KLTH");
+    ROW(GLDZM, grey_level_non_uniformity, "VFT7");
+    ROW(GLDZM, normalised_grey_level_non_uniformity, "7HP3");
+    ROW(GLDZM, zone_distance_non_uniformity, "V294");
+    ROW(GLDZM, normalised_zone_distance_non_uniformity, "IATH");
+    ROW(GLDZM, zone_percentage, "VIWW");
+    ROW(GLDZM, grey_level_variance, "QK93");
+    ROW(GLDZM, zone_distance_variance, "7WT1");
+    ROW(GLDZM, zone_distance_entropy, "GBDU");
+}
+
 static int is_family(const char *name)
 {
     return strcmp(name, STATISTICS) == 0 || strcmp(name, HISTOGRAM) == 0 ||
            strcmp(name, GLCM_AVERAGED) == 0 || strcmp(name, GLCM_MERGED) == 0 ||
            strcmp(name, GLRLM_AVERAGED) == 0 || strcmp(name, GLRLM_MERGED) == 0 ||
-           strcmp(name, GLSZM) == 0;
+           strcmp(name, GLSZM) == 0 || strcmp(name, GLDZM) == 0;
 }
 
 static int selected(const options *o, const char *family)
@@ -265,6 +287,8 @@ typedef struct {
     int has_run_averaged, has_run_merged;
     radc_glszm zones;
     int has_zones;
+    radc_gldzm distances;
+    int has_distances;
     int skipped;                  /* a selected family failed */
 } results;
 
@@ -318,6 +342,22 @@ static void glszm(const options *o, const int *volume, const radc_image *mask, i
     r->has_zones = 1;
 }
 
+static void gldzm(const options *o, const int *volume, const radc_image *mask, int ng,
+                  results *r)
+{
+    char reason[256] = "";
+    if (!selected(o, GLDZM))
+        return;
+    /* Without re-segmentation the morphological and intensity masks are the same. */
+    if (radc_gldzm_compute(volume, volume, mask->nx, mask->ny, mask->nz, ng,
+                           o->max_levels, &r->distances, reason, sizeof reason) != 0) {
+        fprintf(stderr, "radc: skipped " GLDZM ": %s\n", reason);
+        r->skipped = 1;
+        return;
+    }
+    r->has_distances = 1;
+}
+
 /* True if all ROI voxels share one z index. */
 static int one_slice(const radc_image *mask)
 {
@@ -366,6 +406,7 @@ static int binned_features(const options *o, const radc_image *mask, const doubl
         glrlm(o, GLRLM_MERGED, RADC_GLRLM_3D_MERGED, volume, mask, ng,
               &out->run_merged, &out->has_run_merged, out);
         glszm(o, volume, mask, ng, out);
+        gldzm(o, volume, mask, ng, out);
         /* Only for the direction-based families, GLCM and GLRLM. */
         if ((out->has_averaged || out->has_merged ||
              out->has_run_averaged || out->has_run_merged) && one_slice(mask))
@@ -422,6 +463,8 @@ int main(int argc, char **argv)
             print_glrlm(GLRLM_MERGED, &r.run_merged);
         if (r.has_zones)
             print_glszm(&r.zones);
+        if (r.has_distances)
+            print_gldzm(&r.distances);
         status = r.skipped ? 3 : 0;
     } else {
         fprintf(stderr, "radc: %s\n", err);
