@@ -6,8 +6,8 @@ the IBSI reference values.
 
 Status: NIfTI-1 reading, intensity statistics, morphology, the intensity histogram
 and six texture families (3D: GLCM, GLRLM, GLSZM, GLDZM, NGTDM, NGLDM), with
-interpolation and re-segmentation for IBSI CT configurations A to E, work. See
-docs/PLAN.md.
+interpolation and re-segmentation for IBSI CT configurations A to E, and Python
+bindings work. See docs/PLAN.md.
 License: MIT. Third party material: THIRD_PARTY_NOTICES.md.
 
 ## Build (Linux / WSL2)
@@ -340,6 +340,52 @@ configuration are 2D and 2.5D, which are not implemented).
 
 Not checked: the 2D and 2.5D texture values of configurations A and B. Settings:
 [docs/cli.md](docs/cli.md). Values and tolerances: `tests/reference/`.
+
+## Comparison with PyRadiomics
+
+20 BraTS 2023 cases (raw T1c, whole tumour, bin width 25), 102 features that both
+tools define: 89 agree to 1 part in a million, 13 differ for a known cause, none is
+unexplained.
+
+| PyRadiomics features | Largest relative difference | Cause |
+|---|---|---|
+| firstorder_Kurtosis | 1.4 | PyRadiomics does not subtract 3 |
+| shape_MeshVolume, shape_SurfaceArea, shape_SurfaceVolumeRatio, shape_Sphericity | 0.0018 | PyRadiomics meshes with a 128-case table that leaves gaps at ambiguous faces; radc uses all 256 cases |
+| shape_MajorAxisLength, shape_MinorAxisLength, shape_LeastAxisLength | 0.0012 | the voxel covariance is divided by N there, by N - 1 here |
+| ngtdm_Coarseness, ngtdm_Contrast, ngtdm_Busyness, ngtdm_Complexity, ngtdm_Strength | 0.0001 | a ROI voxel without a neighbour is counted there, left out here as IBSI requires |
+
+Run time, median per case on one thread, images already loaded:
+
+![Run time of radc and PyRadiomics by feature family](bench/results/timing.png)
+
+| Family | radc (ms) | PyRadiomics (ms) | Ratio |
+|---|---|---|---|
+| firstorder | 85 | 231 | 2.7 |
+| shape | 160 | 354 | 2.2 |
+| glcm | 183 | 719 | 3.9 |
+| glrlm | 169 | 237 | 1.4 |
+| glszm | 155 | 231 | 1.5 |
+| ngtdm | 134 | 229 | 1.7 |
+| gldm | 139 | 230 | 1.7 |
+| one call, all | 521 | 938 | 1.8 |
+
+Median per case, one thread, images already loaded. In the last row radc computes 202
+values and PyRadiomics 107. radc works on the whole image; PyRadiomics first crops to the
+ROI. Each single-family time includes the preparation every call repeats.
+
+Cases: 10 glioma and 10 meningioma, t1c, ROI 417 to 212699 voxels (median 27272).
+Left out: BraTS-MEN-00016-000, 28545 grey levels at bin width 25. Versions:
+PyRadiomics 3.1.1.dev111+g8ed579383, SimpleITK 2.6.0, NumPy 2.5.5, Python 3.14.4.
+The case rule skips cases above the radc limit of 4096 grey levels, because raw MRI
+has no fixed intensity scale.
+
+To rerun (BraTS data needed, see the licence of the challenge; not stored here):
+
+    python3 bench/compare_pyradiomics.py --data <folder with GLI/ and MEN/>
+
+It needs PyRadiomics, SimpleITK, NumPy and Matplotlib, and `build/libradc.so`.
+Results: `bench/results/`. Data: Baid U. et al., arXiv:2107.02314 (glioma); LaBella D.
+et al., arXiv:2305.07642 (meningioma).
 
 ## Data
 

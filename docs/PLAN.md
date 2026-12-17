@@ -180,7 +180,7 @@ Done when: the reference values of B to E that apply to the implemented methods 
 
 ### M6. Python bindings and PyRadiomics comparison
 - [x] Python bindings: ctypes (python/radc.py, docs/python.md).
-- [ ] bench/: run both tools on public BraTS cases, compare values and time.
+- [x] bench/: run both tools on public BraTS cases, compare values and time.
       Document where they differ and why (for example PyRadiomics kurtosis is not
       excess kurtosis).
 Done when: a table and a figure in README.

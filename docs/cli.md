@@ -157,4 +157,5 @@ Moran's I and Geary's C):
 | `python3 tests/compare_hull.py <build>/hull_check data` | Convex hull against SciPy; needs `python3-scipy`. |
 | `python3 tests/compare_interpolation.py <build>/interp_check` | Interpolation against SciPy; needs `python3-scipy`. |
 | `python3 tests/test_golden.py <radc> <golden file> <image> <mask> [--update] -- [options]` | Compare a full CSV with a stored one; `--update` rewrites it (rules: `tests/golden/README.md`). |
+| `python3 bench/compare_pyradiomics.py --data <folder> [--cases N] [--modality M] [--jobs N] [--repeats N] [--out DIR]` | Compare values and run time with PyRadiomics on BraTS cases (`--help` for details). |
 | `ctest --test-dir build --output-on-failure` | All tests; needs the data. The SciPy and Python tests are skipped without SciPy or NumPy. |
