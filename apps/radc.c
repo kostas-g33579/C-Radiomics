@@ -278,6 +278,21 @@ static void glrlm(const options *o, const char *family, radc_glrlm_method method
     *has = 1;
 }
 
+/* True if all ROI voxels share one z index. */
+static int one_slice(const radc_image *mask)
+{
+    size_t slice = mask->nx * mask->ny, first = mask->nz;
+    for (size_t i = 0; i < slice * mask->nz; i++) {
+        if (!(mask->data[i] > 0.5))
+            continue;
+        if (first == mask->nz)
+            first = i / slice;
+        else if (i / slice != first)
+            return 0;
+    }
+    return first < mask->nz;
+}
+
 /* Discretises the ROI once and computes the selected families that need it. */
 static int binned_features(const options *o, const radc_image *mask, const double *values,
                            size_t n, results *out, char *err, size_t errlen)
@@ -310,6 +325,10 @@ static int binned_features(const options *o, const radc_image *mask, const doubl
               &out->run_averaged, &out->has_run_averaged, out);
         glrlm(o, GLRLM_MERGED, RADC_GLRLM_3D_MERGED, volume, mask, ng,
               &out->run_merged, &out->has_run_merged, out);
+        /* GLCM leaves the empty z directions out; GLRLM counts their unit runs. */
+        if ((out->has_run_averaged || out->has_run_merged) && one_slice(mask))
+            fputs("radc: the ROI spans one slice: 3D texture features dominated by "
+                  "through-plane directions\n", stderr);
     }
 
     free(levels);

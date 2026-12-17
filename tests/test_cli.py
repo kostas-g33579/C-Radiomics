@@ -83,6 +83,13 @@ def main():
               and all(line.endswith(",nan") for line in rows)
               and "glcm_3d_averaged is nan" in r.stderr
               and "glcm_3d_merged is nan" in r.stderr)
+        # This ROI is in one slice; the phantom spans several and gets no note.
+        note = "3D texture features dominated by through-plane directions"
+        check("one slice note", r.stderr.count(note) == 1
+              and note not in run("--bin-number", "6").stderr)
+        r = subprocess.run([radc, *paths, "--bin-number", "2", "--family", "glcm_3d_merged"],
+                           capture_output=True, text=True)
+        check("no note without GLRLM", note not in r.stderr)
 
     # A set minimum above the data is an error, with no partial CSV.
     r = run("--bin-size", "1", "--bin-min", "2")

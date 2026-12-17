@@ -34,11 +34,16 @@ recommends one, for example -500 HU for CT or 0 SUV for PET), or `--bin-min-roi`
 the lowest intensity in the ROI. The settings used are written to stderr; report
 them with the results. The CSV on stdout holds only the features.
 
-`--max-levels N` limits the grey levels of GLCM and GLRLM (default 4096). The GLCM
-matrix takes N x N x 8 bytes: 128 MiB at 4096, 2 GiB at 16384. The GLRLM matrix
-takes N x (largest image dimension) x 8 bytes, much less. Over the limit, both kinds
-of family are skipped with a reason on stderr and the other families are still
-written.
+`--max-levels N` limits the grey levels of GLCM and GLRLM (default 4096). It guards
+against configuration errors, such as a bin size that is too small, not against
+running out of memory: the GLCM matrix takes N x N x 8 bytes (128 MiB at 4096, 2 GiB
+at 16384), and a raised limit is not checked against the memory available. Over the
+limit, both kinds of family are skipped with a reason on stderr and the other
+families are still written.
+
+When the ROI lies in a single slice, the GLRLM values are dominated by runs of length
+1 along the through-plane directions. They are written unchanged, with a note on
+stderr.
 
 Exit status: 0 complete, 1 error, 2 wrong usage, 3 partial result (a family was
 skipped).

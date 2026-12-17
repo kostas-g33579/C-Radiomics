@@ -3,7 +3,7 @@
 
 #include <stddef.h>
 
-/* Default limit on grey levels: the dense matrix takes ng * ng * 8 bytes. */
+/* Default limit on grey levels, to catch configuration errors. */
 #define RADC_GLCM_MAX_LEVELS 4096
 
 typedef enum {
