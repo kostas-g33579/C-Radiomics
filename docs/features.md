@@ -41,8 +41,11 @@ The two aggregation methods are separate families, `glcm_3d_averaged` (ITBB) and
 N_g is the highest possible bin index, not the count of grey levels present:
 
 - fixed bin number: the bin number;
-- fixed bin size: the bin of the ROI maximum, counted from the bin minimum. Once
-  range re-segmentation exists (M3b) and has an upper bound, the bin of that bound.
+- fixed bin size: the bin of the ROI maximum, counted from the bin minimum. Whether
+  an upper re-segmentation bound should set it instead is decided in M3b
+  (docs/PLAN.md).
+
+The intensity histogram and the GLCM use the same N_g.
 
 The manual says "grey levels present", which can be read either way. Evidence, on
 the digital phantom (levels 1, 3, 4 and 6 present), both aggregation methods:

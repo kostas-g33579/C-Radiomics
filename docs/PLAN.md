@@ -135,7 +135,16 @@ Source: https://ibsi.readthedocs.io/en/latest/05_Reference_data_sets.html
 - [ ] Fetch script for the IBSI 1 CT phantom (NIfTI image and GTV-1 mask). Convert
       to at least 32-bit float and round to the nearest integer, as IBSI requires.
 - [ ] Range re-segmentation of the intensity mask (bounds included). With fixed bin
-      size, N_g then comes from the upper bound (docs/features.md).
+      size, decide N_g as below.
+- [ ] One N_g for the intensity histogram and the GLCM. Before comparing, print the
+      bin of the ROI maximum and the bin of the upper range bound.
+      - If they differ: test both rules against the config A reference values, keep
+        the one that passes, and record the codes in docs/features.md.
+      - If they are equal: inconclusive. Use the highest bin in the ROI and mark it
+        in docs/features.md as not proven by IBSI data.
+      - If both fail: check re-segmentation and 2D handling before changing N_g.
+      Note: by Q3RU the bound 400 HU is in bin floor(900 / 25) + 1 = 37. 36 is the
+      number of whole 25 HU intervals, and the config A reference for 3NCY.
 - [ ] Reference rows for config A with their tolerances: intensity statistics and
       intensity histogram. Keep them apart from the digital phantom rows.
 - Texture features of config A are aggregated in 2D and are not part of this step.
