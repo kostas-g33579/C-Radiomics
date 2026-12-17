@@ -43,17 +43,18 @@ def main():
     run = subprocess.run(command, capture_output=True, text=True)
     if run.returncode != 0:
         sys.exit(f"radc failed ({run.returncode}): {run.stderr.strip()}")
-    got = {row["code"]: row["value"]
+    # The GLCM aggregation methods share their codes, so the family is part of the key.
+    got = {(row["family"], row["code"]): row["value"]
            for row in csv.DictReader(io.StringIO(run.stdout))}
 
     failed = 0
-    print(f"{'code':<6}{'feature':<36}{'expected':>10}{'got':>16}  result")
+    print(f"{'family':<22}{'code':<6}{'feature':<36}{'expected':>10}{'got':>16}  result")
     for row in reference:
-        value = got.get(row["code"])
+        value = got.get((row["family"], row["code"]))
         ok = value is not None and matches(
             float(row["value"]), float(value), float(row["tolerance"]))
         failed += not ok
-        print(f"{row['code']:<6}{row['feature']:<36}{row['value']:>10}"
+        print(f"{row['family']:<22}{row['code']:<6}{row['feature']:<36}{row['value']:>10}"
               f"{value or 'missing':>16}  {'PASS' if ok else 'FAIL'}")
     print(f"{len(reference) - failed} of {len(reference)} passed")
     return 1 if failed else 0

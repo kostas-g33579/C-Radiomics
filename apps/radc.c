@@ -1,4 +1,5 @@
 #include "radc/discretise.h"
+#include "radc/glcm.h"
 #include "radc/histogram.h"
 #include "radc/image.h"
 #include "radc/intensity.h"
@@ -11,6 +12,9 @@
 
 #define STATISTICS "intensity_statistics"
 #define HISTOGRAM "intensity_histogram"
+#define GLCM_AVERAGED "glcm_3d_averaged"
+#define GLCM_MERGED "glcm_3d_merged"
+#define BINNED HISTOGRAM ", " GLCM_AVERAGED ", " GLCM_MERGED
 
 typedef struct {
     const char *image, *mask, *family;
@@ -19,7 +23,7 @@ typedef struct {
     int roi_minimum;         /* the lower bound is the ROI minimum */
 } options;
 
-#define ROW(family, name, code) printf(family "," #name "," code ",%.10g\n", f->name)
+#define ROW(family, name, code) printf("%s," #name "," code ",%.10g\n", family, f->name)
 
 static void print_statistics(const radc_intensity *f)
 {
@@ -70,11 +74,51 @@ static void print_histogram(const radc_histogram *f)
     ROW(HISTOGRAM, minimum_histogram_gradient_intensity, "RHQZ");
 }
 
+static void print_glcm(const char *family, const radc_glcm *f)
+{
+    ROW(family, joint_maximum, "GYBY");
+    ROW(family, joint_average, "60VM");
+    ROW(family, joint_variance, "UR99");
+    ROW(family, joint_entropy, "TU9B");
+    ROW(family, difference_average, "TF7R");
+    ROW(family, difference_variance, "D3YU");
+    ROW(family, difference_entropy, "NTRS");
+    ROW(family, sum_average, "ZGXS");
+    ROW(family, sum_variance, "OEEB");
+    ROW(family, sum_entropy, "P6QZ");
+    ROW(family, angular_second_moment, "8ZQL");
+    ROW(family, contrast, "ACUI");
+    ROW(family, dissimilarity, "8S9J");
+    ROW(family, inverse_difference, "IB1Z");
+    ROW(family, normalised_inverse_difference, "NDRX");
+    ROW(family, inverse_difference_moment, "WF0Z");
+    ROW(family, normalised_inverse_difference_moment, "1QCO");
+    ROW(family, inverse_variance, "E8JP");
+    ROW(family, correlation, "NI2N");
+    ROW(family, autocorrelation, "QWB0");
+    ROW(family, cluster_tendency, "DG8W");
+    ROW(family, cluster_shade, "7NFM");
+    ROW(family, cluster_prominence, "AE86");
+    ROW(family, information_correlation_1, "R8DG");
+    ROW(family, information_correlation_2, "JN9H");
+}
+
+static int is_family(const char *name)
+{
+    return strcmp(name, STATISTICS) == 0 || strcmp(name, HISTOGRAM) == 0 ||
+           strcmp(name, GLCM_AVERAGED) == 0 || strcmp(name, GLCM_MERGED) == 0;
+}
+
+static int selected(const options *o, const char *family)
+{
+    return !o->family || strcmp(o->family, family) == 0;
+}
+
 static int usage(void)
 {
     fputs("usage: radc <image> <mask> [--family NAME]\n"
           "            [--bin-number N | --bin-size W (--bin-min M | --bin-min-roi)]\n"
-          "families: " STATISTICS ", " HISTOGRAM " (needs a bin option)\n", stderr);
+          "families: " STATISTICS ", and with a bin option " BINNED "\n", stderr);
     return 2;
 }
 
@@ -103,7 +147,7 @@ static int parse_options(int argc, char **argv, options *o)
             return -1;
         const char *value = argv[++i];
         if (strcmp(name, "--family") == 0) {
-            if (strcmp(value, STATISTICS) != 0 && strcmp(value, HISTOGRAM) != 0)
+            if (!is_family(value))
                 return -1;
             o->family = value;
             continue;
@@ -134,7 +178,7 @@ static int parse_options(int argc, char **argv, options *o)
         fputs("radc: --bin-size needs --bin-min M or --bin-min-roi\n", stderr);
         return -1;
     }
-    if (o->family && strcmp(o->family, HISTOGRAM) == 0 && !o->bins && !fbs)
+    if (o->family && strcmp(o->family, STATISTICS) != 0 && !o->bins && !fbs)
         return -1;
     return 0;
 }
@@ -156,21 +200,42 @@ static void report_discretisation(const options *o, const double *values, size_t
                 o->roi_minimum ? "ROI minimum" : "user-set");
 }
 
-static int histogram(const options *o, const double *values, size_t n,
-                     radc_histogram *out, char *err, size_t errlen)
+typedef struct {
+    radc_intensity statistics;
+    radc_histogram histogram;
+    radc_glcm averaged, merged;
+} results;
+
+/* Discretises the ROI once and computes the selected families that need it. */
+static int binned_features(const options *o, const radc_image *mask, const double *values,
+                           size_t n, results *out, char *err, size_t errlen)
 {
-    int ng = 0;
-    int *levels = n <= SIZE_MAX / sizeof *levels ? malloc(n * sizeof *levels) : NULL;
-    if (!levels) {
+    /* 'total' doubles were already allocated for the mask, so this cannot overflow. */
+    size_t total = mask->nx * mask->ny * mask->nz;
+    int *levels = malloc(n * sizeof *levels);
+    int *volume = malloc(total * sizeof *volume);
+    int ng = 0, status = -1;
+
+    if (!levels || !volume) {
         snprintf(err, errlen, "out of memory");
-        return -1;
+    } else {
+        status = o->bins
+            ? radc_discretise_fbn(values, n, o->bins, levels, &ng, err, errlen)
+            : radc_discretise_fbs(values, n, o->width, o->minimum, levels, &ng, err, errlen);
     }
-    int status = o->bins
-        ? radc_discretise_fbn(values, n, o->bins, levels, &ng, err, errlen)
-        : radc_discretise_fbs(values, n, o->width, o->minimum, levels, &ng, err, errlen);
+    if (status == 0 && selected(o, HISTOGRAM))
+        status = radc_histogram_compute(levels, n, ng, &out->histogram, err, errlen);
     if (status == 0)
-        status = radc_histogram_compute(levels, n, ng, out, err, errlen);
+        status = radc_roi_volume(mask, levels, n, volume, err, errlen);
+    if (status == 0 && selected(o, GLCM_AVERAGED))
+        status = radc_glcm_compute(volume, mask->nx, mask->ny, mask->nz, ng,
+                                   RADC_GLCM_3D_AVERAGED, &out->averaged, err, errlen);
+    if (status == 0 && selected(o, GLCM_MERGED))
+        status = radc_glcm_compute(volume, mask->nx, mask->ny, mask->nz, ng,
+                                   RADC_GLCM_3D_MERGED, &out->merged, err, errlen);
+
     free(levels);
+    free(volume);
     return status;
 }
 
@@ -182,12 +247,11 @@ int main(int argc, char **argv)
 
     /* Without a bin option only the intensity statistics can be computed. */
     int binned = o.bins || !isnan(o.width);
-    int want_statistics = !o.family || strcmp(o.family, STATISTICS) == 0;
-    int want_histogram = binned && (!o.family || strcmp(o.family, HISTOGRAM) == 0);
+    int want_statistics = selected(&o, STATISTICS);
+    int want_binned = binned && !(o.family && strcmp(o.family, STATISTICS) == 0);
 
     radc_image img = {0}, mask = {0};
-    radc_intensity statistics;
-    radc_histogram hist;
+    results r;
     double *values = NULL;
     size_t n = 0;
     char err[512] = "";
@@ -198,19 +262,23 @@ int main(int argc, char **argv)
         radc_image_read(o.mask, &mask, err, sizeof err) == 0 &&
         radc_roi_extract(&img, &mask, &values, &n, err, sizeof err) == 0 &&
         (!want_statistics ||
-         radc_intensity_compute(values, n, &statistics, err, sizeof err) == 0) &&
-        (!want_histogram ||
-         histogram(&o, values, n, &hist, err, sizeof err) == 0)) {
+         radc_intensity_compute(values, n, &r.statistics, err, sizeof err) == 0) &&
+        (!want_binned ||
+         binned_features(&o, &mask, values, n, &r, err, sizeof err) == 0)) {
         if (!binned && !o.family)
-            fputs("radc: skipped " HISTOGRAM ": a bin option is necessary (--bin-number, "
+            fputs("radc: skipped " BINNED ": a bin option is necessary (--bin-number, "
                   "or --bin-size with --bin-min or --bin-min-roi)\n", stderr);
-        if (want_histogram)
+        if (want_binned)
             report_discretisation(&o, values, n);
         puts("family,feature,code,value");
         if (want_statistics)
-            print_statistics(&statistics);
-        if (want_histogram)
-            print_histogram(&hist);
+            print_statistics(&r.statistics);
+        if (want_binned && selected(&o, HISTOGRAM))
+            print_histogram(&r.histogram);
+        if (want_binned && selected(&o, GLCM_AVERAGED))
+            print_glcm(GLCM_AVERAGED, &r.averaged);
+        if (want_binned && selected(&o, GLCM_MERGED))
+            print_glcm(GLCM_MERGED, &r.merged);
         status = 0;
     } else {
         fprintf(stderr, "radc: %s\n", err);

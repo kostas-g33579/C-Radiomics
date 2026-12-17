@@ -1,0 +1,53 @@
+#ifndef RADC_GLCM_H
+#define RADC_GLCM_H
+
+#include <stddef.h>
+
+/* The matrix is dense, so the number of grey levels is limited. */
+#define RADC_GLCM_MAX_LEVELS 4096
+
+typedef enum {
+    RADC_GLCM_3D_AVERAGED, /* ITBB: features per direction, then their mean */
+    RADC_GLCM_3D_MERGED    /* IAZD: one matrix from all directions */
+} radc_glcm_method;
+
+/*
+ * Grey level co-occurrence features (LFYI), with their IBSI codes. All fields are
+ * NaN if the ROI has no neighbouring voxels.
+ */
+typedef struct {
+    double joint_maximum;                        /* GYBY */
+    double joint_average;                        /* 60VM */
+    double joint_variance;                       /* UR99 */
+    double joint_entropy;                        /* TU9B */
+    double difference_average;                   /* TF7R */
+    double difference_variance;                  /* D3YU */
+    double difference_entropy;                   /* NTRS */
+    double sum_average;                          /* ZGXS */
+    double sum_variance;                         /* OEEB */
+    double sum_entropy;                          /* P6QZ */
+    double angular_second_moment;                /* 8ZQL */
+    double contrast;                             /* ACUI */
+    double dissimilarity;                        /* 8S9J */
+    double inverse_difference;                   /* IB1Z */
+    double normalised_inverse_difference;        /* NDRX */
+    double inverse_difference_moment;            /* WF0Z */
+    double normalised_inverse_difference_moment; /* 1QCO */
+    double inverse_variance;                     /* E8JP */
+    double correlation;                          /* NI2N, NaN if one grey level */
+    double autocorrelation;                      /* QWB0 */
+    double cluster_tendency;                     /* DG8W */
+    double cluster_shade;                        /* 7NFM */
+    double cluster_prominence;                   /* AE86 */
+    double information_correlation_1;            /* R8DG, NaN if one grey level */
+    double information_correlation_2;            /* JN9H */
+} radc_glcm;
+
+/*
+ * 'volume' holds nx * ny * nz grey levels in 1..ng, x fastest, and 0 outside the
+ * ROI. Symmetric matrices, distance 1, 13 directions.
+ */
+int radc_glcm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int ng,
+                      radc_glcm_method method, radc_glcm *out, char *err, size_t errlen);
+
+#endif

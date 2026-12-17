@@ -11,3 +11,5 @@
 - Added: intensity histogram (23 features), from the same page on 2026-12-17.
   The web page prints 1PR8 for both the minimum and the 10th percentile. The codes
   for the 10th (GPMT) and 90th (OZ0C) percentiles follow arXiv:1612.07003.
+- Added: GLCM, 3D averaged (ITBB) and 3D merged (IAZD), 25 features each, from the
+  same page on 2026-12-17. Codes checked against arXiv:1612.07003.

@@ -14,6 +14,7 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 add_library(radc STATIC
   src/discretise.c
+  src/glcm.c
   src/histogram.c
   src/intensity.c
   src/nifti_io.c
@@ -50,5 +51,4 @@ add_test(NAME ibsi1_digital_phantom_fbn
     --image ${PHANTOM}/image/phantom.nii.gz
     --mask ${PHANTOM}/mask/mask.nii.gz
     --reference ${CMAKE_SOURCE_DIR}/tests/reference/ibsi1_digital_phantom.csv
-    --family intensity_histogram
     --bin-number 6)

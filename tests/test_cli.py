@@ -18,13 +18,13 @@ def main():
     def csv_only(out):
         lines = out.splitlines()
         return (lines[:1] == ["family,feature,code,value"]
-                and all(line.startswith("intensity_") for line in lines[1:]))
+                and all(line.startswith(("intensity_", "glcm_")) for line in lines[1:]))
 
     r = run()
     check("no bin option", r.returncode == 0 and csv_only(r.stdout)
-          and "intensity_histogram" not in r.stdout
+          and "intensity_histogram" not in r.stdout and "glcm_" not in r.stdout
           and r.stderr.count("\n") == 1
-          and "skipped intensity_histogram" in r.stderr
+          and "skipped intensity_histogram, glcm_3d_averaged, glcm_3d_merged" in r.stderr
           and "bin option is necessary" in r.stderr)
 
     r = run("--family", "intensity_statistics")
@@ -45,7 +45,8 @@ def main():
             ("--bin-number", "6", "--bin-min", "0"),
             ("--bin-min-roi",),
             ("--bin-size", "1", "--bin-min"),
-            ("--family", "intensity_histogram")):
+            ("--family", "intensity_histogram"),
+            ("--family", "glcm_3d_merged")):
         r = run(*options)
         check("rejects " + " ".join(options), r.returncode == 2 and r.stdout == "")
 

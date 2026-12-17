@@ -30,3 +30,19 @@ library reports the lowest grey level among the tied ones, for both features.
 
 This is not an IBSI rule, and other software may choose differently. The mode rule
 above is deliberately not applied to the gradient features.
+
+## GLCM (3D)
+
+The two aggregation methods are separate families, `glcm_3d_averaged` (ITBB) and
+`glcm_3d_merged` (IAZD), with the same IBSI codes.
+
+- N_g is the number of discretisation bins: the bin number, or the highest grey
+  level with fixed bin size. It is not the count of distinct levels in the ROI. The
+  manual's wording ("grey levels present") can be read either way; the phantom
+  reference values of the normalised features match this reading.
+- Rule of this library: with "averaged", a direction without any neighbouring pair
+  has no matrix and is left out of the mean. IBSI gives no rule.
+- Undefined values are NaN: correlation and information correlation 1 when only one
+  grey level occurs, and every feature when the ROI has no neighbouring voxels.
+- The matrix is dense, so at most 4096 grey levels are accepted. Beyond that the
+  run stops with an error.

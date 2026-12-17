@@ -1,0 +1,199 @@
+/* Definitions: IBSI reference manual, grey level co-occurrence features (LFYI). */
+#include "radc/glcm.h"
+#include "error.h"
+
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define N_FEATURES (sizeof(radc_glcm) / sizeof(double))
+_Static_assert(sizeof(radc_glcm) == 25 * sizeof(double), "radc_glcm has padding");
+
+static const int directions[13][3] = {
+    {0, 0, 1}, {0, 1, 0}, {1, 0, 0}, {0, 1, 1}, {0, 1, -1}, {1, 0, 1}, {1, 0, -1},
+    {1, 1, 0}, {1, -1, 0}, {1, 1, 1}, {1, 1, -1}, {1, -1, 1}, {1, -1, -1}
+};
+
+/* Adds the co-occurrences along direction d and its opposite; returns their number. */
+static double accumulate(const int *volume, const size_t dim[3], const int d[3],
+                         size_t ng, double *count)
+{
+    double added = 0.0;
+    size_t index = 0;
+    for (size_t z = 0; z < dim[2]; z++)
+        for (size_t y = 0; y < dim[1]; y++)
+            for (size_t x = 0; x < dim[0]; x++, index++) {
+                /* Unsigned wrap-around makes a step below 0 fail the bound test. */
+                size_t xn = x + (size_t)d[0];
+                size_t yn = y + (size_t)d[1];
+                size_t zn = z + (size_t)d[2];
+                if (volume[index] == 0 || xn >= dim[0] || yn >= dim[1] || zn >= dim[2])
+                    continue;
+                int other = volume[(zn * dim[1] + yn) * dim[0] + xn];
+                if (other == 0)
+                    continue;
+                size_t i = (size_t)volume[index] - 1, j = (size_t)other - 1;
+                count[i * ng + j] += 1.0;
+                count[j * ng + i] += 1.0;
+                added += 2.0;
+            }
+    return added;
+}
+
+static double plogp(double p)
+{
+    return p > 0.0 ? -p * log2(p) : 0.0;
+}
+
+/*
+ * Features of one symmetric count matrix with sum 'total' > 0. 'work' has 4 * ng
+ * elements. Grey levels are i = a + 1 and j = b + 1.
+ */
+static void features(const double *count, size_t ng, double total, double *work,
+                     radc_glcm *f)
+{
+    double *px = work;        /* marginal probability */
+    double *pd = work + ng;   /* p_{i-j,k}, k = |i - j| */
+    double *ps = pd + ng;     /* p_{i+j,k}, at index a + b = k - 2 */
+    memset(work, 0, 4 * ng * sizeof *work);
+    memset(f, 0, sizeof *f);
+
+    for (size_t a = 0; a < ng; a++)
+        for (size_t b = 0; b < ng; b++) {
+            double p = count[a * ng + b] / total;
+            if (p == 0.0)
+                continue;
+            double i = (double)a + 1, j = (double)b + 1;
+            px[a] += p;
+            pd[a > b ? a - b : b - a] += p;
+            ps[a + b] += p;
+            f->joint_maximum = fmax(f->joint_maximum, p);
+            f->joint_entropy += plogp(p);
+            f->angular_second_moment += p * p;
+            f->autocorrelation += i * j * p;
+        }
+
+    double mu = 0.0, hx = 0.0;
+    for (size_t a = 0; a < ng; a++) {
+        mu += ((double)a + 1) * px[a];
+        hx += plogp(px[a]);
+    }
+    f->joint_average = mu;
+
+    double variance = 0.0; /* of the marginal distribution */
+    for (size_t a = 0; a < ng; a++) {
+        double d = (double)a + 1 - mu;
+        variance += d * d * px[a];
+    }
+    f->joint_variance = variance;
+
+    double covariance = 0.0;
+    for (size_t a = 0; a < ng; a++)
+        for (size_t b = 0; b < ng; b++)
+            covariance += ((double)a + 1 - mu) * ((double)b + 1 - mu) *
+                          (count[a * ng + b] / total);
+    f->correlation = variance > 0.0 ? covariance / variance : NAN;
+
+    for (size_t k = 0; k < ng; k++) {
+        double p = pd[k], d = (double)k, n = (double)ng;
+        f->difference_average += d * p;
+        f->difference_entropy += plogp(p);
+        f->contrast += d * d * p;
+        f->inverse_difference += p / (1.0 + d);
+        f->normalised_inverse_difference += p / (1.0 + d / n);
+        f->inverse_difference_moment += p / (1.0 + d * d);
+        f->normalised_inverse_difference_moment += p / (1.0 + (d / n) * (d / n));
+        if (k > 0)
+            f->inverse_variance += p / (d * d);
+    }
+    f->dissimilarity = f->difference_average;
+    for (size_t k = 0; k < ng; k++) {
+        double d = (double)k - f->difference_average;
+        f->difference_variance += d * d * pd[k];
+    }
+
+    for (size_t s = 0; s + 1 < 2 * ng; s++) {
+        f->sum_average += ((double)s + 2) * ps[s];
+        f->sum_entropy += plogp(ps[s]);
+    }
+    for (size_t s = 0; s + 1 < 2 * ng; s++) {
+        double k = (double)s + 2, p = ps[s];
+        double d = k - f->sum_average;
+        double c = k - 2.0 * mu;
+        f->sum_variance += d * d * p;
+        f->cluster_tendency += c * c * p;
+        f->cluster_shade += c * c * c * p;
+        f->cluster_prominence += c * c * c * c * p;
+    }
+
+    /* For a symmetric matrix HXY1 and HXY2 both equal 2 HX. */
+    double hxy = f->joint_entropy;
+    f->information_correlation_1 = hx > 0.0 ? (hxy - 2.0 * hx) / hx : NAN;
+    f->information_correlation_2 = sqrt(fmax(0.0, 1.0 - exp(-2.0 * (2.0 * hx - hxy))));
+}
+
+static void set_all_nan(radc_glcm *f)
+{
+    double v[N_FEATURES];
+    for (size_t k = 0; k < N_FEATURES; k++)
+        v[k] = NAN;
+    memcpy(f, v, sizeof v);
+}
+
+int radc_glcm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int ng,
+                      radc_glcm_method method, radc_glcm *out, char *err, size_t errlen)
+{
+    if (ng < 1 || ng > RADC_GLCM_MAX_LEVELS)
+        return radc_fail(err, errlen, "glcm: %d grey levels, the limit is %d",
+                         ng, RADC_GLCM_MAX_LEVELS);
+    size_t voxels = nx * ny * nz;
+    for (size_t i = 0; i < voxels; i++)
+        if (volume[i] < 0 || volume[i] > ng)
+            return radc_fail(err, errlen, "glcm: grey level %d outside 0..%d", volume[i], ng);
+
+    size_t n = (size_t)ng;
+    double *count = calloc(n * n, sizeof *count);
+    double *work = malloc(4 * n * sizeof *work);
+    if (!count || !work) {
+        free(count);
+        free(work);
+        return radc_fail(err, errlen, "glcm: out of memory");
+    }
+
+    const size_t dim[3] = {nx, ny, nz};
+    int merged = method == RADC_GLCM_3D_MERGED;
+    double sum[N_FEATURES] = {0};
+    double total = 0.0;
+    int used = 0;
+    for (int m = 0; m < 13; m++) {
+        if (!merged) {
+            memset(count, 0, n * n * sizeof *count);
+            total = 0.0;
+        }
+        total += accumulate(volume, dim, directions[m], n, count);
+        /* A direction without any pair has no matrix and is left out of the mean. */
+        if (merged || total == 0.0)
+            continue;
+        radc_glcm one;
+        double v[N_FEATURES];
+        features(count, n, total, work, &one);
+        memcpy(v, &one, sizeof v);
+        for (size_t k = 0; k < N_FEATURES; k++)
+            sum[k] += v[k];
+        used++;
+    }
+
+    if (merged && total > 0.0) {
+        features(count, n, total, work, out);
+    } else if (!merged && used > 0) {
+        for (size_t k = 0; k < N_FEATURES; k++)
+            sum[k] /= used;
+        memcpy(out, sum, sizeof sum);
+    } else {
+        set_all_nan(out);
+    }
+
+    free(count);
+    free(work);
+    return 0;
+}

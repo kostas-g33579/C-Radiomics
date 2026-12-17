@@ -1,5 +1,6 @@
 /* Unit tests for what the digital phantom does not exercise. */
 #include "radc/discretise.h"
+#include "radc/glcm.h"
 #include "radc/histogram.h"
 #include "radc/image.h"
 #include "radc/intensity.h"
@@ -235,6 +236,34 @@ static void test_histogram(void)
     CHECK(radc_histogram_compute(outside, 2, 3, &h, err, sizeof err) == -1);
 }
 
+static void test_glcm(void)
+{
+    radc_glcm f;
+    char err[256];
+
+    /* One neighbour pair (1,2), only along x: p12 = p21 = 0.5. */
+    int pair[] = {1, 2};
+    for (int m = 0; m < 2; m++) {
+        radc_glcm_method method = m ? RADC_GLCM_3D_MERGED : RADC_GLCM_3D_AVERAGED;
+        CHECK(radc_glcm_compute(pair, 2, 1, 1, 2, method, &f, err, sizeof err) == 0);
+        CHECK(near(f.joint_maximum, 0.5) && near(f.contrast, 1) && near(f.correlation, -1));
+        CHECK(near(f.autocorrelation, 2) && near(f.sum_average, 3));
+    }
+
+    int flat[] = {2, 2};
+    CHECK(radc_glcm_compute(flat, 2, 1, 1, 2, RADC_GLCM_3D_MERGED, &f, err, sizeof err) == 0);
+    CHECK(near(f.angular_second_moment, 1));
+    CHECK(isnan(f.correlation) && isnan(f.information_correlation_1));
+
+    int apart[] = {1, 0, 2}; /* the ROI voxels are not neighbours */
+    CHECK(radc_glcm_compute(apart, 3, 1, 1, 2, RADC_GLCM_3D_AVERAGED, &f, err, sizeof err) == 0);
+    CHECK(isnan(f.contrast));
+
+    CHECK(radc_glcm_compute(pair, 2, 1, 1, 1, RADC_GLCM_3D_MERGED, &f, err, sizeof err) == -1);
+    CHECK(radc_glcm_compute(pair, 2, 1, 1, RADC_GLCM_MAX_LEVELS + 1, RADC_GLCM_3D_MERGED,
+                            &f, err, sizeof err) == -1);
+}
+
 static void test_intensity(void)
 {
     double sorted[] = {1, 2, 3, 4};
@@ -263,6 +292,7 @@ int main(void)
     test_discretise();
     test_bin_edges();
     test_histogram();
+    test_glcm();
     test_intensity();
     printf("%d failure(s)\n", failures);
     return failures != 0;

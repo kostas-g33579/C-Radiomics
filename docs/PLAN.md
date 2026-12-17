@@ -14,7 +14,7 @@ and a later comparison with PyRadiomics (the tool used in the author's MSc thesi
 In scope (v1):
 - Read 3D NIfTI-1 images and masks (.nii, .nii.gz).
 - Feature families, in this order: intensity-based statistics, intensity histogram,
-  GLCM (3D), GLRLM (3D), GLSZM, morphology.
+  GLCM (3D), GLRLM (3D), GLSZM, GLDZM, NGTDM, NGLDM, morphology.
 - CLI that writes one CSV row per feature: family, feature, IBSI code, value.
 - Tests against the IBSI 1 digital phantom.
 
@@ -91,7 +91,7 @@ Mark a task done with [x] in this file when its test passes.
       CTest test that runs tests/compare_reference.py.
 - [x] LICENSE (MIT), README with build steps.
 - [x] tests/compare_reference.py: stdlib only. Arguments --radc --image --mask
-      --reference [--family]. Compare by IBSI code. Match rule: equal after rounding
+      --reference [--family]. Compare by family and IBSI code. Match rule: equal after rounding
       both to 3 significant digits, or |diff| <= tolerance. Print a table with
       code, expected, got, PASS/FAIL. Report reference codes missing from the output
       as FAIL.
@@ -119,7 +119,7 @@ Done when: all 18 intensity features PASS on the digital phantom.
 Done when: all IH features with reference values PASS.
 
 ### M3. Texture matrices, 3D
-- [ ] GLCM: 13 directions, distance 1, symmetric. Two aggregation methods first:
+- [x] GLCM: 13 directions, distance 1, symmetric. Two aggregation methods first:
       "3D averaged" and "3D merged". Add reference rows per method.
 - [ ] GLRLM: same aggregation methods.
 - [ ] GLSZM (26-connectivity), GLDZM, NGTDM, NGLDM: one at a time.

@@ -19,4 +19,11 @@ void radc_image_free(radc_image *img);
 int radc_roi_extract(const radc_image *img, const radc_image *mask,
                      double **values, size_t *n, char *err, size_t errlen);
 
+/*
+ * Places the n ROI grey levels back on the mask grid, in the order of
+ * radc_roi_extract. 'volume' has nx * ny * nz elements and is 0 outside the ROI.
+ */
+int radc_roi_volume(const radc_image *mask, const int *levels, size_t n,
+                    int *volume, char *err, size_t errlen);
+
 #endif

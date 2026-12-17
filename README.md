@@ -4,8 +4,8 @@ A C11 library and command-line tool that calculates radiomics features as define
 the Image Biomarker Standardisation Initiative (IBSI), with automatic tests against
 the IBSI reference values.
 
-Status: NIfTI-1 reading intensity-based statistics and the intensity
-histogram work. See docs/PLAN.md.
+Status: NIfTI-1 reading intensity-based statistics, the intensity
+histogram and GLCM (3D) work. See docs/PLAN.md.
 License: MIT.
 
 ## Build (Linux / WSL2)
@@ -23,9 +23,11 @@ License: MIT.
     build/radc <image> <mask> --bin-size 25 --bin-min -500 > out.csv
     build/radc <image> <mask> --bin-size 25 --bin-min-roi > out.csv
 
-Histogram features need discretised intensities. There is no default method or bin
+Histogram and GLCM features need discretised intensities. There is no default method or bin
 number, because IBSI defines none and the best choice depends on the modality.
-Without a bin option, the histogram family is skipped and named on stderr.
+Without a bin option, those families are skipped and named on stderr.
+Choose one family with `--family`: `intensity_statistics`, `intensity_histogram`,
+`glcm_3d_averaged` or `glcm_3d_merged`.
 
 `--bin-size` needs a lower bound: `--bin-min M`, a set value (IBSI strongly
 recommends one, for example -500 HU for CT or 0 SUV for PET), or `--bin-min-roi`,
@@ -84,6 +86,36 @@ Intensity histogram:
 | 8E6O | maximum histogram gradient intensity | 3 | PASS |
 | VQB3 | minimum histogram gradient | -50 | PASS |
 | RHQZ | minimum histogram gradient intensity | 1 | PASS |
+
+GLCM, 3D:
+
+| IBSI code | Feature | Averaged | Merged | Result |
+|---|---|---|---|---|
+| GYBY | joint maximum | 0.503 | 0.509 | PASS |
+| 60VM | joint average | 2.14 | 2.15 | PASS |
+| UR99 | joint variance | 3.1 | 3.13 | PASS |
+| TU9B | joint entropy | 2.4 | 2.57 | PASS |
+| TF7R | difference average | 1.43 | 1.38 | PASS |
+| D3YU | difference variance | 3.06 | 3.21 | PASS |
+| NTRS | difference entropy | 1.56 | 1.64 | PASS |
+| ZGXS | sum average | 4.29 | 4.3 | PASS |
+| OEEB | sum variance | 7.07 | 7.41 | PASS |
+| P6QZ | sum entropy | 1.92 | 2.11 | PASS |
+| 8ZQL | angular second moment | 0.303 | 0.291 | PASS |
+| ACUI | contrast | 5.32 | 5.12 | PASS |
+| 8S9J | dissimilarity | 1.43 | 1.38 | PASS |
+| IB1Z | inverse difference | 0.677 | 0.688 | PASS |
+| NDRX | normalised inverse difference | 0.851 | 0.856 | PASS |
+| WF0Z | inverse difference moment | 0.618 | 0.631 | PASS |
+| 1QCO | normalised inverse difference moment | 0.898 | 0.902 | PASS |
+| E8JP | inverse variance | 0.0604 | 0.0574 | PASS |
+| NI2N | correlation | 0.157 | 0.183 | PASS |
+| QWB0 | autocorrelation | 5.06 | 5.19 | PASS |
+| DG8W | cluster tendency | 7.07 | 7.41 | PASS |
+| 7NFM | cluster shade | 16.6 | 17.4 | PASS |
+| AE86 | cluster prominence | 145 | 147 | PASS |
+| R8DG | information correlation 1 | -0.157 | -0.0288 | PASS |
+| JN9H | information correlation 2 | 0.52 | 0.269 | PASS |
 
 ## Data
 

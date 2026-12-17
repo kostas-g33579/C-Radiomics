@@ -38,3 +38,22 @@ int radc_roi_extract(const radc_image *img, const radc_image *mask,
     *n = count;
     return 0;
 }
+
+int radc_roi_volume(const radc_image *mask, const int *levels, size_t n,
+                    int *volume, char *err, size_t errlen)
+{
+    size_t total = mask->nx * mask->ny * mask->nz;
+    size_t k = 0;
+    for (size_t i = 0; i < total; i++) {
+        if (!(mask->data[i] > 0.5)) {
+            volume[i] = 0;
+            continue;
+        }
+        if (k == n)
+            return radc_fail(err, errlen, "mask has more voxels than there are grey levels");
+        volume[i] = levels[k++];
+    }
+    if (k != n)
+        return radc_fail(err, errlen, "mask has fewer voxels than there are grey levels");
+    return 0;
+}
