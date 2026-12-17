@@ -1,0 +1,19 @@
+family,feature,code,value,tolerance,consensus
+intensity_statistics,mean,Q4LE,2.15,0,very strong
+intensity_statistics,variance,ECT3,3.05,0,very strong
+intensity_statistics,skewness,KE2A,1.08,0,very strong
+intensity_statistics,excess_kurtosis,IPH6,-0.355,0,very strong
+intensity_statistics,median,Y12H,1,0,very strong
+intensity_statistics,minimum,1GSF,1,0,very strong
+intensity_statistics,p10,QG58,1,0,very strong
+intensity_statistics,p90,8DWT,4,0,very strong
+intensity_statistics,maximum,84IY,6,0,very strong
+intensity_statistics,interquartile_range,SALO,3,0,very strong
+intensity_statistics,range,2OJQ,5,0,very strong
+intensity_statistics,mean_absolute_deviation,4FUA,1.55,0,very strong
+intensity_statistics,robust_mean_absolute_deviation,1128,1.11,0,very strong
+intensity_statistics,median_absolute_deviation,N72L,1.15,0,very strong
+intensity_statistics,coefficient_of_variation,7TET,0.812,0,very strong
+intensity_statistics,quartile_coefficient_of_dispersion,9S40,0.6,0,very strong
+intensity_statistics,energy,N8CA,567,0,very strong
+intensity_statistics,root_mean_square,5ZWQ,2.77,0,very strong

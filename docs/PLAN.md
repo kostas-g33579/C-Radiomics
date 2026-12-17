@@ -1,0 +1,169 @@
+# C_Radiomics: project plan
+
+## 1. Goal
+
+A small C11 library and CLI that calculates radiomics features exactly as the
+Image Biomarker Standardisation Initiative (IBSI) defines them, and proves it with
+automatic tests against the IBSI reference values.
+
+Portfolio value: precise numerical C code, a published standard, reproducible tests,
+and a later comparison with PyRadiomics (the tool used in the author's MSc thesis).
+
+## 2. Scope
+
+In scope (v1):
+- Read 3D NIfTI-1 images and masks (.nii, .nii.gz).
+- Feature families, in this order: intensity-based statistics, intensity histogram,
+  GLCM (3D), GLRLM (3D), GLSZM, morphology.
+- CLI that writes one CSV row per feature: family, feature, IBSI code, value.
+- Tests against the IBSI 1 digital phantom.
+
+Out of scope (v1):
+- Image filters (IBSI 2), interpolation and resegmentation (needed only for the
+  CT phantom configurations, see M5).
+- DICOM input. NIfTI only.
+- GPU code.
+
+## 3. Environment
+
+- Windows 11 PC, WSL2 Ubuntu. Repo on the Windows side:
+  ~/ibsi-radiomics-c
+  Note: builds on /mnt/c are slower than on the WSL file system. If build time
+  becomes a problem, move the repo to ~/projects/ inside WSL.
+- Packages: `sudo apt install build-essential cmake ninja-build zlib1g-dev python3 git`
+- Build: `cmake -S . -B build -G Ninja && cmake --build build`
+- Test: `scripts/fetch_ibsi_data.sh` once, then `ctest --test-dir build --output-on-failure`
+
+## 4. Architecture
+
+    include/radc/        public headers (API)
+      image.h            radc_image struct, NIfTI read, ROI extraction
+      intensity.h        intensity statistics
+      ...                one header per feature family
+    src/                 one .c file per header
+    apps/radc.c          CLI: radc <image> <mask> [--family NAME] > out.csv
+    tests/
+      reference/         IBSI reference CSV + SOURCE.md
+      compare_reference.py   runs the CLI, compares with the CSV, exit 1 on any fail
+      unit/              (optional) C unit tests for helpers (percentile, matrices)
+    scripts/             data download, helpers
+    bench/               M6: PyRadiomics comparison (Python)
+    python/              M6: Python bindings
+    docs/                this plan, feature notes
+
+Design rules:
+- C11, no dependency except zlib and libm.
+- Image data in double, x fastest (NIfTI order), scaling (scl_slope, scl_inter)
+  applied at read time.
+- Library functions do not print and do not exit. They return 0 or -1 and write
+  an error message into a caller buffer.
+- One struct per feature family, fields named after the feature, IBSI code in a
+  short comment.
+- CLI prints values with %.10g. Rounding happens only in the test script.
+
+## 5. IBSI digital phantom: facts for the tests
+
+Checked on 2026-12-17 in https://github.com/theibsi/data_sets and
+https://ibsi.readthedocs.io/en/latest/05_Reference_data_sets.html
+- Files: nifti/image/phantom.nii.gz and nifti/mask/mask.nii.gz.
+  Do not use the DICOM version: its mask is deprecated (wrong spacing).
+- Size 5 x 4 x 4 voxels, datatype int16, spacing 2.0 x 2.0 x 2.0 mm, vox_offset 352.
+- Grey levels 2 and 5 are absent; 1 is the lowest and 6 the highest in the ROI.
+- No image processing before features. Discretisation: fixed bin size 1 or fixed
+  bin number 6; both leave the phantom unchanged.
+- GLCM: symmetric, Chebyshev distance 1.
+- Morphological and intensity masks are identical.
+- License: CC BY 4.0 (cite Zwanenburg et al., arXiv:1612.07003).
+
+## 6. Milestones
+
+Mark a task done with [x] in this file when its test passes.
+
+### M0. Skeleton and build
+- [ ] CMakeLists.txt: library `radc`, executable `radc`, warnings -Wall -Wextra -Wpedantic,
+      CTest test that runs tests/compare_reference.py.
+- [ ] LICENSE (decision open, see section 9), README with build steps.
+- [ ] tests/compare_reference.py: stdlib only. Arguments --radc --image --mask
+      --reference [--family]. Compare by IBSI code. Match rule: equal after rounding
+      both to 3 significant digits, or |diff| <= tolerance. Print a table with
+      code, expected, got, PASS/FAIL. Report reference codes missing from the output
+      as FAIL.
+Done when: empty CLI builds, and the test runs and reports all features as missing.
+
+### M1. NIfTI reader and intensity statistics (18 features)
+- [ ] src/nifti_io.c: NIfTI-1 single file (magic "n+1"), both byte orders,
+      datatypes uint8/int8/int16/uint16/int32/uint32/float32/float64, skip extensions
+      up to vox_offset, apply scl_slope/scl_inter (slope 0 = no scaling), read via
+      zlib gzread (this reads .nii and .nii.gz). Reject 4D with nt > 1.
+- [ ] src/roi.c: voxel values where mask > 0.5; error on size mismatch or empty ROI.
+- [ ] src/intensity.c: the 18 features in tests/reference/ibsi1_digital_phantom.csv.
+      Definitions to check in the IBSI manual before coding:
+      - variance, skewness, kurtosis use biased moments (divide by N);
+        kurtosis is excess kurtosis (minus 3); if variance is 0, skewness = kurtosis = 0.
+      - percentile method: confirm which definition gives the reference values.
+      - robust MAD uses only values between P10 and P90 (inclusive).
+      - median absolute deviation (N72L) is the mean of |x - median|.
+Done when: all 18 intensity features PASS on the digital phantom.
+
+### M2. Intensity histogram features
+- [ ] Discretisation module: fixed bin number (FBN) and fixed bin size (FBS).
+- [ ] Intensity histogram family: add its reference rows to the CSV first.
+Done when: all IH features with reference values PASS.
+
+### M3. Texture matrices, 3D
+- [ ] GLCM: 13 directions, distance 1, symmetric. Two aggregation methods first:
+      "3D averaged" and "3D merged". Add reference rows per method.
+- [ ] GLRLM: same aggregation methods.
+- [ ] GLSZM (26-connectivity), GLDZM, NGTDM, NGLDM: one at a time.
+Done when: each family PASS before the next one starts.
+
+### M4. Morphology
+- [ ] Mesh from the mask (marching cubes), volume, surface area, then the shape
+      features that depend on them. Check the mesh method in the IBSI manual first;
+      morphology values depend on it.
+Done when: morphology features with reference values PASS.
+
+### M5. CT phantom configurations (optional)
+- Needs interpolation, resegmentation and the IBSI configurations A to E.
+  Decide after M4 if this is worth the time.
+
+### M6. Python bindings and PyRadiomics comparison
+- [ ] Python bindings (ctypes or cffi, decide then).
+- [ ] bench/: run both tools on public BraTS cases, compare values and time.
+      Document where they differ and why (for example PyRadiomics kurtosis is not
+      excess kurtosis).
+Done when: a table and a figure in README.
+
+## 7. Testing rules
+
+- Every feature family adds its reference rows to the CSV in the same commit as
+  its code, with the source in tests/reference/SOURCE.md.
+- Never change a reference value to make a test pass.
+- Valgrind or AddressSanitizer run on the phantom before each milestone is closed:
+  `cmake -B build-asan -DCMAKE_C_FLAGS="-fsanitize=address,undefined -g"`
+
+## 8. Git and GitHub
+
+- Small commits, one topic each. Message style: "intensity: add robust MAD (1128)".
+- Make the repo public after M1 passes, with the PASS table in the README.
+- Later: GitHub Actions workflow (Ubuntu, build + ctest).
+
+## 9. Open decisions
+
+- License: MIT or BSD-3-Clause for the code (data stays CC BY 4.0, not committed).
+- Project name: decided, C_Radiomics. The folder is still ibsi-radiomics-c; update the paths
+  here when it is renamed.
+- Python binding method (M6).
+
+## 10. References
+
+- Zwanenburg A, et al. The Image Biomarker Standardization Initiative.
+  Radiology 2020;295:328-338. doi:10.1148/radiol.2020191145
+- Zwanenburg A, Leger S, Vallieres M, Lock S. Image biomarker standardisation
+  initiative, reference manual. arXiv:1612.07003
+- IBSI documentation: https://ibsi.readthedocs.io
+- IBSI data sets: https://github.com/theibsi/data_sets
+- NIfTI-1 format: https://nifti.nimh.nih.gov/nifti-1
+- van Griethuysen JJM, et al. Computational Radiomics System to Decode the
+  Radiographic Phenotype (PyRadiomics). Cancer Research 2017;77(21):e104-e107.
+  doi:10.1158/0008-5472.CAN-17-0339
