@@ -1,0 +1,134 @@
+"""Python interface to the radc library (IBSI radiomics features), through ctypes.
+
+    import radc
+    result = radc.compute(image, mask, spacing=(1.0, 1.0, 3.0), bin_number=32)
+    result.value("glcm_3d_merged", "ACUI")
+
+The arrays are 3D and indexed [x, y, z], as nibabel returns them. Arrays from
+SimpleITK are indexed [z, y, x]: pass array.transpose(2, 1, 0). Settings have the
+names and meanings of the command line options (docs/cli.md). The shared library is
+looked for in the RADC_LIBRARY environment variable, then in build/libradc.so.
+"""
+import ctypes
+import math
+import os
+from typing import NamedTuple
+
+import numpy as np
+
+__all__ = ["compute", "Feature", "Result", "RadcError"]
+
+_MAX_ROWS = 256       # RADC_MAX_ROWS
+_LOG_SIZE = 8192      # RADC_LOG_SIZE
+_ERROR_SIZE = 512
+
+_VOLUME = np.ctypeslib.ndpointer(dtype=np.float64, ndim=3, flags="F_CONTIGUOUS")
+_VALUES = np.ctypeslib.ndpointer(dtype=np.float64, ndim=1, flags="C_CONTIGUOUS")
+_STRINGS = ctypes.POINTER(ctypes.c_char_p)
+
+
+class RadcError(ValueError):
+    """The library refused the input or could not compute."""
+
+
+class Feature(NamedTuple):
+    family: str
+    name: str
+    code: str     # IBSI code
+    value: float  # nan where undefined
+
+
+class Result(NamedTuple):
+    features: list  # of Feature, in the order of the CLI
+    notes: list     # settings used and anything skipped, as the CLI prints them
+    partial: bool   # True if a family or feature was left out (CLI exit status 3)
+
+    def value(self, family, code):
+        """The value of one feature; KeyError if it was not computed."""
+        for feature in self.features:
+            if feature.family == family and feature.code == code:
+                return feature.value
+        raise KeyError((family, code))
+
+
+_library = None
+
+
+def _load():
+    global _library
+    if _library is None:
+        here = os.path.dirname(os.path.abspath(__file__))
+        path = os.environ.get("RADC_LIBRARY") or os.path.join(here, "..", "build", "libradc.so")
+        library = ctypes.CDLL(path)
+        size, double, integer = ctypes.c_size_t, ctypes.c_double, ctypes.c_int
+        text = ctypes.c_char_p
+        library.radc_features.restype = integer
+        library.radc_features.argtypes = [
+            _VOLUME, _VOLUME, size, size, size, double, double, double,
+            text, integer, double, double, integer, integer, double, double, double,
+            double, integer, text, integer, ctypes.c_longlong,
+            size, _VALUES, _STRINGS, _STRINGS, _STRINGS,
+            ctypes.POINTER(size), ctypes.POINTER(integer), text, size, text, size]
+        _library = library
+    return _library
+
+
+def compute(image, mask, spacing, *, family=None, bin_number=None, bin_size=None,
+            bin_min=None, bin_min_roi=False, round_intensities=False, reseg_min=None,
+            reseg_max=None, reseg_sigma=None, interpolate_3d=None, interpolate_2d=None,
+            interpolation=None, max_levels=None, max_pair_voxels=None):
+    """Compute the features of the region where mask > 0.5.
+
+    image, mask: 3D arrays of the same shape, indexed [x, y, z]; not changed.
+    spacing: voxel size (x, y, z) in mm.
+    The keyword arguments are the command line options with "_" for "-". There is no
+    default discretisation: without bin_number or bin_size only the intensity
+    statistics and morphology are computed.
+
+    Returns a Result. Raises RadcError for invalid settings or input.
+    """
+    image = np.asfortranarray(image, dtype=np.float64)
+    mask = np.asfortranarray(mask, dtype=np.float64)
+    if image.ndim != 3 or image.shape != mask.shape:
+        raise RadcError("image and mask must be 3D arrays of the same shape")
+    if len(spacing) != 3:
+        raise RadcError("spacing needs three values")
+    if interpolate_2d is not None and interpolate_3d is not None:
+        raise RadcError("interpolate_2d and interpolate_3d exclude each other")
+    for name, count in (("bin_number", bin_number), ("max_levels", max_levels)):
+        if count is not None and not 1 <= count <= 1 << 24:
+            raise RadcError(name + " is out of range")
+    if max_pair_voxels is not None and max_pair_voxels < 0:
+        raise RadcError("max_pair_voxels is out of range")
+
+    def number(x):
+        if x is None:
+            return math.nan
+        if not math.isfinite(x):
+            raise RadcError("settings must be finite numbers")
+        return float(x)
+
+    def string(x):
+        return None if x is None else x.encode()
+
+    values = np.empty(_MAX_ROWS)
+    families, names, codes = ((ctypes.c_char_p * _MAX_ROWS)() for _ in range(3))
+    count, partial = ctypes.c_size_t(), ctypes.c_int()
+    log = ctypes.create_string_buffer(_LOG_SIZE)
+    error = ctypes.create_string_buffer(_ERROR_SIZE)
+    in_plane = interpolate_2d is not None
+    status = _load().radc_features(
+        image, mask, *image.shape, *map(float, spacing),
+        string(family), bin_number or 0, number(bin_size), number(bin_min),
+        bool(bin_min_roi), bool(round_intensities), number(reseg_min), number(reseg_max),
+        number(reseg_sigma), number(interpolate_2d if in_plane else interpolate_3d),
+        in_plane, string(interpolation), max_levels or 0,
+        -1 if max_pair_voxels is None else max_pair_voxels,
+        _MAX_ROWS, values, families, names, codes,
+        ctypes.byref(count), ctypes.byref(partial), log, len(log), error, len(error))
+    if status != 0:
+        raise RadcError(error.value.decode())
+
+    features = [Feature(families[i].decode(), names[i].decode(), codes[i].decode(),
+                        float(values[i])) for i in range(count.value)]
+    return Result(features, log.value.decode().splitlines(), bool(partial.value))

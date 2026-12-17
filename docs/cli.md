@@ -150,4 +150,4 @@ Moran's I and Geary's C):
 | `python3 tests/compare_reference.py --help` | Compare a `radc` run with a reference CSV. Options for `radc` that it does not know itself go after `--`. |
 | `python3 tests/compare_hull.py <build>/hull_check data` | Convex hull against SciPy; needs `python3-scipy`. |
 | `python3 tests/compare_interpolation.py <build>/interp_check` | Interpolation against SciPy; needs `python3-scipy`. |
-| `ctest --test-dir build --output-on-failure` | All tests; needs the data. The SciPy tests are skipped without SciPy. |
+| `ctest --test-dir build --output-on-failure` | All tests; needs the data. The SciPy and Python tests are skipped without SciPy or NumPy. |

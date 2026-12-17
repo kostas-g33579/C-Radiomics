@@ -1,0 +1,56 @@
+#ifndef RADC_PIPELINE_H
+#define RADC_PIPELINE_H
+
+#include "radc/image.h"
+
+/* What to compute and how; see docs/cli.md for the meaning of each setting. */
+typedef struct {
+    const char *family;          /* one family only, or NULL */
+    int bins;                    /* fixed bin number, 0 if not given */
+    double width, minimum;       /* fixed bin size and its lower bound, or NaN */
+    int roi_minimum;             /* the lower bound is the ROI minimum */
+    int max_levels;              /* grey level limit of the texture matrices */
+    size_t max_pair_voxels;      /* voxel limit of Moran's I and Geary's C */
+    int round;                   /* round intensities to integers */
+    double reseg_min, reseg_max; /* NaN if not given */
+    double reseg_sigma;          /* outlier filtering, or NaN */
+    double spacing;              /* interpolation spacing in mm, or NaN */
+    int in_plane;                /* interpolate x and y only */
+    const char *interpolation;   /* "linear", "cubic-spline" or NULL */
+} radc_settings;
+
+/* Number of rows of all families together is below this. */
+#define RADC_MAX_ROWS 256
+/* Enough for all notes of one run. */
+#define RADC_LOG_SIZE 8192
+
+/* One feature. The strings are constants of the library. */
+typedef struct {
+    const char *family, *name, *code;
+    double value;
+} radc_row;
+
+typedef struct {
+    size_t count;
+    radc_row row[RADC_MAX_ROWS];
+} radc_table;
+
+/* No discretisation, no preparation, default limits. */
+void radc_settings_default(radc_settings *settings);
+
+/* Returns -1 with the reason if the settings are invalid or contradict each other. */
+int radc_settings_check(const radc_settings *settings, char *err, size_t errlen);
+
+int radc_is_family(const char *name);
+
+/*
+ * Prepares the ROI and computes the features. 'img' and 'mask' are changed by
+ * rounding and interpolation. Notes on the settings used and on anything skipped go
+ * to 'log' as lines starting with "radc: ". '*partial' is set if a family or
+ * feature was left out because of a failure or a limit.
+ */
+int radc_run(radc_image *img, radc_image *mask, const radc_settings *settings,
+             radc_table *table, int *partial, char *log, size_t loglen,
+             char *err, size_t errlen);
+
+#endif

@@ -1,5 +1,7 @@
 /* Unit tests for what the digital phantom does not exercise. */
+#include "radc/bindings.h"
 #include "radc/discretise.h"
+#include "radc/pipeline.h"
 #include "radc/glcm.h"
 #include "radc/gldzm.h"
 #include "radc/glrlm.h"
@@ -198,6 +200,30 @@ static void test_interpolate(void)
 
     const double bad[3] = {0, 1, 1};
     CHECK(radc_interpolate(&img, bad, RADC_LINEAR, &out, err, sizeof err) == -1);
+}
+
+static void test_bindings(void)
+{
+    double image[] = {1, 2, 3, 4}, mask[] = {1, 1, 1, 0};
+    double values[RADC_MAX_ROWS];
+    const char *families[RADC_MAX_ROWS], *names[RADC_MAX_ROWS], *codes[RADC_MAX_ROWS];
+    size_t count;
+    int partial;
+    char err[256] = "", log[RADC_LOG_SIZE];
+
+#define FEATURES(capacity, bins, log_size)                                            \
+    radc_features(image, mask, 4, 1, 1, 1, 1, 1, "intensity_histogram", bins, NAN,    \
+                  NAN, 0, 0, NAN, NAN, NAN, NAN, 0, NULL, 0, -1, capacity, values,    \
+                  families, names, codes, &count, &partial, log, log_size, err,       \
+                  sizeof err)
+    CHECK(FEATURES(RADC_MAX_ROWS, 3, sizeof log) == 0);
+    CHECK(count == 23 && !partial && strcmp(codes[0], "X6K6") == 0 && near(values[0], 2));
+    CHECK(strcmp(families[0], "intensity_histogram") == 0 && strcmp(names[0], "mean") == 0);
+    CHECK(strstr(log, "fixed bin number 3") != NULL);
+    CHECK(FEATURES(22, 3, sizeof log) == -1 && count == 0);
+    CHECK(FEATURES(RADC_MAX_ROWS, 0, sizeof log) == -1 && strstr(err, "bin") != NULL);
+    CHECK(FEATURES(RADC_MAX_ROWS, 3, 8) == 0 && strlen(log) == 7); /* cut, not overrun */
+#undef FEATURES
 }
 
 static void test_discretise(void)
@@ -570,6 +596,7 @@ int main(void)
     test_roi();
     test_resegment();
     test_interpolate();
+    test_bindings();
     test_discretise();
     test_bin_edges();
     test_histogram();

@@ -1,0 +1,70 @@
+# radc from Python
+
+`python/radc.py` calls the C library through `ctypes`. It needs NumPy and the shared
+library that the normal build produces (`build/libradc.so`); there is nothing else
+to build or install. To use a library elsewhere, set `RADC_LIBRARY`.
+
+    cmake -S . -B build -G Ninja && cmake --build build
+    export PYTHONPATH=$PWD/python
+
+```python
+import nibabel as nib          # or anything that gives NumPy arrays
+import radc
+
+image = nib.load("image.nii.gz")
+mask = nib.load("mask.nii.gz")
+result = radc.compute(image.get_fdata(), mask.get_fdata(),
+                      spacing=image.header.get_zooms()[:3],
+                      bin_size=25.0, bin_min=-500.0)
+
+result.value("intensity_statistics", "Q4LE")   # mean
+for feature in result.features:
+    print(feature.family, feature.name, feature.code, feature.value)
+print(result.notes, result.partial)
+```
+
+## `radc.compute(image, mask, spacing, **settings)`
+
+| Argument | Meaning |
+|---|---|
+| `image`, `mask` | 3D arrays of the same shape, indexed `[x, y, z]`. A mask voxel is inside above 0.5. Neither array is changed. |
+| `spacing` | Voxel size (x, y, z) in mm. |
+
+Arrays from SimpleITK are indexed `[z, y, x]`: pass `array.transpose(2, 1, 0)` and
+keep its spacing, which is already (x, y, z).
+
+Settings are keyword arguments with the meaning, limits and conflicts of the command
+line options in [cli.md](cli.md):
+
+| Keyword | Command line | Default |
+|---|---|---|
+| `family` | `--family` | all |
+| `round_intensities` | `--round-intensities` | False |
+| `interpolate_3d`, `interpolate_2d` | `--interpolate-3d`, `--interpolate-2d` | None |
+| `interpolation` | `--interpolation` | None |
+| `reseg_min`, `reseg_max`, `reseg_sigma` | `--reseg-min`, `--reseg-max`, `--reseg-sigma` | None |
+| `bin_number`, `bin_size`, `bin_min` | `--bin-number`, `--bin-size`, `--bin-min` | None |
+| `bin_min_roi` | `--bin-min-roi` | False |
+| `max_levels` | `--max-levels` | 4096 |
+| `max_pair_voxels` | `--max-pair-voxels` | 20000 |
+
+There is no default discretisation, as on the command line. Scaling of a NIfTI file
+(`scl_slope`, `scl_inter`) is the caller's job here; nibabel's `get_fdata` applies
+it.
+
+## Result
+
+| Field | Meaning |
+|---|---|
+| `features` | List of `Feature(family, name, code, value)`, in the order of the CSV. |
+| `notes` | The lines the CLI would write to stderr. |
+| `partial` | True if a family or feature was left out (CLI exit status 3). |
+| `value(family, code)` | One value; `KeyError` if not computed. |
+
+Invalid settings or input raise `radc.RadcError`, a `ValueError`. Some messages name
+the command line form of a setting (`--bin-size` for `bin_size`).
+
+## From other languages
+
+`radc_features` in `include/radc/bindings.h` is the whole interface: arrays, sizes,
+numbers and strings, no structs.

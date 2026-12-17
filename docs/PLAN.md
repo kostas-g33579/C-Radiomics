@@ -179,7 +179,7 @@ Result: B 66 of 66, C 201 of 201, D and E 202 of 202.
 Done when: the reference values of B to E that apply to the implemented methods PASS.
 
 ### M6. Python bindings and PyRadiomics comparison
-- [ ] Python bindings (ctypes or cffi, decide then).
+- [x] Python bindings: ctypes (python/radc.py, docs/python.md).
 - [ ] bench/: run both tools on public BraTS cases, compare values and time.
       Document where they differ and why (for example PyRadiomics kurtosis is not
       excess kurtosis).
@@ -204,7 +204,10 @@ Done when: a table and a figure in README.
 - License: decided, MIT for the code (data stays CC BY 4.0, not committed).
 - Project name: decided, C_Radiomics. The folder is still ibsi-radiomics-c; update the paths
   here when it is renamed.
-- Python binding method (M6).
+- Python binding method: decided, ctypes (standard library, no build step for the
+  wrapper). CMake builds libradc.so; one flat C function (include/radc/bindings.h)
+  takes arrays and plain settings and returns values with family, name and IBSI
+  code. No struct crosses the boundary.
 
 ## 10. References
 

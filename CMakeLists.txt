@@ -12,7 +12,8 @@ add_compile_options(-Wall -Wextra -Wpedantic)
 find_package(ZLIB REQUIRED)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
-add_library(radc STATIC
+set(RADC_SOURCES
+  src/bindings.c
   src/discretise.c
   src/glcm.c
   src/gldzm.c
@@ -27,10 +28,18 @@ add_library(radc STATIC
   src/ngldm.c
   src/ngtdm.c
   src/nifti_io.c
+  src/pipeline.c
   src/roi.c
   src/zones.c)
-target_include_directories(radc PUBLIC include)
-target_link_libraries(radc PUBLIC ZLIB::ZLIB m)
+
+# Static library for the program and tests, shared one for bindings (libradc.so).
+add_library(radc STATIC ${RADC_SOURCES})
+add_library(radc_shared SHARED ${RADC_SOURCES})
+set_target_properties(radc_shared PROPERTIES OUTPUT_NAME radc)
+foreach(library radc radc_shared)
+  target_include_directories(${library} PUBLIC include)
+  target_link_libraries(${library} PUBLIC ZLIB::ZLIB m)
+endforeach()
 
 add_executable(radc_cli apps/radc.c)
 set_target_properties(radc_cli PROPERTIES OUTPUT_NAME radc)
@@ -95,6 +104,19 @@ foreach(config b c d e)
       --reference ${CMAKE_SOURCE_DIR}/tests/reference/ibsi1_config_${config}.csv
       -- ${prepare_${config}} --max-pair-voxels 200000)
 endforeach()
+# The Python wrapper against the program; skipped without NumPy.
+add_test(NAME python_bindings
+  COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_python.py
+    $<TARGET_FILE:radc_cli> $<TARGET_FILE:radc_shared> ${PHANTOM})
+set_tests_properties(python_bindings PROPERTIES SKIP_RETURN_CODE 77)
+# Python itself is not built with AddressSanitizer, so its runtime has to be loaded
+# first. Leak detection is off there: it would report the interpreter's own memory.
+if(CMAKE_C_FLAGS MATCHES "fsanitize=[a-z,]*address")
+  execute_process(COMMAND ${CMAKE_C_COMPILER} -print-file-name=libasan.so
+    OUTPUT_VARIABLE ASAN_RUNTIME OUTPUT_STRIP_TRAILING_WHITESPACE)
+  set_tests_properties(python_bindings PROPERTIES
+    ENVIRONMENT "LD_PRELOAD=${ASAN_RUNTIME};ASAN_OPTIONS=detect_leaks=0")
+endif()
 add_test(NAME cli
   COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_cli.py
     $<TARGET_FILE:radc_cli>

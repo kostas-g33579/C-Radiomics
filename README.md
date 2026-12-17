@@ -13,7 +13,7 @@ License: MIT. Third party material: THIRD_PARTY_NOTICES.md.
 ## Build (Linux / WSL2)
 
     sudo apt install build-essential cmake ninja-build zlib1g-dev python3
-    sudo apt install python3-scipy    # optional, for the convex hull test
+    sudo apt install python3-numpy python3-scipy    # optional: Python use and tests
     cmake -S . -B build -G Ninja
     cmake --build build
     scripts/fetch_ibsi_data.sh
@@ -66,7 +66,8 @@ the limit to compute them.
 Exit status: 0 complete, 1 error, 2 wrong usage, 3 partial result (a family or
 a feature was left out because of a failure or a limit).
 
-All options, output and exit statuses: [docs/cli.md](docs/cli.md).
+All options, output and exit statuses: [docs/cli.md](docs/cli.md). Use from Python
+(NumPy arrays): [docs/python.md](docs/python.md).
 
 ## Results on the IBSI 1 digital phantom
 
