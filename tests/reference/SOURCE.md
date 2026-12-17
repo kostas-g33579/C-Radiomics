@@ -8,3 +8,6 @@
   to 3 significant digits.
 - Added so far: intensity-based statistics (18 features), checked against the page
   on 2026-12-17. Other families: add from the same page, one family per commit.
+- Added: intensity histogram (23 features), from the same page on 2026-12-17.
+  The web page prints 1PR8 for both the minimum and the 10th percentile. The codes
+  for the 10th (GPMT) and 90th (OZ0C) percentiles follow arXiv:1612.07003.

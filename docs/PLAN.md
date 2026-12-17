@@ -41,7 +41,8 @@ Out of scope (v1):
       intensity.h        intensity statistics
       ...                one header per feature family
     src/                 one .c file per header
-    apps/radc.c          CLI: radc <image> <mask> [--family NAME] > out.csv
+    apps/radc.c          CLI: radc <image> <mask> [--family NAME]
+                       [--bin-number N | --bin-size W [--bin-min M]] > out.csv
     tests/
       reference/         IBSI reference CSV + SOURCE.md
       compare_reference.py   runs the CLI, compares with the CSV, exit 1 on any fail
@@ -107,8 +108,8 @@ Done when: empty CLI builds, and the test runs and reports all features as missi
 Done when: all 18 intensity features PASS on the digital phantom.
 
 ### M2. Intensity histogram features
-- [ ] Discretisation module: fixed bin number (FBN) and fixed bin size (FBS).
-- [ ] Intensity histogram family: add its reference rows to the CSV first.
+- [x] Discretisation module: fixed bin number (FBN) and fixed bin size (FBS).
+- [x] Intensity histogram family: add its reference rows to the CSV first.
 Done when: all IH features with reference values PASS.
 
 ### M3. Texture matrices, 3D

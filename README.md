@@ -4,7 +4,8 @@ A C11 library and command-line tool that calculates radiomics features as define
 the Image Biomarker Standardisation Initiative (IBSI), with automatic tests against
 the IBSI reference values.
 
-Status: NIfTI-1 reading and intensity-based statistics work. See docs/PLAN.md.
+Status: NIfTI-1 reading intensity-based statistics and the intensity
+histogram work. See docs/PLAN.md.
 License: MIT.
 
 ## Build (Linux / WSL2)
@@ -18,8 +19,16 @@ License: MIT.
 ## Usage
 
     build/radc <image> <mask> > out.csv
+    build/radc <image> <mask> --bin-number 32 > out.csv
+    build/radc <image> <mask> --bin-size 25 --bin-min -500 > out.csv
+
+Histogram features need discretised intensities, so they are written only when
+`--bin-number` or `--bin-size` is given. Without `--bin-min`, fixed bin size starts at
+the lowest intensity in the ROI.
 
 ## Results on the IBSI 1 digital phantom
+
+Intensity-based statistics:
 
 | IBSI code | Feature | Reference | Result |
 |---|---|---|---|
@@ -41,6 +50,34 @@ License: MIT.
 | 9S40 | quartile coefficient of dispersion | 0.6 | PASS |
 | N8CA | energy | 567 | PASS |
 | 5ZWQ | root mean square | 2.77 | PASS |
+
+Intensity histogram:
+
+| IBSI code | Feature | Reference | Result |
+|---|---|---|---|
+| X6K6 | mean | 2.15 | PASS |
+| CH89 | variance | 3.05 | PASS |
+| 88K1 | skewness | 1.08 | PASS |
+| C3I7 | excess kurtosis | -0.355 | PASS |
+| WIFQ | median | 1 | PASS |
+| 1PR8 | minimum | 1 | PASS |
+| GPMT | p10 | 1 | PASS |
+| OZ0C | p90 | 4 | PASS |
+| 3NCY | maximum | 6 | PASS |
+| AMMC | mode | 1 | PASS |
+| WR0O | interquartile range | 3 | PASS |
+| 5Z3W | range | 5 | PASS |
+| D2ZX | mean absolute deviation | 1.55 | PASS |
+| WRZB | robust mean absolute deviation | 1.11 | PASS |
+| 4RNL | median absolute deviation | 1.15 | PASS |
+| CWYJ | coefficient of variation | 0.812 | PASS |
+| SLWD | quartile coefficient of dispersion | 0.6 | PASS |
+| TLU2 | entropy | 1.27 | PASS |
+| BJ5W | uniformity | 0.512 | PASS |
+| 12CE | maximum histogram gradient | 8 | PASS |
+| 8E6O | maximum histogram gradient intensity | 3 | PASS |
+| VQB3 | minimum histogram gradient | -50 | PASS |
+| RHQZ | minimum histogram gradient intensity | 1 | PASS |
 
 ## Data
 

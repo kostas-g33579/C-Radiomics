@@ -17,3 +17,26 @@ intensity_statistics,coefficient_of_variation,7TET,0.812,0,very strong
 intensity_statistics,quartile_coefficient_of_dispersion,9S40,0.6,0,very strong
 intensity_statistics,energy,N8CA,567,0,very strong
 intensity_statistics,root_mean_square,5ZWQ,2.77,0,very strong
+intensity_histogram,mean,X6K6,2.15,0,very strong
+intensity_histogram,variance,CH89,3.05,0,strong
+intensity_histogram,skewness,88K1,1.08,0,very strong
+intensity_histogram,excess_kurtosis,C3I7,-0.355,0,very strong
+intensity_histogram,median,WIFQ,1,0,very strong
+intensity_histogram,minimum,1PR8,1,0,very strong
+intensity_histogram,p10,GPMT,1,0,very strong
+intensity_histogram,p90,OZ0C,4,0,strong
+intensity_histogram,maximum,3NCY,6,0,very strong
+intensity_histogram,mode,AMMC,1,0,very strong
+intensity_histogram,interquartile_range,WR0O,3,0,very strong
+intensity_histogram,range,5Z3W,5,0,very strong
+intensity_histogram,mean_absolute_deviation,D2ZX,1.55,0,very strong
+intensity_histogram,robust_mean_absolute_deviation,WRZB,1.11,0,very strong
+intensity_histogram,median_absolute_deviation,4RNL,1.15,0,very strong
+intensity_histogram,coefficient_of_variation,CWYJ,0.812,0,very strong
+intensity_histogram,quartile_coefficient_of_dispersion,SLWD,0.6,0,very strong
+intensity_histogram,entropy,TLU2,1.27,0,very strong
+intensity_histogram,uniformity,BJ5W,0.512,0,very strong
+intensity_histogram,maximum_histogram_gradient,12CE,8,0,very strong
+intensity_histogram,maximum_histogram_gradient_intensity,8E6O,3,0,strong
+intensity_histogram,minimum_histogram_gradient,VQB3,-50,0,very strong
+intensity_histogram,minimum_histogram_gradient_intensity,RHQZ,1,0,strong

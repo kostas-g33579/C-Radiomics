@@ -13,6 +13,8 @@ find_package(ZLIB REQUIRED)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 add_library(radc STATIC
+  src/discretise.c
+  src/histogram.c
   src/intensity.c
   src/nifti_io.c
   src/roi.c)
@@ -29,9 +31,19 @@ target_link_libraries(test_radc PRIVATE radc)
 add_test(NAME unit COMMAND test_radc WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
 
 set(PHANTOM ${CMAKE_SOURCE_DIR}/data/ibsi_1_digital_phantom)
+# The phantom is left unchanged by both discretisation methods.
 add_test(NAME ibsi1_digital_phantom
   COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_reference.py
     --radc $<TARGET_FILE:radc_cli>
     --image ${PHANTOM}/image/phantom.nii.gz
     --mask ${PHANTOM}/mask/mask.nii.gz
-    --reference ${CMAKE_SOURCE_DIR}/tests/reference/ibsi1_digital_phantom.csv)
+    --reference ${CMAKE_SOURCE_DIR}/tests/reference/ibsi1_digital_phantom.csv
+    --bin-size 1)
+add_test(NAME ibsi1_digital_phantom_fbn
+  COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_reference.py
+    --radc $<TARGET_FILE:radc_cli>
+    --image ${PHANTOM}/image/phantom.nii.gz
+    --mask ${PHANTOM}/mask/mask.nii.gz
+    --reference ${CMAKE_SOURCE_DIR}/tests/reference/ibsi1_digital_phantom.csv
+    --family intensity_histogram
+    --bin-number 6)

@@ -20,6 +20,8 @@ def main():
     for name in ("--radc", "--image", "--mask", "--reference"):
         parser.add_argument(name, required=True)
     parser.add_argument("--family")
+    parser.add_argument("--bin-number")
+    parser.add_argument("--bin-size")
     args = parser.parse_args()
 
     with open(args.reference, newline="", encoding="utf-8") as f:
@@ -31,6 +33,10 @@ def main():
     command = [args.radc, args.image, args.mask]
     if args.family:
         command += ["--family", args.family]
+    if args.bin_number:
+        command += ["--bin-number", args.bin_number]
+    if args.bin_size:
+        command += ["--bin-size", args.bin_size]
     run = subprocess.run(command, capture_output=True, text=True)
     if run.returncode != 0:
         sys.exit(f"radc failed ({run.returncode}): {run.stderr.strip()}")

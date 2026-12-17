@@ -1,4 +1,6 @@
 /* Unit tests for what the digital phantom does not exercise. */
+#include "radc/discretise.h"
+#include "radc/histogram.h"
 #include "radc/image.h"
 #include "radc/intensity.h"
 
@@ -136,6 +138,51 @@ static void test_roi(void)
     CHECK(radc_roi_extract(&img, &other, &values, &n, err, sizeof err) == -1);
 }
 
+static void test_discretise(void)
+{
+    double x[] = {-10, -5, 0, 10};
+    int d[4], ng;
+    char err[256];
+
+    CHECK(radc_discretise_fbn(x, 4, 4, d, &ng, err, sizeof err) == 0);
+    CHECK(ng == 4 && d[0] == 1 && d[1] == 2 && d[2] == 3 && d[3] == 4);
+    CHECK(radc_discretise_fbs(x, 4, 5, NAN, d, &ng, err, sizeof err) == 0);
+    CHECK(ng == 5 && d[0] == 1 && d[1] == 2 && d[2] == 3 && d[3] == 5);
+    CHECK(radc_discretise_fbs(x, 4, 10, -30, d, &ng, err, sizeof err) == 0);
+    CHECK(ng == 5 && d[0] == 3 && d[3] == 5);
+    CHECK(radc_discretise_fbs(x, 4, 5, -9, d, &ng, err, sizeof err) == -1);
+    CHECK(radc_discretise_fbs(x, 4, 0, NAN, d, &ng, err, sizeof err) == -1);
+    CHECK(radc_discretise_fbs(x, 4, 1e-9, NAN, d, &ng, err, sizeof err) == -1);
+    CHECK(radc_discretise_fbn(x, 4, 0, d, &ng, err, sizeof err) == -1);
+
+    double flat[] = {7, 7};
+    CHECK(radc_discretise_fbn(flat, 2, 8, d, &ng, err, sizeof err) == 0);
+    CHECK(d[0] == 8 && d[1] == 8);
+}
+
+static void test_histogram(void)
+{
+    radc_histogram h;
+    char err[256];
+
+    /* Modes 1 and 3 are equally far from the mean 2: the left one wins. */
+    int tie[] = {1, 1, 3, 3};
+    CHECK(radc_histogram_compute(tie, 4, 3, &h, err, sizeof err) == 0);
+    CHECK(h.mode == 1 && near(h.entropy, 1) && near(h.uniformity, 0.5));
+
+    /* Mode 4 is nearer to the mean 2.8 than mode 1. */
+    int right[] = {1, 1, 4, 4, 4 };
+    CHECK(radc_histogram_compute(right, 5, 4, &h, err, sizeof err) == 0);
+    CHECK(h.mode == 4);
+
+    int one[] = {1, 1};
+    CHECK(radc_histogram_compute(one, 2, 1, &h, err, sizeof err) == 0);
+    CHECK(isnan(h.maximum_histogram_gradient));
+
+    int outside[] = {1, 4};
+    CHECK(radc_histogram_compute(outside, 2, 3, &h, err, sizeof err) == -1);
+}
+
 static void test_intensity(void)
 {
     double sorted[] = {1, 2, 3, 4};
@@ -161,6 +208,8 @@ int main(void)
 {
     test_reader();
     test_roi();
+    test_discretise();
+    test_histogram();
     test_intensity();
     printf("%d failure(s)\n", failures);
     return failures != 0;
