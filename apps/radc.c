@@ -6,6 +6,7 @@
 #include "radc/histogram.h"
 #include "radc/image.h"
 #include "radc/intensity.h"
+#include "radc/ngldm.h"
 #include "radc/ngtdm.h"
 
 #include <math.h>
@@ -23,8 +24,9 @@
 #define GLSZM "glszm_3d"
 #define GLDZM "gldzm_3d"
 #define NGTDM "ngtdm_3d"
+#define NGLDM "ngldm_3d"
 #define BINNED HISTOGRAM ", " GLCM_AVERAGED ", " GLCM_MERGED ", " \
-    GLRLM_AVERAGED ", " GLRLM_MERGED ", " GLSZM ", " GLDZM ", " NGTDM
+    GLRLM_AVERAGED ", " GLRLM_MERGED ", " GLSZM ", " GLDZM ", " NGTDM ", " NGLDM
 
 typedef struct {
     const char *image, *mask, *family;
@@ -183,13 +185,34 @@ static void print_ngtdm(const radc_ngtdm *f)
     ROW(NGTDM, strength, "1X9X");
 }
 
+static void print_ngldm(const radc_ngldm *f)
+{
+    ROW(NGLDM, low_dependence_emphasis, "SODN");
+    ROW(NGLDM, high_dependence_emphasis, "IMOQ");
+    ROW(NGLDM, low_grey_level_count_emphasis, "TL9H");
+    ROW(NGLDM, high_grey_level_count_emphasis, "OAE7");
+    ROW(NGLDM, low_dependence_low_grey_level_emphasis, "EQ3F");
+    ROW(NGLDM, low_dependence_high_grey_level_emphasis, "JA6D");
+    ROW(NGLDM, high_dependence_low_grey_level_emphasis, "NBZI");
+    ROW(NGLDM, high_dependence_high_grey_level_emphasis, "9QMG");
+    ROW(NGLDM, grey_level_non_uniformity, "FP8K");
+    ROW(NGLDM, normalised_grey_level_non_uniformity, "5SPA");
+    ROW(NGLDM, dependence_count_non_uniformity, "Z87G");
+    ROW(NGLDM, normalised_dependence_count_non_uniformity, "OKJI");
+    ROW(NGLDM, dependence_count_percentage, "6XV8");
+    ROW(NGLDM, grey_level_variance, "1PFV");
+    ROW(NGLDM, dependence_count_variance, "DNX2");
+    ROW(NGLDM, dependence_count_entropy, "FCBV");
+    ROW(NGLDM, dependence_count_energy, "CAS9");
+}
+
 static int is_family(const char *name)
 {
     return strcmp(name, STATISTICS) == 0 || strcmp(name, HISTOGRAM) == 0 ||
            strcmp(name, GLCM_AVERAGED) == 0 || strcmp(name, GLCM_MERGED) == 0 ||
            strcmp(name, GLRLM_AVERAGED) == 0 || strcmp(name, GLRLM_MERGED) == 0 ||
            strcmp(name, GLSZM) == 0 || strcmp(name, GLDZM) == 0 ||
-           strcmp(name, NGTDM) == 0;
+           strcmp(name, NGTDM) == 0 || strcmp(name, NGLDM) == 0;
 }
 
 static int selected(const options *o, const char *family)
@@ -303,6 +326,8 @@ typedef struct {
     int has_distances;
     radc_ngtdm tones;
     int has_tones;
+    radc_ngldm dependences;
+    int has_dependences;
     int skipped;                  /* a selected family failed */
 } results;
 
@@ -389,6 +414,21 @@ static void ngtdm(const options *o, const int *volume, const radc_image *mask, i
         fputs("radc: " NGTDM " is nan: the ROI has no neighbouring voxels\n", stderr);
 }
 
+static void ngldm(const options *o, const int *volume, const radc_image *mask, int ng,
+                  results *r)
+{
+    char reason[256] = "";
+    if (!selected(o, NGLDM))
+        return;
+    if (radc_ngldm_compute(volume, mask->nx, mask->ny, mask->nz, ng, o->max_levels,
+                           &r->dependences, reason, sizeof reason) != 0) {
+        fprintf(stderr, "radc: skipped " NGLDM ": %s\n", reason);
+        r->skipped = 1;
+        return;
+    }
+    r->has_dependences = 1;
+}
+
 /* True if all ROI voxels share one z index. */
 static int one_slice(const radc_image *mask)
 {
@@ -439,6 +479,7 @@ static int binned_features(const options *o, const radc_image *mask, const doubl
         glszm(o, volume, mask, ng, out);
         gldzm(o, volume, mask, ng, out);
         ngtdm(o, volume, mask, ng, out);
+        ngldm(o, volume, mask, ng, out);
         /* Only for the direction-based families, GLCM and GLRLM. */
         if ((out->has_averaged || out->has_merged ||
              out->has_run_averaged || out->has_run_merged) && one_slice(mask))
@@ -499,6 +540,8 @@ int main(int argc, char **argv)
             print_gldzm(&r.distances);
         if (r.has_tones)
             print_ngtdm(&r.tones);
+        if (r.has_dependences)
+            print_ngldm(&r.dependences);
         status = r.skipped ? 3 : 0;
     } else {
         fprintf(stderr, "radc: %s\n", err);

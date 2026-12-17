@@ -159,3 +159,20 @@ ngtdm_3d,contrast,65HE,0.584,0,very strong
 ngtdm_3d,busyness,NQ30,6.54,0,very strong
 ngtdm_3d,complexity,HDEZ,13.5,0,very strong
 ngtdm_3d,strength,1X9X,0.763,0,very strong
+ngldm_3d,low_dependence_emphasis,SODN,0.045,0,very strong
+ngldm_3d,high_dependence_emphasis,IMOQ,109,0,very strong
+ngldm_3d,low_grey_level_count_emphasis,TL9H,0.693,0,very strong
+ngldm_3d,high_grey_level_count_emphasis,OAE7,7.66,0,very strong
+ngldm_3d,low_dependence_low_grey_level_emphasis,EQ3F,0.00963,0,very strong
+ngldm_3d,low_dependence_high_grey_level_emphasis,JA6D,0.736,0,very strong
+ngldm_3d,high_dependence_low_grey_level_emphasis,NBZI,102,0,very strong
+ngldm_3d,high_dependence_high_grey_level_emphasis,9QMG,235,0,very strong
+ngldm_3d,grey_level_non_uniformity,FP8K,37.9,0,very strong
+ngldm_3d,normalised_grey_level_non_uniformity,5SPA,0.512,0,very strong
+ngldm_3d,dependence_count_non_uniformity,Z87G,4.86,0,very strong
+ngldm_3d,normalised_dependence_count_non_uniformity,OKJI,0.0657,0,very strong
+ngldm_3d,dependence_count_percentage,6XV8,1,0,strong
+ngldm_3d,grey_level_variance,1PFV,3.05,0,very strong
+ngldm_3d,dependence_count_variance,DNX2,22.1,0,very strong
+ngldm_3d,dependence_count_entropy,FCBV,4.4,0,very strong
+ngldm_3d,dependence_count_energy,CAS9,0.0533,0,very strong

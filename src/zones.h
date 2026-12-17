@@ -4,8 +4,8 @@
 #include <stddef.h>
 
 /*
- * Shared by GLSZM and GLDZM: the same zones and the same 16 formulas, with the
- * second matrix index j being the zone size or the zone distance.
+ * Shared by GLSZM, GLDZM and NGLDM: the same 16 formulas over (grey level, j)
+ * entries, j being the zone size, the zone distance or the dependence count.
  */
 typedef struct {
     int level; /* grey level i, from 1 */
@@ -24,7 +24,7 @@ size_t radc_fill_zone(int *open, const size_t dim[3], size_t seed, size_t *stack
 
 /*
  * Sorts the ns zones and writes the features in the order of the IBSI manual, which
- * is also the field order of radc_glszm and radc_gldzm. nv is the number of ROI
+ * is also the field order of radc_glszm, radc_gldzm and radc_ngldm. nv is the number of ROI
  * voxels. All are NaN if ns is 0. Returns -1 if out of memory.
  */
 int radc_zone_features(radc_zone *zones, size_t ns, size_t nv, int ng,

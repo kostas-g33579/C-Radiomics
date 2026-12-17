@@ -138,3 +138,14 @@ Where the manual gives no rule:
 Only the grey levels present enter the formulas, so N_g does not change the values.
 `--max-levels` applies. There is no one-slice note: the family is not
 direction-based.
+
+## NGLDM (3D)
+
+Family `ngldm_3d` (KOBO), neighbourhood of Chebyshev distance 1, coarseness
+parameter alpha 0. Other distances and alpha values are not offered.
+
+- Every ROI voxel is a centre; neighbours outside the ROI add no dependence. So
+  N_s = N_v, and dependence count percentage is always 1.
+- A voxel without neighbours has dependence 1, so no feature is undefined for a
+  non-empty ROI.
+- N_g does not change the values. `--max-levels` applies.

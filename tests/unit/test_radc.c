@@ -7,6 +7,7 @@
 #include "radc/histogram.h"
 #include "radc/image.h"
 #include "radc/intensity.h"
+#include "radc/ngldm.h"
 #include "radc/ngtdm.h"
 
 #include <math.h>
@@ -420,6 +421,33 @@ static void test_ngtdm(void)
     CHECK(radc_ngtdm_compute(pair, 2, 1, 1, 2, 1, &f, err, sizeof err) == -1);
 }
 
+static void test_ngldm(void)
+{
+    radc_ngldm f;
+    char err[256];
+
+    /* Dependence counts 2, 2 and 1. */
+    int line[] = {1, 1, 2};
+    CHECK(radc_ngldm_compute(line, 3, 1, 1, 2, 2, &f, err, sizeof err) == 0);
+    CHECK(near(f.low_dependence_emphasis, 0.5));
+    CHECK(near(f.dependence_count_energy, 5.0 / 9.0));
+    CHECK(near(f.dependence_count_percentage, 1));
+
+    /* Diagonal neighbours count: every voxel of a 2x2x2 cube depends on all 8. */
+    int cube[] = {1, 1, 1, 1, 1, 1, 1, 1};
+    CHECK(radc_ngldm_compute(cube, 2, 2, 2, 1, 1, &f, err, sizeof err) == 0);
+    CHECK(near(f.high_dependence_emphasis, 64) && near(f.dependence_count_energy, 1));
+
+    int gap[] = {1, 0, 1}; /* a voxel outside the ROI adds no dependence */
+    CHECK(radc_ngldm_compute(gap, 3, 1, 1, 1, 1, &f, err, sizeof err) == 0);
+    CHECK(near(f.high_dependence_emphasis, 1));
+
+    int none[] = {0, 0};
+    CHECK(radc_ngldm_compute(none, 2, 1, 1, 1, 1, &f, err, sizeof err) == 0);
+    CHECK(isnan(f.dependence_count_percentage) && isnan(f.dependence_count_energy));
+    CHECK(radc_ngldm_compute(line, 3, 1, 1, 2, 1, &f, err, sizeof err) == -1);
+}
+
 static void test_intensity(void)
 {
     double sorted[] = {1, 2, 3, 4};
@@ -453,6 +481,7 @@ int main(void)
     test_glszm();
     test_gldzm();
     test_ngtdm();
+    test_ngldm();
     test_intensity();
     printf("%d failure(s)\n", failures);
     return failures != 0;

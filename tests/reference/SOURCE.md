@@ -21,3 +21,5 @@
   checked against arXiv:1612.07003.
 - Added: NGTDM, 3D (KOBO), 5 features, from the same page on 2026-12-17. Codes
   checked against arXiv:1612.07003.
+- Added: NGLDM, 3D (KOBO), 17 features, distance 1, alpha 0, from the same page on
+  2026-12-17. Codes checked against arXiv:1612.07003.

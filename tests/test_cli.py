@@ -21,7 +21,7 @@ def main():
     def csv_only(out):
         lines = out.splitlines()
         return (lines[:1] == ["family,feature,code,value"]
-                and all(line.startswith(("intensity_", "glcm_", "glrlm_", "glszm_", "gldzm_", "ngtdm_")) for line in lines[1:]))
+                and all(line.startswith(("intensity_", "glcm_", "glrlm_", "glszm_", "gldzm_", "ngtdm_", "ngldm_")) for line in lines[1:]))
 
     r = run()
     check("no bin option", r.returncode == 0 and csv_only(r.stdout)
@@ -29,7 +29,7 @@ def main():
           and "glrlm_" not in r.stdout and "glszm_" not in r.stdout
           and r.stderr.count("\n") == 1
           and "skipped intensity_histogram, glcm_3d_averaged, glcm_3d_merged, "
-          "glrlm_3d_averaged, glrlm_3d_merged, glszm_3d, gldzm_3d, ngtdm_3d:" in r.stderr
+          "glrlm_3d_averaged, glrlm_3d_merged, glszm_3d, gldzm_3d, ngtdm_3d, ngldm_3d:" in r.stderr
           and "bin option is necessary" in r.stderr)
 
     r = run("--family", "intensity_statistics")
@@ -63,6 +63,7 @@ def main():
           and "glszm_" not in r.stdout and "skipped glszm_3d:" in r.stderr
           and "gldzm_" not in r.stdout and "skipped gldzm_3d:" in r.stderr
           and "ngtdm_" not in r.stdout and "skipped ngtdm_3d:" in r.stderr
+          and "ngldm_" not in r.stdout and "skipped ngldm_3d:" in r.stderr
           and "skipped glcm_3d_averaged: glcm: 6 grey levels, the limit is 5" in r.stderr
           and "skipped glcm_3d_merged:" in r.stderr)
     check("at the limit", run("--bin-number", "6", "--max-levels", "6").returncode == 0)
@@ -92,7 +93,7 @@ def main():
         check("one slice note", r.stderr.count(note) == 1
               and note not in run("--bin-number", "6").stderr)
         for family, expected in (("glcm_3d_merged", 1), ("glrlm_3d_averaged", 1),
-                                 ("glszm_3d", 0), ("gldzm_3d", 0), ("ngtdm_3d", 0), ("intensity_histogram", 0)):
+                                 ("glszm_3d", 0), ("gldzm_3d", 0), ("ngtdm_3d", 0), ("ngldm_3d", 0), ("intensity_histogram", 0)):
             r = subprocess.run([radc, *paths, "--bin-number", "2", "--family", family],
                                capture_output=True, text=True)
             check("one slice note, " + family, r.stderr.count(note) == expected)

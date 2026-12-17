@@ -5,7 +5,8 @@ the Image Biomarker Standardisation Initiative (IBSI), with automatic tests agai
 the IBSI reference values.
 
 Status: NIfTI-1 reading intensity-based statistics, the intensity
-histogram, GLCM, GLRLM, GLSZM, GLDZM and NGTDM (all 3D) work. See docs/PLAN.md.
+histogram, all six texture families (3D: GLCM, GLRLM,
+GLSZM, GLDZM, NGTDM, NGLDM) work. See docs/PLAN.md.
 License: MIT.
 
 ## Build (Linux / WSL2)
@@ -27,7 +28,7 @@ Histogram and texture features need discretised intensities. There is no default
 number, because IBSI defines none and the best choice depends on the modality.
 Without a bin option, those families are skipped and named on stderr.
 Choose one family with `--family`: `intensity_statistics`, `intensity_histogram`,
-`glcm_3d_averaged`, `glcm_3d_merged`, `glrlm_3d_averaged`, `glrlm_3d_merged`, `glszm_3d`, `gldzm_3d` or `ngtdm_3d`.
+`glcm_3d_averaged`, `glcm_3d_merged`, `glrlm_3d_averaged`, `glrlm_3d_merged`, `glszm_3d`, `gldzm_3d`, `ngtdm_3d` or `ngldm_3d`.
 
 `--bin-size` needs a lower bound: `--bin-min M`, a set value (IBSI strongly
 recommends one, for example -500 HU for CT or 0 SUV for PET), or `--bin-min-roi`,
@@ -205,6 +206,28 @@ NGTDM, 3D:
 | NQ30 | busyness | 6.54 | PASS |
 | HDEZ | complexity | 13.5 | PASS |
 | 1X9X | strength | 0.763 | PASS |
+
+NGLDM, 3D:
+
+| IBSI code | Feature | Reference | Result |
+|---|---|---|---|
+| SODN | low dependence emphasis | 0.045 | PASS |
+| IMOQ | high dependence emphasis | 109 | PASS |
+| TL9H | low grey level count emphasis | 0.693 | PASS |
+| OAE7 | high grey level count emphasis | 7.66 | PASS |
+| EQ3F | low dependence low grey level emphasis | 0.00963 | PASS |
+| JA6D | low dependence high grey level emphasis | 0.736 | PASS |
+| NBZI | high dependence low grey level emphasis | 102 | PASS |
+| 9QMG | high dependence high grey level emphasis | 235 | PASS |
+| FP8K | grey level non uniformity | 37.9 | PASS |
+| 5SPA | normalised grey level non uniformity | 0.512 | PASS |
+| Z87G | dependence count non uniformity | 4.86 | PASS |
+| OKJI | normalised dependence count non uniformity | 0.0657 | PASS |
+| 6XV8 | dependence count percentage | 1 | PASS |
+| 1PFV | grey level variance | 3.05 | PASS |
+| DNX2 | dependence count variance | 22.1 | PASS |
+| FCBV | dependence count entropy | 4.4 | PASS |
+| CAS9 | dependence count energy | 0.0533 | PASS |
 
 ## Data
 
