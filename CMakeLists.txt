@@ -24,6 +24,7 @@ set(RADC_SOURCES
   src/morphology.c
   src/histogram.c
   src/intensity.c
+  src/ivh.c
   src/interpolate.c
   src/local.c
   src/ngldm.c
@@ -92,11 +93,11 @@ add_test(NAME ibsi1_config_a
 set(prepare_b --round-intensities --interpolate-2d 2 --interpolation linear
     --reseg-min -500 --reseg-max 400 --bin-number 32)
 set(prepare_c --round-intensities --interpolate-3d 2 --interpolation linear
-    --reseg-min -1000 --reseg-max 400 --bin-size 25 --bin-min -1000)
+    --reseg-min -1000 --reseg-max 400 --bin-size 25 --bin-min -1000 --ivh-bin-size 2.5)
 set(prepare_d --round-intensities --interpolate-3d 2 --interpolation linear
     --reseg-sigma 3 --bin-number 32)
 set(prepare_e --round-intensities --interpolate-3d 2 --interpolation cubic-spline
-    --reseg-min -1000 --reseg-max 400 --reseg-sigma 3 --bin-number 32)
+    --reseg-min -1000 --reseg-max 400 --reseg-sigma 3 --bin-number 32 --ivh-bin-number 1000)
 foreach(config b c d e)
   add_test(NAME ibsi1_config_${config}
     COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_reference.py

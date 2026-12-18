@@ -45,6 +45,7 @@ line options in [cli.md](cli.md):
 | `reseg_min`, `reseg_max`, `reseg_sigma` | `--reseg-min`, `--reseg-max`, `--reseg-sigma` | None |
 | `bin_number`, `bin_size`, `bin_min` | `--bin-number`, `--bin-size`, `--bin-min` | None |
 | `bin_min_roi` | `--bin-min-roi` | False |
+| `ivh_bin_size`, `ivh_bin_number` | `--ivh-bin-size`, `--ivh-bin-number` | None |
 | `max_levels` | `--max-levels` | 4096 |
 | `max_pair_voxels` | `--max-pair-voxels` | 20000 |
 
@@ -59,7 +60,7 @@ it.
 | `features` | List of `Feature(family, name, code, value)`, in the order of the CSV. |
 | `notes` | The lines the CLI would write to stderr. |
 | `partial` | True if a family or feature was left out (CLI exit status 3). |
-| `value(family, code)` | One value; `KeyError` if not computed. |
+| `value(family, code)` | One value, by IBSI code or feature name; `KeyError` if not computed or if two features share the code (BC2M, GBPN: use the name). |
 
 `family` of a texture feature ends in the IBSI code of the aggregation method
 (`glcm_3d_merged/IAZD`); `value` and the `family` setting accept it with or without.

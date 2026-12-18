@@ -11,7 +11,7 @@
  *               Neither array is changed.
  * sx, sy, sz    voxel spacing in mm.
  * settings      as radc_settings in radc/pipeline.h. "Not given" is NaN for a
- *               double, 0 for bin_number and max_levels (default limit), -1 for
+ *               double, 0 for bin_number, ivh_bin_number and max_levels (default limit), -1 for
  *               max_pair_voxels (default limit), NULL for family and interpolation.
  * values, families, names, codes
  *               arrays of 'capacity' elements; capacity RADC_MAX_ROWS is enough.
@@ -31,7 +31,8 @@
 int radc_features(const double *image, const double *mask,
                   size_t nx, size_t ny, size_t nz, double sx, double sy, double sz,
                   const char *family, int bin_number, double bin_size, double bin_min,
-                  int bin_min_roi, int round_intensities, double reseg_min,
+                  int bin_min_roi, double ivh_bin_size, int ivh_bin_number,
+                  int round_intensities, double reseg_min,
                   double reseg_max, double reseg_sigma, double interpolate_spacing,
                   int interpolate_2d, const char *interpolation, int max_levels,
                   long long max_pair_voxels, size_t capacity, double *values,

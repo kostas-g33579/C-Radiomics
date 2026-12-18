@@ -11,6 +11,7 @@
 #include "radc/histogram.h"
 #include "radc/intensity.h"
 #include "radc/interpolate.h"
+#include "radc/ivh.h"
 #include "radc/local.h"
 #include "radc/morphology.h"
 #include "radc/ngldm.h"
@@ -27,6 +28,7 @@
 #define STATISTICS "intensity_statistics"
 #define MORPHOLOGY "morphology"
 #define LOCAL "local_intensity"
+#define IVH "intensity_volume_histogram"
 #define HISTOGRAM "intensity_histogram"
 #define GLCM_AVERAGED "glcm_3d_averaged"
 #define GLCM_MERGED "glcm_3d_merged"
@@ -143,6 +145,16 @@ static void add_local(radc_table *t, const radc_local *f)
 {
     ROW(LOCAL, local_intensity_peak, "VJGA");
     ROW(LOCAL, global_intensity_peak, "0F91");
+}
+
+static void add_ivh(radc_table *t, const radc_ivh *f)
+{
+    ROW(IVH, volume_at_intensity_fraction_10, "BC2M");
+    ROW(IVH, volume_at_intensity_fraction_90, "BC2M");
+    ROW(IVH, intensity_at_volume_fraction_10, "GBPN");
+    ROW(IVH, intensity_at_volume_fraction_90, "GBPN");
+    ROW(IVH, volume_fraction_difference, "DDTU");
+    ROW(IVH, intensity_fraction_difference, "CNV2");
 }
 
 static void add_histogram(radc_table *t, const radc_histogram *f)
@@ -300,7 +312,7 @@ static int names_family(const char *name, const char *family)
 int radc_is_family(const char *name)
 {
     static const char *const families[] = {
-        STATISTICS, MORPHOLOGY, LOCAL, HISTOGRAM, GLCM_AVERAGED, GLCM_MERGED, GLRLM_AVERAGED,
+        STATISTICS, MORPHOLOGY, LOCAL, IVH, HISTOGRAM, GLCM_AVERAGED, GLCM_MERGED, GLRLM_AVERAGED,
         GLRLM_MERGED, GLSZM, GLDZM, NGTDM, NGLDM
     };
     for (size_t k = 0; k < sizeof families / sizeof families[0]; k++)
@@ -316,7 +328,7 @@ static int selected(const radc_settings *o, const char *family)
 
 void radc_settings_default(radc_settings *o)
 {
-    *o = (radc_settings){.width = NAN, .minimum = NAN, .max_levels = RADC_GLCM_MAX_LEVELS,
+    *o = (radc_settings){.width = NAN, .minimum = NAN, .ivh_width = NAN, .max_levels = RADC_GLCM_MAX_LEVELS,
                          .max_pair_voxels = RADC_MAX_PAIR_VOXELS,
                          .reseg_min = NAN, .reseg_max = NAN,
                          .reseg_sigma = NAN, .spacing = NAN};
@@ -339,13 +351,16 @@ int radc_settings_check(const radc_settings *o, char *err, size_t errlen)
         o->max_levels > RADC_MAX_LEVELS || !valid_number(o->width, 1) ||
         !valid_number(o->minimum, 0) || !valid_number(o->reseg_min, 0) ||
         !valid_number(o->reseg_max, 0) || !valid_number(o->reseg_sigma, 1) ||
-        !valid_number(o->spacing, 1))
+        !valid_number(o->spacing, 1) || !valid_number(o->ivh_width, 1) ||
+        o->ivh_bins < 0 || o->ivh_bins > RADC_MAX_LEVELS)
         return radc_fail(err, errlen, "a setting is out of its range");
 
     int fbs = !isnan(o->width);
     int set_minimum = !isnan(o->minimum);
     const char *problem = NULL;
-    if (!isnan(o->spacing) != (o->interpolation != NULL))
+    if (o->ivh_bins && !isnan(o->ivh_width))
+        problem = "--ivh-bin-number and --ivh-bin-size exclude each other";
+    else if (!isnan(o->spacing) != (o->interpolation != NULL))
         problem = "--interpolate-2d or -3d and --interpolation need each other";
     else if (o->reseg_min > o->reseg_max) /* false if either is NaN */
         problem = "--reseg-min is above --reseg-max";
@@ -360,7 +375,7 @@ int radc_settings_check(const radc_settings *o, char *err, size_t errlen)
         problem = "--bin-size needs --bin-min M or --bin-min-roi";
     else if (o->family && strcmp(o->family, STATISTICS) != 0 &&
              strcmp(o->family, MORPHOLOGY) != 0 && strcmp(o->family, LOCAL) != 0 &&
-             !o->bins && !fbs)
+             strcmp(o->family, IVH) != 0 && !o->bins && !fbs)
         problem = "this family needs --bin-number or --bin-size";
     if (problem) {
         return radc_fail(err, errlen, "%s", problem);
@@ -400,6 +415,8 @@ typedef struct {
     int has_morphology;
     radc_local local;
     int has_local;
+    radc_ivh ivh;
+    int has_ivh;
     radc_histogram histogram;
     radc_glcm averaged, merged;
     radc_glrlm run_averaged, run_merged;
@@ -511,6 +528,40 @@ static void ngldm(const radc_settings *o, const int *volume, const radc_image *m
         return;
     }
     r->has_dependences = 1;
+}
+
+/*
+ * The intensity-volume histogram, discretised as the options say. Without one, the
+ * intensities are taken as discrete (integers); if they are not, the family is left
+ * out with a note, and counts as skipped only if it was asked for by name.
+ */
+static void ivh(const radc_settings *o, const double *values, size_t n, results *r)
+{
+    char reason[256] = "";
+    radc_ivh_range g;
+    int status;
+    if (o->ivh_bins)
+        status = radc_ivh_fbn(values, n, o->ivh_bins, &r->ivh, &g, reason, sizeof reason);
+    else if (!isnan(o->ivh_width))
+        status = radc_ivh_fbs(values, n, o->ivh_width, o->reseg_min, o->reseg_max, &r->ivh,
+                              &g, reason, sizeof reason);
+    else
+        status = radc_ivh_discrete(values, n, o->reseg_min, o->reseg_max, &r->ivh, &g,
+                                   reason, sizeof reason);
+    if (status != 0) {
+        note(&r->log, "radc: skipped " IVH ": %s\n", reason);
+        if (o->ivh_bins || !isnan(o->ivh_width) || o->family)
+            r->skipped = 1;
+        return;
+    }
+    r->has_ivh = 1;
+    if (o->ivh_bins)
+        note(&r->log, "radc: intensity-volume histogram: fixed bin number %d, "
+                      "range %.10g to %.10g\n", o->ivh_bins, g.low, g.high);
+    else
+        note(&r->log, "radc: intensity-volume histogram: %s %.10g, range %.10g to %.10g\n",
+             isnan(o->ivh_width) ? "discrete intensities, step" : "fixed bin size",
+             g.step, g.low, g.high);
 }
 
 /* Resamples image and mask (IBSI VTM2) and reports the new grid. */
@@ -637,7 +688,8 @@ int radc_run(radc_image *img, radc_image *mask, const radc_settings *o,
     int want_local = selected(o, LOCAL);
     int want_binned = binned && !(o->family && (strcmp(o->family, STATISTICS) == 0 ||
                                                strcmp(o->family, MORPHOLOGY) == 0 ||
-                                               strcmp(o->family, LOCAL) == 0));
+                                               strcmp(o->family, LOCAL) == 0 ||
+                                               strcmp(o->family, IVH) == 0));
 
     int resegment = !isnan(o->reseg_min) || !isnan(o->reseg_max) || !isnan(o->reseg_sigma);
     double lowest = -INFINITY, highest = INFINITY; /* re-segmentation range used */
@@ -697,6 +749,8 @@ int radc_run(radc_image *img, radc_image *mask, const radc_settings *o,
                 r.skipped = 1;
             }
         }
+        if (selected(o, IVH))
+            ivh(o, values, n, &r);
         if (want_local) {
             char reason[256] = "";
             if (radc_local_compute(img, roi, &r.local, reason, sizeof reason) == 0) {
@@ -728,6 +782,8 @@ int radc_run(radc_image *img, radc_image *mask, const radc_settings *o,
             add_morphology(table, &r.morphology);
         if (r.has_local)
             add_local(table, &r.local);
+        if (r.has_ivh)
+            add_ivh(table, &r.ivh);
         if (want_binned && selected(o, HISTOGRAM))
             add_histogram(table, &r.histogram);
         if (r.has_averaged)

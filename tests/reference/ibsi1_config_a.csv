@@ -67,3 +67,9 @@ morphology,morans_i,N365,0.0322,0.0002,moderate
 morphology,gearys_c,NPT7,0.863,0.001,moderate
 local_intensity,local_intensity_peak,VJGA,-277,10,moderate
 local_intensity,global_intensity_peak,0F91,189,5,moderate
+intensity_volume_histogram,volume_at_intensity_fraction_10,BC2M,0.978,0.001,strong
+intensity_volume_histogram,volume_at_intensity_fraction_90,BC2M,6.98e-05,1.03e-05,strong
+intensity_volume_histogram,intensity_at_volume_fraction_10,GBPN,96,0,strong
+intensity_volume_histogram,intensity_at_volume_fraction_90,GBPN,-128,8,strong
+intensity_volume_histogram,volume_fraction_difference,DDTU,0.978,0.001,strong
+intensity_volume_histogram,intensity_fraction_difference,CNV2,224,8,strong

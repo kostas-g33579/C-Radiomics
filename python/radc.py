@@ -47,12 +47,14 @@ class Result(NamedTuple):
         """The value of one feature; KeyError if it was not computed.
 
         'family' may be given with or without the aggregation code:
-        "glcm_3d_merged" or "glcm_3d_merged/IAZD".
+        "glcm_3d_merged" or "glcm_3d_merged/IAZD". 'code' is the IBSI code or the
+        feature name; a code two features share (BC2M, GBPN) needs the name.
         """
-        for feature in self.features:
-            if family in (feature.family, feature.family.split("/")[0]) and feature.code == code:
-                return feature.value
-        raise KeyError((family, code))
+        found = [f for f in self.features
+                 if family in (f.family, f.family.split("/")[0]) and code in (f.code, f.name)]
+        if len(found) != 1:
+            raise KeyError((family, code))
+        return found[0].value
 
 
 _library = None
@@ -69,7 +71,8 @@ def _load():
         library.radc_features.restype = integer
         library.radc_features.argtypes = [
             _VOLUME, _VOLUME, size, size, size, double, double, double,
-            text, integer, double, double, integer, integer, double, double, double,
+            text, integer, double, double, integer, double, integer, integer,
+            double, double, double,
             double, integer, text, integer, ctypes.c_longlong,
             size, _VALUES, _STRINGS, _STRINGS, _STRINGS,
             ctypes.POINTER(size), ctypes.POINTER(integer), text, size, text, size]
@@ -78,7 +81,8 @@ def _load():
 
 
 def compute(image, mask, spacing, *, family=None, bin_number=None, bin_size=None,
-            bin_min=None, bin_min_roi=False, round_intensities=False, reseg_min=None,
+            bin_min=None, bin_min_roi=False, ivh_bin_size=None, ivh_bin_number=None,
+            round_intensities=False, reseg_min=None,
             reseg_max=None, reseg_sigma=None, interpolate_3d=None, interpolate_2d=None,
             interpolation=None, max_levels=None, max_pair_voxels=None):
     """Compute the features of the region where mask > 0.5.
@@ -99,7 +103,8 @@ def compute(image, mask, spacing, *, family=None, bin_number=None, bin_size=None
         raise RadcError("spacing needs three values")
     if interpolate_2d is not None and interpolate_3d is not None:
         raise RadcError("interpolate_2d and interpolate_3d exclude each other")
-    for name, count in (("bin_number", bin_number), ("max_levels", max_levels)):
+    for name, count in (("bin_number", bin_number), ("ivh_bin_number", ivh_bin_number),
+                        ("max_levels", max_levels)):
         if count is not None and not 1 <= count <= 1 << 24:
             raise RadcError(name + " is out of range")
     if max_pair_voxels is not None and max_pair_voxels < 0:
@@ -124,7 +129,8 @@ def compute(image, mask, spacing, *, family=None, bin_number=None, bin_size=None
     status = _load().radc_features(
         image, mask, *image.shape, *map(float, spacing),
         string(family), bin_number or 0, number(bin_size), number(bin_min),
-        bool(bin_min_roi), bool(round_intensities), number(reseg_min), number(reseg_max),
+        bool(bin_min_roi), number(ivh_bin_size), ivh_bin_number or 0,
+        bool(round_intensities), number(reseg_min), number(reseg_max),
         number(reseg_sigma), number(interpolate_2d if in_plane else interpolate_3d),
         in_plane, string(interpolation), max_levels or 0,
         -1 if max_pair_voxels is None else max_pair_voxels,

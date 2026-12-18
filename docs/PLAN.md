@@ -190,7 +190,7 @@ Status of every IBSI 1 family and aggregation method (IBSI codes in brackets):
 - [x] Local intensity: local and global intensity peak.
 - [x] Intensity statistics, 3D.
 - [x] Intensity histogram, 3D.
-- [ ] Intensity-volume histogram (5 features).
+- [x] Intensity-volume histogram (6 values; AUC has no reference values).
 - [x] GLCM and GLRLM, 3D averaged (ITBB) and 3D merged (IAZD).
 - [ ] GLCM and GLRLM, 2D averaged (BTW3) and 2D slice-merged (SUJT).
 - [ ] GLCM and GLRLM, 2.5D direction-merged (JJUI) and 2.5D merged (ZW7Z).

@@ -195,6 +195,22 @@ parameter alpha 0. Other distances and alpha values are not offered.
   non-empty ROI.
 - N_g does not change the values. `--max-levels` applies.
 
+## Intensity-volume histogram
+
+Family `intensity_volume_histogram`, IBSI's three cases:
+
+- Discrete (default): every ROI value is an integer, step 1, range G from the
+  re-segmentation bounds, or the ROI minimum and maximum where there is none. With
+  other values the family is left out, with a note.
+- `--ivh-bin-size`: continuous values; bin centres; G from the first to the last
+  centre. A value on the upper bound goes into the last bin. If the range is not a
+  whole number of bins, the last bin reaches past it.
+- `--ivh-bin-number`: arbitrary units; G = [1, N].
+- Undefined values are `nan`: volume fractions when G has one intensity; an
+  intensity when even the highest of G is held by more than the asked fraction. The
+  manual gives no rule.
+- The area under the curve (9CMM) has no reference values and is not computed.
+
 ## Local intensity
 
 Family `local_intensity`: the mean intensity in a sphere of 1 cm3 (radius 6.2 mm),

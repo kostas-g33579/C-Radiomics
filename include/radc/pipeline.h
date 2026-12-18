@@ -8,6 +8,8 @@ typedef struct {
     const char *family;          /* one family only, or NULL */
     int bins;                    /* fixed bin number, 0 if not given */
     double width, minimum;       /* fixed bin size and its lower bound, or NaN */
+    double ivh_width;            /* intensity-volume histogram bin size, or NaN */
+    int ivh_bins;                /* its bin number, 0 if not given */
     int roi_minimum;             /* the lower bound is the ROI minimum */
     int max_levels;              /* grey level limit of the texture matrices */
     size_t max_pair_voxels;      /* voxel limit of Moran's I and Geary's C */

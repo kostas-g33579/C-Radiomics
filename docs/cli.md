@@ -33,6 +33,8 @@ twice, the last value is used.
 | `--bin-size` | number W above 0 | none | Fixed bin size: bins of width W (IBSI Q3RU). Needs `--bin-min` or `--bin-min-roi`. |
 | `--bin-min` | number M | none | Lower edge of the first bin. No ROI value may be below M. Only with `--bin-size`. |
 | `--bin-min-roi` | none | off | Use the ROI minimum as the lower edge. Only with `--bin-size`. |
+| `--ivh-bin-size` | number W above 0 | none | Intensity-volume histogram of continuous intensities (PET): bins of width W from `--reseg-min` to `--reseg-max` (else the ROI range), each value at its bin centre. |
+| `--ivh-bin-number` | integer N, 1 to 16777216 | none | Intensity-volume histogram of arbitrary units (MRI): N bins over the ROI range; IBSI suggests 1000. Excludes `--ivh-bin-size`. |
 | `--max-levels` | integer N, 1 to 16777216 | 4096 | Most grey levels a texture family accepts. |
 | `--max-pair-voxels` | integer N, 0 or more | 20000 | Most intensity-mask voxels for Moran's I and Geary's C. Above it both are `nan`, the other morphology features are computed, and the exit status is 3. 0 always leaves them out. |
 
@@ -67,6 +69,7 @@ repeated. A mask voxel is inside if its interpolated value is at least 0.5.
 |---|---|---|---|
 | `intensity_statistics` | no | 18 | intensity |
 | `morphology` | no | 25 | shape: morphological; values: intensity |
+| `intensity_volume_histogram` | no (integers), else an `--ivh-` option | 6 | intensity |
 | `local_intensity` | no | 2 | intensity (centres); neighbourhoods also use voxels outside it |
 | `intensity_histogram` | yes | 23 | intensity |
 | `glcm_3d_averaged/ITBB` | yes | 25 | intensity |
@@ -100,6 +103,8 @@ stderr, one line each, when it applies:
 | Line starts with | Meaning |
 |---|---|
 | `radc: discretisation:` | Method and settings used. With `--reseg-max` and a bin size, also the bin of the ROI maximum and of the bound. |
+| `radc: intensity-volume histogram:` | Discretisation and intensity range used for that family. |
+| `radc: skipped intensity_volume_histogram:` | Non-integer intensities and no `--ivh-` option. Exit status 0 unless the family was asked for by name. |
 | `radc: intensities rounded` | `--round-intensities` was applied. |
 | `radc: interpolation:` | 2D or 3D, spacing, method and new grid size. |
 | `radc: re-segmentation:` | Range and number of voxels removed. |
@@ -145,9 +150,9 @@ Moran's I and Geary's C):
 | Config | Options |
 |---|---|
 | B | `--round-intensities --interpolate-2d 2 --interpolation linear --reseg-min -500 --reseg-max 400 --bin-number 32` |
-| C | `--round-intensities --interpolate-3d 2 --interpolation linear --reseg-min -1000 --reseg-max 400 --bin-size 25 --bin-min -1000` |
+| C | `--round-intensities --interpolate-3d 2 --interpolation linear --reseg-min -1000 --reseg-max 400 --bin-size 25 --bin-min -1000 --ivh-bin-size 2.5` |
 | D | `--round-intensities --interpolate-3d 2 --interpolation linear --reseg-sigma 3 --bin-number 32` |
-| E | `--round-intensities --interpolate-3d 2 --interpolation cubic-spline --reseg-min -1000 --reseg-max 400 --reseg-sigma 3 --bin-number 32` |
+| E | `--round-intensities --interpolate-3d 2 --interpolation cubic-spline --reseg-min -1000 --reseg-max 400 --reseg-sigma 3 --bin-number 32 --ivh-bin-number 1000` |
 
 ## Helper scripts
 

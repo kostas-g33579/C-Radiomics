@@ -45,6 +45,10 @@ static const char HELP[] =
 "  --bin-min M           lower edge of the first bin (no ROI value may be below M)\n"
 "  --bin-min-roi         use the ROI minimum as the lower edge\n"
 "\n"
+"  intensity-volume histogram; without these two, intensities must be integers:\n"
+"  --ivh-bin-size W      continuous values: bins of width W (needs no --bin-size)\n"
+"  --ivh-bin-number N    arbitrary units: N bins (IBSI suggests 1000)\n"
+"\n"
 "  limits:\n"
 "  --max-levels N        most grey levels for a texture family (default 4096)\n"
 "  --max-pair-voxels N   most ROI voxels for Moran's I and Geary's C, whose time\n"
@@ -52,6 +56,7 @@ static const char HELP[] =
 "\n"
 "families without a bin option:\n"
 "  intensity_statistics  morphology          local_intensity\n"
+"  intensity_volume_histogram\n"
 "families that need --bin-number or --bin-size:\n"
 "  intensity_histogram   glcm_3d_averaged    glcm_3d_merged\n"
 "  glrlm_3d_averaged     glrlm_3d_merged     glszm_3d\n"
@@ -114,7 +119,8 @@ static int parse_options(int argc, char **argv, options *o, char *err, size_t er
             strcmp(name, "--reseg-min") != 0 && strcmp(name, "--reseg-max") != 0 &&
             strcmp(name, "--max-levels") != 0 && strcmp(name, "--max-pair-voxels") != 0 &&
             strcmp(name, "--reseg-sigma") != 0 && strcmp(name, "--interpolate-3d") != 0 &&
-            strcmp(name, "--interpolate-2d") != 0 && strcmp(name, "--interpolation") != 0) {
+            strcmp(name, "--interpolate-2d") != 0 && strcmp(name, "--interpolation") != 0 &&
+            strcmp(name, "--ivh-bin-size") != 0 && strcmp(name, "--ivh-bin-number") != 0) {
             snprintf(err, errlen, "unknown option %s", name);
             return -1;
         }
@@ -151,6 +157,10 @@ static int parse_options(int argc, char **argv, options *o, char *err, size_t er
             valid = (o->settings.spacing = number) > 0;
         } else if (valid && strcmp(name, "--reseg-sigma") == 0) {
             valid = (o->settings.reseg_sigma = number) > 0;
+        } else if (valid && strcmp(name, "--ivh-bin-number") == 0) {
+            valid = parse_count(number, &o->settings.ivh_bins) == 0;
+        } else if (valid && strcmp(name, "--ivh-bin-size") == 0) {
+            valid = (o->settings.ivh_width = number) > 0;
         } else        if (valid && strcmp(name, "--bin-number") == 0)
             valid = parse_count(number, &o->settings.bins) == 0;
         else if (valid && strcmp(name, "--max-levels") == 0)

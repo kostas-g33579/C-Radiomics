@@ -202,3 +202,9 @@ ngldm_3d,dependence_count_entropy,FCBV,7.54,0.03,strong
 ngldm_3d,dependence_count_energy,CAS9,0.00789,0.00011,strong
 local_intensity,local_intensity_peak,VJGA,169,10,moderate
 local_intensity,global_intensity_peak,0F91,180,5,moderate
+intensity_volume_histogram,volume_at_intensity_fraction_10,BC2M,0.998,0.001,moderate
+intensity_volume_histogram,volume_at_intensity_fraction_90,BC2M,0.000152,2e-05,strong
+intensity_volume_histogram,intensity_at_volume_fraction_10,GBPN,88.8,0.2,moderate
+intensity_volume_histogram,intensity_at_volume_fraction_90,GBPN,-421,14,strong
+intensity_volume_histogram,volume_fraction_difference,DDTU,0.997,0.001,strong
+intensity_volume_histogram,intensity_fraction_difference,CNV2,510,14,strong

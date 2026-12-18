@@ -27,7 +27,8 @@ static int copy_image(const double *data, size_t nx, size_t ny, size_t nz,
 int radc_features(const double *image, const double *mask,
                   size_t nx, size_t ny, size_t nz, double sx, double sy, double sz,
                   const char *family, int bin_number, double bin_size, double bin_min,
-                  int bin_min_roi, int round_intensities, double reseg_min,
+                  int bin_min_roi, double ivh_bin_size, int ivh_bin_number,
+                  int round_intensities, double reseg_min,
                   double reseg_max, double reseg_sigma, double interpolate_spacing,
                   int interpolate_2d, const char *interpolation, int max_levels,
                   long long max_pair_voxels, size_t capacity, double *values,
@@ -53,6 +54,8 @@ int radc_features(const double *image, const double *mask,
     s.width = bin_size;
     s.minimum = bin_min;
     s.roi_minimum = bin_min_roi != 0;
+    s.ivh_width = ivh_bin_size;
+    s.ivh_bins = ivh_bin_number;
     s.round = round_intensities != 0;
     s.reseg_min = reseg_min;
     s.reseg_max = reseg_max;

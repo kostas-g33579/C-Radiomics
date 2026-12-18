@@ -10,6 +10,7 @@
 #include "radc/histogram.h"
 #include "radc/image.h"
 #include "radc/intensity.h"
+#include "radc/ivh.h"
 #include "radc/interpolate.h"
 #include "radc/local.h"
 #include "radc/morphology.h"
@@ -215,7 +216,7 @@ static void test_bindings(void)
 
 #define FEATURES(capacity, bins, log_size)                                            \
     radc_features(image, mask, 4, 1, 1, 1, 1, 1, "intensity_histogram", bins, NAN,    \
-                  NAN, 0, 0, NAN, NAN, NAN, NAN, 0, NULL, 0, -1, capacity, values,    \
+                  NAN, 0, NAN, 0, 0, NAN, NAN, NAN, NAN, 0, NULL, 0, -1, capacity, values,    \
                   families, names, codes, &count, &partial, log, log_size, err,       \
                   sizeof err)
     CHECK(FEATURES(RADC_MAX_ROWS, 3, sizeof log) == 0);
@@ -284,6 +285,42 @@ static void test_local(void)
     CHECK(reach[0] == 1 && reach[1] == 1 && reach[2] == 1);
     img.spacing[0] = 0;
     CHECK(radc_local_compute(&img, &mask, &f, err, sizeof err) == -1);
+}
+
+static void test_ivh(void)
+{
+    radc_ivh f;
+    radc_ivh_range g;
+    char err[256];
+
+    /* The digital phantom's intensities: 50 x 1, 3, 16 x 4, 7 x 6. */
+    double v[74];
+    for (int i = 0; i < 74; i++)
+        v[i] = i < 50 ? 1 : i == 50 ? 3 : i < 67 ? 4 : 6;
+    CHECK(radc_ivh_discrete(v, 74, NAN, NAN, &f, &g, err, sizeof err) == 0);
+    CHECK(g.low == 1 && g.high == 6 && g.step == 1);
+    CHECK(near(f.volume_at_intensity_fraction_10, 24.0 / 74.0));
+    CHECK(near(f.volume_at_intensity_fraction_90, 7.0 / 74.0));
+    CHECK(f.intensity_at_volume_fraction_10 == 5 && f.intensity_at_volume_fraction_90 == 2);
+
+    /* Re-segmentation bounds widen G beyond the data. */
+    CHECK(radc_ivh_discrete(v, 74, 0, 10, &f, &g, err, sizeof err) == 0);
+    CHECK(near(f.volume_at_intensity_fraction_90, 0) && g.high == 10);
+
+    /* Bins of width 2 from 0: centres 1, 3, 5; a value on the upper bound stays. */
+    double c[] = {0, 1.9, 2, 6};
+    CHECK(radc_ivh_fbs(c, 4, 2, 0, 6, &f, &g, err, sizeof err) == 0);
+    CHECK(g.low == 1 && g.high == 5 && near(f.volume_at_intensity_fraction_90, 0.25));
+
+    CHECK(radc_ivh_fbn(c, 4, 4, &f, &g, err, sizeof err) == 0);
+    CHECK(g.low == 1 && g.high == 4);
+
+    /* Non-integers are not discrete; a single intensity has no fractions. */
+    CHECK(radc_ivh_discrete(c, 4, NAN, NAN, &f, &g, err, sizeof err) == -1);
+    double flat[] = {7, 7};
+    CHECK(radc_ivh_discrete(flat, 2, NAN, NAN, &f, &g, err, sizeof err) == 0);
+    CHECK(isnan(f.volume_at_intensity_fraction_10));
+    CHECK(isnan(f.intensity_at_volume_fraction_10));
 }
 
 static void test_discretise(void)
@@ -690,6 +727,7 @@ int main(void)
     test_bindings();
     test_crop();
     test_local();
+    test_ivh();
     test_discretise();
     test_bin_edges();
     test_histogram();

@@ -15,6 +15,11 @@ def main():
     def run(*options):
         return subprocess.run([radc, image, mask, *options], capture_output=True, text=True)
 
+    def other(err):
+        """stderr without the intensity-volume histogram settings line."""
+        return "".join(line for line in err.splitlines(True)
+                       if not line.startswith("radc: intensity-volume histogram:"))
+
     def check(name, ok):
         if not ok:
             failed.append(name)
@@ -28,7 +33,7 @@ def main():
     check("no bin option", r.returncode == 0 and csv_only(r.stdout)
           and "intensity_histogram" not in r.stdout and "glcm_" not in r.stdout
           and "glrlm_" not in r.stdout and "glszm_" not in r.stdout
-          and r.stderr.count("\n") == 1
+          and other(r.stderr).count("\n") == 1
           and "skipped intensity_histogram, glcm_3d_averaged, glcm_3d_merged, "
           "glrlm_3d_averaged, glrlm_3d_merged, glszm_3d, gldzm_3d, ngtdm_3d, ngldm_3d:" in r.stderr
           and "bin option is necessary" in r.stderr)
@@ -43,7 +48,7 @@ def main():
         r = run(*options)
         check(setting, r.returncode == 0 and csv_only(r.stdout)
               and "intensity_histogram" in r.stdout
-              and r.stderr.count("\n") == 1 and setting in r.stderr)
+              and other(r.stderr).count("\n") == 1 and setting in r.stderr)
 
     for options in (
             ("--bin-size", "1"),
@@ -165,7 +170,7 @@ def main():
     options = ("--help", "--family", "--round-intensities", "--reseg-min", "--reseg-max",
                "--bin-number", "--bin-size", "--bin-min", "--bin-min-roi", "--max-levels",
                "--max-pair-voxels", "--reseg-sigma", "--interpolate-3d",
-               "--interpolate-2d", "--interpolation")
+               "--interpolate-2d", "--interpolation", "--ivh-bin-size", "--ivh-bin-number")
     labels = {line.split(",")[0]
               for line in run("--bin-number", "6").stdout.splitlines()[1:]}
     check("aggregation codes", {label for label in labels if "/" in label} == {
@@ -179,11 +184,21 @@ def main():
         check("documented label " + label, "/" not in label or label in reference)
     check("wrong code", run("--bin-number", "6", "--family", "glcm_3d_merged/ITBB").returncode == 2)
     families = {label.split("/")[0] for label in labels}
-    check("family count", len(families) == 12)
+    check("family count", len(families) == 13)
     for name in (*options, *sorted(families)):
         check("documented: " + name, name in shown.stdout and name in reference)
     for name in set(re.findall(r"--[a-z][a-z0-9-]*", shown.stdout)):
         check("unexpected option in help: " + name, name in options)
+
+    # The intensity-volume histogram: discrete by default, or binned as asked.
+    for options, setting in (((), "discrete intensities, step 1, range 1 to 6"),
+                             (("--ivh-bin-size", "2"), "fixed bin size 2, range 2 to 6"),
+                             (("--ivh-bin-number", "1000"), "fixed bin number 1000, range 1 to 1000")):
+        r = run("--family", "intensity_volume_histogram", *options)
+        check(setting, r.returncode == 0 and setting in r.stderr
+              and len(r.stdout.splitlines()) == 7)
+    r = run("--ivh-bin-size", "2", "--ivh-bin-number", "10")
+    check("two ivh options", r.returncode == 2 and "exclude each other" in r.stderr)
 
     # A set minimum above the data is an error, with no partial CSV.
     r = run("--bin-size", "1", "--bin-min", "2")
