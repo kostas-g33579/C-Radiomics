@@ -1,5 +1,7 @@
 # C_Radiomics
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25393998.svg)](https://doi.org/10.5281/zenodo.25393998)
+
 A C11 library and command-line tool that calculates radiomics features as defined by
 the Image Biomarker Standardisation Initiative (IBSI), with automatic tests against
 the IBSI reference values.

@@ -10,6 +10,14 @@ authors:
 version: "0.3.0"
 date-released: "2026-12-18"
 license: AGPL-3.0-or-later
+doi: "10.5281/zenodo.25393998"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25393998"
+    description: "All versions"
+  - type: doi
+    value: "10.5281/zenodo.25393999"
+    description: "Version 0.3.0"
 repository-code: "https://github.com/kostas-g33579/C-Radiomics"
 keywords:
   - radiomics
