@@ -736,6 +736,45 @@ static void test_simoncelli_filter(void)
     CHECK(radc_filter_simoncelli(&img, 0, 0, &out, err, sizeof err) == -1);
 }
 
+/* Equation 4.8 at radius r, for the Nyquist value nb. */
+static double simoncelli_gain(double r, double nb)
+{
+    double pi = acos(-1.0);
+    return r >= nb / 4 && r <= nb ? cos(pi / 2 * log2(2 * r / nb)) : 0.0;
+}
+
+static void test_simoncelli_grid(void)
+{
+    /*
+     * One row of N voxels with two periods of a cosine: DFT indices 2 and N - 2. The
+     * other axes have one voxel and add nothing to the radius. The response is the
+     * wave times the mean of the gains at the two grid points, and the constant times
+     * the gain at the grid point of index 0.
+     */
+    const double pi = acos(-1.0);
+    for (int n = 8; n <= 9; n++) {
+        double v[9];
+        radc_image img = {(size_t)n, 1, 1, {1, 1, 1}, v, {0}}, out;
+        char err[256];
+        /* Odd: 9 points pi / 4 apart, with 0 among them. Even: 8 points, 2 pi / 7. */
+        double plus = n % 2 ? pi / 2 : 5 * pi / 7, minus = n % 2 ? pi / 2 : 3 * pi / 7;
+        double zero = n % 2 ? 0.0 : pi / 7;
+        for (int level = 1; level <= 2; level++) {
+            double nb = pi / level;
+            double wave = (simoncelli_gain(plus, nb) + simoncelli_gain(minus, nb)) / 2;
+            for (int i = 0; i < n; i++)
+                v[i] = 3.0 + cos(4 * pi * i / n);
+            CHECK(radc_filter_simoncelli(&img, level, 0, &out, err, sizeof err) == 0);
+            for (int i = 0; out.data && i < n; i++)
+                CHECK(near(out.data[i], 3.0 * simoncelli_gain(zero, nb) +
+                                            wave * cos(4 * pi * i / n)));
+            radc_image_free(&out);
+        }
+        /* At level 2 an even size passes part of the constant, an odd size none. */
+        CHECK((simoncelli_gain(zero, pi / 2) > 0.29) == (n % 2 == 0));
+    }
+}
+
 static void test_mean_filter(void)
 {
     /* One row 1 2 3 4, support 3: the two ends show each padding. */
@@ -1180,6 +1219,7 @@ int main(void)
     test_laws_filter();
     test_gabor_filter();
     test_simoncelli_filter();
+    test_simoncelli_grid();
     test_discretise();
     test_bin_edges();
     test_histogram();

@@ -100,14 +100,33 @@ Source: IBSI 2 reference manual (arXiv:2006.05470), section 4.6.4, equation 4.8.
 - **Frequency grid:** along an axis of N voxels, N points from -pi to pi with both
   ends included (steps of 2 pi / (N - 1)), centred as the DFT frequencies are; the
   radial norm over the axes enters equation 4.8. Section 4.6.4 describes steps of
-  2 pi / N, the DFT frequencies, but the reference maps 8.a.2 and 8.a.3 then fail;
-  with this grid they agree within 2e-5. One phase 2 value each of 8.A and 9.B also
-  fails on the DFT frequencies and passes on this grid. So we follow the references.
-- Map 8.a.1 (level 1) passes with a largest difference of 1.1, where 2.9 is allowed,
-  much more than the other maps. We have not found the reason.
-- The Nyquist value is pi at level 1 and halves at every further level. The text of
-  section 4.6.4 writes pi / 2^j for level j; its description (start from equation 4.8
-  and halve at every consecutive step) and the reference maps give pi / 2^(j-1).
+  2 pi / N, the standard DFT frequencies. With those, these references fail, and all
+  of them pass on the inclusive grid:
+
+  | Reference | Standard DFT grid | Inclusive grid |
+  |---|---|---|
+  | map 8.a.2 | largest difference 8.35, 3.29 allowed | 1.5e-05 |
+  | map 8.a.3 | largest difference 11.2, 1.4 allowed | 4.4e-06 |
+  | 8.A quartile coefficient of dispersion (9S40), -441 +- 29 | -314.8 | passes |
+  | 9.B minimum (1GSF), -605 +- 2 | -599.45 | passes |
+
+  Map 8.a.1 passes on both (2.8 and 1.1, 2.9 allowed).
+- On an even number of voxels the grid has no point at zero: the lowest radius is
+  pi / (N - 1) per axis, so a high level on a small image passes some of the mean.
+- **Nyquist value:** pi at level 1, halved at every further level. Section 4.6.4 says:
+  "Concretely, the bandpass filter at a given scale level j is obtained by replacing
+  nu_B by nu_B / 2^j in (4.7) or (4.8)." The sentence before it says to start from
+  equation 4.8 and halve nu_B at every consecutive step, which is nu_B / 2^(j-1) at
+  level j. The description and the reference maps give pi / 2^(j-1).
+- **Map 8.a.1, unexplained:** it passes with a largest difference of 1.11 (2.93
+  allowed), where 8.a.2 and 8.a.3 agree to 2e-5. Diagnostic (no change to the code):
+  - The Nyquist bins (index N/2 on any axis) do not matter. Their gain is already 0
+    (radius pi or more) and the checkerboard has no energy there; halving or zeroing
+    them leaves the response identical.
+  - The difference is the same everywhere in the volume (rms 0.524 near the faces and
+    inside), 0.76 % of the largest response and 0.79 % of its rms (0.52 of 66.3).
+  - In frequency it spreads over the pass band: 14 % of its energy at 0.25 to 0.5 of
+    Nyquist, 28 % at 0.5 to 0.75, 26 % at 0.75 to 0.9, 32 % at 0.9 to 1.
 - A filter in the Fourier domain is periodic, so only `--boundary periodic` is
   accepted. Other padding would need a padding width, which the manual does not give.
 

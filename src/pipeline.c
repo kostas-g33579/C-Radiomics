@@ -473,8 +473,9 @@ int radc_settings_check(const radc_settings *o, char *err, size_t errlen)
         return radc_fail(err, errlen, "--filter simoncelli needs --simoncelli-level, "
                                       "--filter-dims and --boundary");
     if (simoncelli && strcmp(o->boundary, "periodic") != 0)
-        return radc_fail(err, errlen, "--filter simoncelli works in the Fourier domain, "
-                                      "which is periodic: use --boundary periodic");
+        return radc_fail(err, errlen, "Fourier-domain filters such as simoncelli are "
+                         "periodic, and the IBSI 2 manual gives no padding width for other "
+                         "modes: use --boundary periodic");
     if (!simoncelli && o->simoncelli_level)
         return radc_fail(err, errlen, filtering ? "--simoncelli-level belongs to --filter "
                                                   "simoncelli"
