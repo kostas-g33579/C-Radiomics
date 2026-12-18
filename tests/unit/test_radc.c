@@ -215,7 +215,7 @@ static void test_bindings(void)
     char err[256] = "", log[RADC_LOG_SIZE];
 
 #define FEATURES(capacity, bins, log_size)                                            \
-    radc_features(image, mask, 4, 1, 1, 1, 1, 1, "intensity_histogram", bins, NAN,    \
+    radc_features(image, mask, 4, 1, 1, 1, 1, 1, "intensity_histogram", NULL, bins, NAN,    \
                   NAN, 0, NAN, 0, 0, NAN, NAN, NAN, NAN, 0, NULL, 0, -1, capacity, values,    \
                   families, names, codes, &count, &partial, log, log_size, err,       \
                   sizeof err)
@@ -321,6 +321,47 @@ static void test_ivh(void)
     CHECK(radc_ivh_discrete(flat, 2, NAN, NAN, &f, &g, err, sizeof err) == 0);
     CHECK(isnan(f.volume_at_intensity_fraction_10));
     CHECK(isnan(f.intensity_at_volume_fraction_10));
+}
+
+/* 2D and 2.5D: two slices of 3 x 1, levels 1 1 2 and 1 2 (third voxel outside). */
+static void test_slices(void)
+{
+    int v[] = {1, 1, 2, 1, 2, 0};
+    char err[256];
+
+    radc_glcm c;
+    CHECK(radc_glcm_compute(v, 3, 1, 2, 2, 2, RADC_GLCM_2D_AVERAGED, &c, err, sizeof err) == 0);
+    CHECK(near(c.contrast, (0.5 + 1.0) / 2));
+    CHECK(radc_glcm_compute(v, 3, 1, 2, 2, 2, RADC_GLCM_25D_MERGED, &c, err, sizeof err) == 0);
+    CHECK(near(c.contrast, 2.0 / 3.0));
+
+    radc_glrlm r;
+    CHECK(radc_glrlm_compute(v, 3, 1, 2, 2, 2, RADC_GLRLM_25D_MERGED, &r, err, sizeof err) == 0);
+    CHECK(near(r.run_percentage, (4.0 + 3 * 5) / 20.0)); /* x: 4 runs; the others 5 */
+
+    radc_glszm z;
+    CHECK(radc_glszm_compute_by(v, 3, 1, 2, 2, 2, RADC_SLICES_MERGED, &z, err,
+                                sizeof err) == 0);
+    CHECK(near(z.zone_percentage, 4.0 / 5.0)); /* no zone links the two slices */
+    CHECK(radc_glszm_compute_by(v, 3, 1, 2, 2, 2, RADC_SLICES_AVERAGED, &z, err,
+                                sizeof err) == 0);
+    CHECK(near(z.zone_percentage, (2.0 / 3.0 + 1.0) / 2));
+
+    /* A 3 x 3 slice: its centre is 2 from the edge in plane, 1 in 3D. */
+    int flat[9] = {0, 0, 0, 0, 1, 0, 0, 0, 0}, morph[9] = {1, 1, 1, 1, 1, 1, 1, 1, 1};
+    radc_gldzm d;
+    CHECK(radc_gldzm_compute_by(flat, morph, 3, 3, 1, 1, 1, RADC_SLICES_MERGED, &d, err,
+                                sizeof err) == 0);
+    CHECK(near(d.large_distance_emphasis, 4));
+    CHECK(radc_gldzm_compute(flat, morph, 3, 3, 1, 1, 1, &d, err, sizeof err) == 0);
+    CHECK(near(d.large_distance_emphasis, 1));
+
+    /* A slice without neighbours takes no part in the 2D mean. */
+    int lone[] = {1, 2, 0, 1, 0, 0};
+    radc_ngtdm t;
+    CHECK(radc_ngtdm_compute_by(lone, 3, 1, 2, 2, 2, RADC_SLICES_AVERAGED, &t, err,
+                                sizeof err) == 0);
+    CHECK(near(t.coarseness, 1) && near(t.strength, 1));
 }
 
 static void test_discretise(void)
@@ -728,6 +769,7 @@ int main(void)
     test_crop();
     test_local();
     test_ivh();
+    test_slices();
     test_discretise();
     test_bin_edges();
     test_histogram();

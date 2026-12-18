@@ -13,11 +13,11 @@ _Static_assert(sizeof(radc_glcm) == 25 * sizeof(double), "radc_glcm has padding"
 
 /* Adds the co-occurrences along direction d and its opposite; returns their number. */
 static double accumulate(const int *volume, const size_t dim[3], const int d[3],
-                         size_t ng, double *count)
+                         size_t z_from, size_t z_to, size_t ng, double *count)
 {
     double added = 0.0;
-    size_t index = 0;
-    for (size_t z = 0; z < dim[2]; z++)
+    size_t index = z_from * dim[0] * dim[1];
+    for (size_t z = z_from; z < z_to; z++)
         for (size_t y = 0; y < dim[1]; y++)
             for (size_t x = 0; x < dim[0]; x++, index++) {
                 /* Unsigned wrap-around makes a step below 0 fail the bound test. */
@@ -154,49 +154,58 @@ int radc_glcm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int ng
     size_t n = (size_t)ng;
     double *work = n <= SIZE_MAX / sizeof(double) / n
         ? malloc(4 * n * sizeof *work) : NULL;
-    double *count = NULL;
     const size_t dim[3] = {nx, ny, nz};
-    int merged = method == RADC_GLCM_3D_MERGED;
+    /* A matrix is filled per group of directions and slices, then its features are
+       taken. Splitting by direction, by slice, both or neither gives the methods. */
+    int in_plane = method != RADC_GLCM_3D_AVERAGED && method != RADC_GLCM_3D_MERGED;
+    int split_directions = method == RADC_GLCM_3D_AVERAGED ||
+                           method == RADC_GLCM_2D_AVERAGED ||
+                           method == RADC_GLCM_25D_DIRECTION_MERGED;
+    int split_slices = method == RADC_GLCM_2D_AVERAGED ||
+                       method == RADC_GLCM_2D_SLICE_MERGED;
+    size_t directions = in_plane ? 4 : 13;
+    size_t direction_groups = split_directions ? directions : 1;
+    size_t slice_groups = split_slices ? nz : 1;
     double sum[N_FEATURES] = {0};
-    double total = 0.0;
-    int used = 0, finished = 0;
+    size_t used = 0;
 
-    /* Averaged: one matrix per direction, freed before the next one. */
-    for (int m = 0; work && m < 13; m++) {
-        if (!count) {
-            count = calloc(n * n, sizeof *count);
-            total = 0.0;
-            if (!count)
-                break;
-        }
-        total += accumulate(volume, dim, radc_directions[m], n, count);
-        if (merged && m < 12)
-            continue;
-        /* A direction without any pair has no matrix and is left out of the mean. */
-        if (total > 0.0) {
-            radc_glcm one;
-            double v[N_FEATURES];
-            features(count, n, total, work, &one);
-            memcpy(v, &one, sizeof v);
-            for (size_t k = 0; k < N_FEATURES; k++)
-                sum[k] += v[k];
-            used++;
-        }
-        free(count);
-        count = NULL;
-        if (m == 12)
-            finished = 1;
-    }
-    free(count);
-    free(work);
-    if (!finished)
+    if (!work)
         return radc_fail(err, errlen, "glcm: out of memory for %d grey levels", ng);
+    for (size_t slices = 0; slices < slice_groups; slices++)
+        for (size_t group = 0; group < direction_groups; group++) {
+            /* One matrix per group, freed before the next one. */
+            double *count = calloc(n * n, sizeof *count);
+            if (!count) {
+                free(work);
+                return radc_fail(err, errlen, "glcm: out of memory for %d grey levels", ng);
+            }
+            double total = 0.0;
+            for (size_t k = split_directions ? group : 0;
+                 k < (split_directions ? group + 1 : directions); k++)
+                total += accumulate(volume, dim,
+                                    radc_directions[in_plane ? radc_plane_directions[k]
+                                                             : (int)k],
+                                    split_slices ? slices : 0,
+                                    split_slices ? slices + 1 : nz, n, count);
+            /* A group without any pair has no matrix and is left out of the mean. */
+            if (total > 0.0) {
+                radc_glcm one;
+                double v[N_FEATURES];
+                features(count, n, total, work, &one);
+                memcpy(v, &one, sizeof v);
+                for (size_t k = 0; k < N_FEATURES; k++)
+                    sum[k] += v[k];
+                used++;
+            }
+            free(count);
+        }
+    free(work);
 
     if (used == 0) {
         set_all_nan(out);
     } else {
         for (size_t k = 0; k < N_FEATURES; k++)
-            sum[k] /= used;
+            sum[k] /= (double)used;
         memcpy(out, sum, sizeof sum);
     }
     return 0;

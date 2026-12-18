@@ -6,6 +6,7 @@
 /* What to compute and how; see docs/cli.md for the meaning of each setting. */
 typedef struct {
     const char *family;          /* one family only, or NULL */
+    const char *texture;         /* "3d" (also if NULL), "2d", "2.5d" or "all" */
     int bins;                    /* fixed bin number, 0 if not given */
     double width, minimum;       /* fixed bin size and its lower bound, or NaN */
     double ivh_width;            /* intensity-volume histogram bin size, or NaN */
@@ -22,7 +23,7 @@ typedef struct {
 } radc_settings;
 
 /* Number of rows of all families together is below this. */
-#define RADC_MAX_ROWS 256
+#define RADC_MAX_ROWS 640
 /* Enough for all notes of one run. */
 #define RADC_LOG_SIZE 8192
 

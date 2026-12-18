@@ -27,6 +27,8 @@ static const char HELP[] =
 "options:\n"
 "  -h, --help            print this help and exit\n"
 "  --family NAME         write one family only (default: all that can be computed)\n"
+"  --texture T           texture aggregation: 3d (default), 2d (slice by slice),\n"
+"                        2.5d (slices merged) or all\n"
 "\n"
 "  preparation of the ROI, applied in this order:\n"
 "  --round-intensities   round intensities to integers, halves away from zero, on\n"
@@ -61,6 +63,13 @@ static const char HELP[] =
 "  intensity_histogram   glcm_3d_averaged    glcm_3d_merged\n"
 "  glrlm_3d_averaged     glrlm_3d_merged     glszm_3d\n"
 "  gldzm_3d              ngtdm_3d            ngldm_3d\n"
+"  and with --texture 2d, 2.5d or all (or by name):\n"
+"  glcm_2d_averaged      glcm_2d_slice_merged\n"
+"  glcm_25d_direction_merged                 glcm_25d_merged\n"
+"  glrlm_2d_averaged     glrlm_2d_slice_merged\n"
+"  glrlm_25d_direction_merged                glrlm_25d_merged\n"
+"  glszm_2d  gldzm_2d  ngtdm_2d  ngldm_2d\n"
+"  glszm_25d gldzm_25d ngtdm_25d ngldm_25d\n"
 "\n"
 "output: a CSV with columns family,feature,code,value (code is the IBSI code).\n"
 "A texture family ends in its aggregation code (ITBB, IAZD or KOBO), as in\n"
@@ -114,7 +123,7 @@ static int parse_options(int argc, char **argv, options *o, char *err, size_t er
             o->settings.round = 1;
             continue;
         }
-        if (strcmp(name, "--family") != 0 && strcmp(name, "--bin-number") != 0 &&
+        if (strcmp(name, "--family") != 0 && strcmp(name, "--texture") != 0 && strcmp(name, "--bin-number") != 0 &&
             strcmp(name, "--bin-size") != 0 && strcmp(name, "--bin-min") != 0 &&
             strcmp(name, "--reseg-min") != 0 && strcmp(name, "--reseg-max") != 0 &&
             strcmp(name, "--max-levels") != 0 && strcmp(name, "--max-pair-voxels") != 0 &&
@@ -135,6 +144,15 @@ static int parse_options(int argc, char **argv, options *o, char *err, size_t er
                 return -1;
             }
             o->settings.family = value;
+            continue;
+        }
+        if (strcmp(name, "--texture") == 0) {
+            if (strcmp(value, "3d") != 0 && strcmp(value, "2d") != 0 &&
+                strcmp(value, "2.5d") != 0 && strcmp(value, "all") != 0) {
+                snprintf(err, errlen, "%s: '%s' is not a valid value", name, value);
+                return -1;
+            }
+            o->settings.texture = value;
             continue;
         }
         if (strcmp(name, "--interpolation") == 0) {

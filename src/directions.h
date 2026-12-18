@@ -7,4 +7,7 @@ static const int radc_directions[13][3] = {
     {1, 1, 0}, {1, -1, 0}, {1, 1, 1}, {1, 1, -1}, {1, -1, 1}, {1, -1, -1}
 };
 
+/* Indices of the 4 in-plane directions (z step 0) in the table above. */
+static const int radc_plane_directions[4] = {1, 2, 7, 8};
+
 #endif

@@ -22,6 +22,7 @@ twice, the last value is used.
 |---|---|---|---|
 | `-h`, `--help` | none | | Print the help and exit with status 0. |
 | `--family` | a family name | all | Write this family only. |
+| `--texture` | `3d`, `2d`, `2.5d` or `all` | `3d` | Which texture aggregation to compute. 2D works slice by slice (planes of constant z) and averages; 2.5D merges the matrices of the slices. A family named with `--family` is computed whatever this says. |
 | `--round-intensities` | none | off | Round intensities to integers, halves away from zero, on loading and again after interpolation. IBSI asks for it for its CT phantom. |
 | `--interpolate-3d` | number S above 0 | none | Resample to voxels of S x S x S mm. |
 | `--interpolate-2d` | number S above 0 | none | Resample each slice to S x S mm; the slice spacing stays. Excludes `--interpolate-3d`. |
@@ -80,10 +81,29 @@ repeated. A mask voxel is inside if its interpolated value is at least 0.5.
 | `gldzm_3d/KOBO` | yes | 16 | zones: intensity; distances: morphological |
 | `ngtdm_3d/KOBO` | yes | 5 | intensity |
 | `ngldm_3d/KOBO` | yes | 17 | intensity |
+| `glcm_2d_averaged/BTW3` | yes | 25 | intensity |
+| `glcm_2d_slice_merged/SUJT` | yes | 25 | intensity |
+| `glrlm_2d_averaged/BTW3` | yes | 16 | intensity |
+| `glrlm_2d_slice_merged/SUJT` | yes | 16 | intensity |
+| `glszm_2d/8QNN` | yes | 16 | intensity |
+| `gldzm_2d/8QNN` | yes | 16 | zones: intensity; distances: morphological |
+| `ngtdm_2d/8QNN` | yes | 5 | intensity |
+| `ngldm_2d/8QNN` | yes | 17 | intensity |
+| `glcm_25d_direction_merged/JJUI` | yes | 25 | intensity |
+| `glcm_25d_merged/ZW7Z` | yes | 25 | intensity |
+| `glrlm_25d_direction_merged/JJUI` | yes | 16 | intensity |
+| `glrlm_25d_merged/ZW7Z` | yes | 16 | intensity |
+| `glszm_25d/62GR` | yes | 16 | intensity |
+| `gldzm_25d/62GR` | yes | 16 | zones: intensity; distances: morphological |
+| `ngtdm_25d/62GR` | yes | 5 | intensity |
+| `ngldm_25d/62GR` | yes | 17 | intensity |
 
 The part after the slash is the IBSI code of the aggregation method: ITBB (features
 of each 3D direction, averaged), IAZD (one matrix merged over all directions), KOBO
-(one 3D matrix). `--family` accepts a name with or without it; a wrong code is
+(one 3D matrix). The 2D and 2.5D families need `--texture` or `--family`: BTW3 (2D,
+averaged over slices and directions), SUJT (2D, directions merged per slice), JJUI
+(2.5D, slices merged per direction), ZW7Z (2.5D, all merged), 8QNN (2D, averaged
+over slices), 62GR (2.5D, merged). `--family` accepts a name with or without it; a wrong code is
 refused. Messages on stderr use the name without it.
 
 Definitions and choices the IBSI manual leaves open: [features.md](features.md).

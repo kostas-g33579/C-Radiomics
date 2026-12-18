@@ -41,24 +41,57 @@
 #define BINNED HISTOGRAM ", " GLCM_AVERAGED ", " GLCM_MERGED ", " \
     GLRLM_AVERAGED ", " GLRLM_MERGED ", " GLSZM ", " GLDZM ", " NGTDM ", " NGLDM
 
+/* The values of --texture, as bits. */
+enum { TEXTURE_3D = 1, TEXTURE_2D = 2, TEXTURE_25D = 4 };
+
+enum { KIND_GLCM, KIND_GLRLM, KIND_GLSZM, KIND_GLDZM, KIND_NGTDM, KIND_NGLDM };
+
 /*
- * Family strings of the output rows. A texture family also carries the IBSI code of
- * its aggregation method: ITBB (3D, averaged), IAZD (3D, merged), KOBO (one 3D
- * matrix). Settings and notes use the name without the code.
+ * The texture families, in the order of the output. The label of the output rows
+ * ends in the IBSI code of the aggregation method; settings and notes use the name.
  */
-static const char *const LABELS[][2] = {
-    {GLCM_AVERAGED, GLCM_AVERAGED "/ITBB"},   {GLCM_MERGED, GLCM_MERGED "/IAZD"},
-    {GLRLM_AVERAGED, GLRLM_AVERAGED "/ITBB"}, {GLRLM_MERGED, GLRLM_MERGED "/IAZD"},
-    {GLSZM, GLSZM "/KOBO"},                   {GLDZM, GLDZM "/KOBO"},
-    {NGTDM, NGTDM "/KOBO"},                   {NGLDM, NGLDM "/KOBO"}
+typedef struct {
+    const char *name, *label;
+    int kind;
+    int method; /* radc_glcm_method, radc_glrlm_method or radc_slices */
+    int texture;
+} texture_family;
+
+static const texture_family TEXTURES[] = {
+    {"glcm_3d_averaged", "glcm_3d_averaged/ITBB", KIND_GLCM, RADC_GLCM_3D_AVERAGED, TEXTURE_3D},
+    {"glcm_3d_merged", "glcm_3d_merged/IAZD", KIND_GLCM, RADC_GLCM_3D_MERGED, TEXTURE_3D},
+    {"glrlm_3d_averaged", "glrlm_3d_averaged/ITBB", KIND_GLRLM, RADC_GLRLM_3D_AVERAGED, TEXTURE_3D},
+    {"glrlm_3d_merged", "glrlm_3d_merged/IAZD", KIND_GLRLM, RADC_GLRLM_3D_MERGED, TEXTURE_3D},
+    {"glszm_3d", "glszm_3d/KOBO", KIND_GLSZM, RADC_VOLUME, TEXTURE_3D},
+    {"gldzm_3d", "gldzm_3d/KOBO", KIND_GLDZM, RADC_VOLUME, TEXTURE_3D},
+    {"ngtdm_3d", "ngtdm_3d/KOBO", KIND_NGTDM, RADC_VOLUME, TEXTURE_3D},
+    {"ngldm_3d", "ngldm_3d/KOBO", KIND_NGLDM, RADC_VOLUME, TEXTURE_3D},
+    {"glcm_2d_averaged", "glcm_2d_averaged/BTW3", KIND_GLCM, RADC_GLCM_2D_AVERAGED, TEXTURE_2D},
+    {"glcm_2d_slice_merged", "glcm_2d_slice_merged/SUJT", KIND_GLCM, RADC_GLCM_2D_SLICE_MERGED, TEXTURE_2D},
+    {"glrlm_2d_averaged", "glrlm_2d_averaged/BTW3", KIND_GLRLM, RADC_GLRLM_2D_AVERAGED, TEXTURE_2D},
+    {"glrlm_2d_slice_merged", "glrlm_2d_slice_merged/SUJT", KIND_GLRLM, RADC_GLRLM_2D_SLICE_MERGED, TEXTURE_2D},
+    {"glszm_2d", "glszm_2d/8QNN", KIND_GLSZM, RADC_SLICES_AVERAGED, TEXTURE_2D},
+    {"gldzm_2d", "gldzm_2d/8QNN", KIND_GLDZM, RADC_SLICES_AVERAGED, TEXTURE_2D},
+    {"ngtdm_2d", "ngtdm_2d/8QNN", KIND_NGTDM, RADC_SLICES_AVERAGED, TEXTURE_2D},
+    {"ngldm_2d", "ngldm_2d/8QNN", KIND_NGLDM, RADC_SLICES_AVERAGED, TEXTURE_2D},
+    {"glcm_25d_direction_merged", "glcm_25d_direction_merged/JJUI", KIND_GLCM, RADC_GLCM_25D_DIRECTION_MERGED, TEXTURE_25D},
+    {"glcm_25d_merged", "glcm_25d_merged/ZW7Z", KIND_GLCM, RADC_GLCM_25D_MERGED, TEXTURE_25D},
+    {"glrlm_25d_direction_merged", "glrlm_25d_direction_merged/JJUI", KIND_GLRLM, RADC_GLRLM_25D_DIRECTION_MERGED, TEXTURE_25D},
+    {"glrlm_25d_merged", "glrlm_25d_merged/ZW7Z", KIND_GLRLM, RADC_GLRLM_25D_MERGED, TEXTURE_25D},
+    {"glszm_25d", "glszm_25d/62GR", KIND_GLSZM, RADC_SLICES_MERGED, TEXTURE_25D},
+    {"gldzm_25d", "gldzm_25d/62GR", KIND_GLDZM, RADC_SLICES_MERGED, TEXTURE_25D},
+    {"ngtdm_25d", "ngtdm_25d/62GR", KIND_NGTDM, RADC_SLICES_MERGED, TEXTURE_25D},
+    {"ngldm_25d", "ngldm_25d/62GR", KIND_NGLDM, RADC_SLICES_MERGED, TEXTURE_25D},
 };
+
+#define N_TEXTURES (sizeof TEXTURES / sizeof TEXTURES[0])
 
 /* The output string of a family; a family without aggregation method is unchanged. */
 static const char *label_of(const char *family)
 {
-    for (size_t i = 0; i < sizeof LABELS / sizeof LABELS[0]; i++)
-        if (strcmp(LABELS[i][0], family) == 0)
-            return LABELS[i][1];
+    for (size_t i = 0; i < N_TEXTURES; i++)
+        if (strcmp(TEXTURES[i].name, family) == 0)
+            return TEXTURES[i].label;
     return family;
 }
 
@@ -233,74 +266,74 @@ static void add_glrlm(radc_table *t, const char *family, const radc_glrlm *f)
     ROW(family, run_entropy, "HJ9O");
 }
 
-static void add_glszm(radc_table *t, const radc_glszm *f)
+static void add_glszm(radc_table *t, const char *family, const radc_glszm *f)
 {
-    ROW(GLSZM, small_zone_emphasis, "5QRC");
-    ROW(GLSZM, large_zone_emphasis, "48P8");
-    ROW(GLSZM, low_grey_level_zone_emphasis, "XMSY");
-    ROW(GLSZM, high_grey_level_zone_emphasis, "5GN9");
-    ROW(GLSZM, small_zone_low_grey_level_emphasis, "5RAI");
-    ROW(GLSZM, small_zone_high_grey_level_emphasis, "HW1V");
-    ROW(GLSZM, large_zone_low_grey_level_emphasis, "YH51");
-    ROW(GLSZM, large_zone_high_grey_level_emphasis, "J17V");
-    ROW(GLSZM, grey_level_non_uniformity, "JNSA");
-    ROW(GLSZM, normalised_grey_level_non_uniformity, "Y1RO");
-    ROW(GLSZM, zone_size_non_uniformity, "4JP3");
-    ROW(GLSZM, normalised_zone_size_non_uniformity, "VB3A");
-    ROW(GLSZM, zone_percentage, "P30P");
-    ROW(GLSZM, grey_level_variance, "BYLV");
-    ROW(GLSZM, zone_size_variance, "3NSA");
-    ROW(GLSZM, zone_size_entropy, "GU8N");
+    ROW(family, small_zone_emphasis, "5QRC");
+    ROW(family, large_zone_emphasis, "48P8");
+    ROW(family, low_grey_level_zone_emphasis, "XMSY");
+    ROW(family, high_grey_level_zone_emphasis, "5GN9");
+    ROW(family, small_zone_low_grey_level_emphasis, "5RAI");
+    ROW(family, small_zone_high_grey_level_emphasis, "HW1V");
+    ROW(family, large_zone_low_grey_level_emphasis, "YH51");
+    ROW(family, large_zone_high_grey_level_emphasis, "J17V");
+    ROW(family, grey_level_non_uniformity, "JNSA");
+    ROW(family, normalised_grey_level_non_uniformity, "Y1RO");
+    ROW(family, zone_size_non_uniformity, "4JP3");
+    ROW(family, normalised_zone_size_non_uniformity, "VB3A");
+    ROW(family, zone_percentage, "P30P");
+    ROW(family, grey_level_variance, "BYLV");
+    ROW(family, zone_size_variance, "3NSA");
+    ROW(family, zone_size_entropy, "GU8N");
 }
 
-static void add_gldzm(radc_table *t, const radc_gldzm *f)
+static void add_gldzm(radc_table *t, const char *family, const radc_gldzm *f)
 {
-    ROW(GLDZM, small_distance_emphasis, "0GBI");
-    ROW(GLDZM, large_distance_emphasis, "MB4I");
-    ROW(GLDZM, low_grey_level_zone_emphasis, "S1RA");
-    ROW(GLDZM, high_grey_level_zone_emphasis, "K26C");
-    ROW(GLDZM, small_distance_low_grey_level_emphasis, "RUVG");
-    ROW(GLDZM, small_distance_high_grey_level_emphasis, "DKNJ");
-    ROW(GLDZM, large_distance_low_grey_level_emphasis, "A7WM");
-    ROW(GLDZM, large_distance_high_grey_level_emphasis, "KLTH");
-    ROW(GLDZM, grey_level_non_uniformity, "VFT7");
-    ROW(GLDZM, normalised_grey_level_non_uniformity, "7HP3");
-    ROW(GLDZM, zone_distance_non_uniformity, "V294");
-    ROW(GLDZM, normalised_zone_distance_non_uniformity, "IATH");
-    ROW(GLDZM, zone_percentage, "VIWW");
-    ROW(GLDZM, grey_level_variance, "QK93");
-    ROW(GLDZM, zone_distance_variance, "7WT1");
-    ROW(GLDZM, zone_distance_entropy, "GBDU");
+    ROW(family, small_distance_emphasis, "0GBI");
+    ROW(family, large_distance_emphasis, "MB4I");
+    ROW(family, low_grey_level_zone_emphasis, "S1RA");
+    ROW(family, high_grey_level_zone_emphasis, "K26C");
+    ROW(family, small_distance_low_grey_level_emphasis, "RUVG");
+    ROW(family, small_distance_high_grey_level_emphasis, "DKNJ");
+    ROW(family, large_distance_low_grey_level_emphasis, "A7WM");
+    ROW(family, large_distance_high_grey_level_emphasis, "KLTH");
+    ROW(family, grey_level_non_uniformity, "VFT7");
+    ROW(family, normalised_grey_level_non_uniformity, "7HP3");
+    ROW(family, zone_distance_non_uniformity, "V294");
+    ROW(family, normalised_zone_distance_non_uniformity, "IATH");
+    ROW(family, zone_percentage, "VIWW");
+    ROW(family, grey_level_variance, "QK93");
+    ROW(family, zone_distance_variance, "7WT1");
+    ROW(family, zone_distance_entropy, "GBDU");
 }
 
-static void add_ngtdm(radc_table *t, const radc_ngtdm *f)
+static void add_ngtdm(radc_table *t, const char *family, const radc_ngtdm *f)
 {
-    ROW(NGTDM, coarseness, "QCDE");
-    ROW(NGTDM, contrast, "65HE");
-    ROW(NGTDM, busyness, "NQ30");
-    ROW(NGTDM, complexity, "HDEZ");
-    ROW(NGTDM, strength, "1X9X");
+    ROW(family, coarseness, "QCDE");
+    ROW(family, contrast, "65HE");
+    ROW(family, busyness, "NQ30");
+    ROW(family, complexity, "HDEZ");
+    ROW(family, strength, "1X9X");
 }
 
-static void add_ngldm(radc_table *t, const radc_ngldm *f)
+static void add_ngldm(radc_table *t, const char *family, const radc_ngldm *f)
 {
-    ROW(NGLDM, low_dependence_emphasis, "SODN");
-    ROW(NGLDM, high_dependence_emphasis, "IMOQ");
-    ROW(NGLDM, low_grey_level_count_emphasis, "TL9H");
-    ROW(NGLDM, high_grey_level_count_emphasis, "OAE7");
-    ROW(NGLDM, low_dependence_low_grey_level_emphasis, "EQ3F");
-    ROW(NGLDM, low_dependence_high_grey_level_emphasis, "JA6D");
-    ROW(NGLDM, high_dependence_low_grey_level_emphasis, "NBZI");
-    ROW(NGLDM, high_dependence_high_grey_level_emphasis, "9QMG");
-    ROW(NGLDM, grey_level_non_uniformity, "FP8K");
-    ROW(NGLDM, normalised_grey_level_non_uniformity, "5SPA");
-    ROW(NGLDM, dependence_count_non_uniformity, "Z87G");
-    ROW(NGLDM, normalised_dependence_count_non_uniformity, "OKJI");
-    ROW(NGLDM, dependence_count_percentage, "6XV8");
-    ROW(NGLDM, grey_level_variance, "1PFV");
-    ROW(NGLDM, dependence_count_variance, "DNX2");
-    ROW(NGLDM, dependence_count_entropy, "FCBV");
-    ROW(NGLDM, dependence_count_energy, "CAS9");
+    ROW(family, low_dependence_emphasis, "SODN");
+    ROW(family, high_dependence_emphasis, "IMOQ");
+    ROW(family, low_grey_level_count_emphasis, "TL9H");
+    ROW(family, high_grey_level_count_emphasis, "OAE7");
+    ROW(family, low_dependence_low_grey_level_emphasis, "EQ3F");
+    ROW(family, low_dependence_high_grey_level_emphasis, "JA6D");
+    ROW(family, high_dependence_low_grey_level_emphasis, "NBZI");
+    ROW(family, high_dependence_high_grey_level_emphasis, "9QMG");
+    ROW(family, grey_level_non_uniformity, "FP8K");
+    ROW(family, normalised_grey_level_non_uniformity, "5SPA");
+    ROW(family, dependence_count_non_uniformity, "Z87G");
+    ROW(family, normalised_dependence_count_non_uniformity, "OKJI");
+    ROW(family, dependence_count_percentage, "6XV8");
+    ROW(family, grey_level_variance, "1PFV");
+    ROW(family, dependence_count_variance, "DNX2");
+    ROW(family, dependence_count_entropy, "FCBV");
+    ROW(family, dependence_count_energy, "CAS9");
 }
 
 /* True if 'name' is the family, with or without its aggregation code. */
@@ -311,12 +344,12 @@ static int names_family(const char *name, const char *family)
 
 int radc_is_family(const char *name)
 {
-    static const char *const families[] = {
-        STATISTICS, MORPHOLOGY, LOCAL, IVH, HISTOGRAM, GLCM_AVERAGED, GLCM_MERGED, GLRLM_AVERAGED,
-        GLRLM_MERGED, GLSZM, GLDZM, NGTDM, NGLDM
-    };
-    for (size_t k = 0; k < sizeof families / sizeof families[0]; k++)
-        if (names_family(name, families[k]))
+    static const char *const others[] = {STATISTICS, MORPHOLOGY, LOCAL, IVH, HISTOGRAM};
+    for (size_t k = 0; k < sizeof others / sizeof others[0]; k++)
+        if (names_family(name, others[k]))
+            return 1;
+    for (size_t k = 0; k < N_TEXTURES; k++)
+        if (names_family(name, TEXTURES[k].name))
             return 1;
     return 0;
 }
@@ -324,6 +357,25 @@ int radc_is_family(const char *name)
 static int selected(const radc_settings *o, const char *family)
 {
     return !o->family || names_family(o->family, family);
+}
+
+/* The bits of the texture dimensions asked for; 0 if the value is unknown. */
+static int texture_bits(const char *texture)
+{
+    if (!texture || strcmp(texture, "3d") == 0)
+        return TEXTURE_3D;
+    if (strcmp(texture, "2d") == 0)
+        return TEXTURE_2D;
+    if (strcmp(texture, "2.5d") == 0)
+        return TEXTURE_25D;
+    return strcmp(texture, "all") == 0 ? TEXTURE_3D | TEXTURE_2D | TEXTURE_25D : 0;
+}
+
+/* A family asked for by name is computed whatever --texture says. */
+static int selected_texture(const radc_settings *o, const texture_family *t)
+{
+    return o->family ? names_family(o->family, t->name)
+                     : (texture_bits(o->texture) & t->texture) != 0;
 }
 
 void radc_settings_default(radc_settings *o)
@@ -347,6 +399,8 @@ int radc_settings_check(const radc_settings *o, char *err, size_t errlen)
     if (o->interpolation && strcmp(o->interpolation, "linear") != 0 &&
         strcmp(o->interpolation, "cubic-spline") != 0)
         return radc_fail(err, errlen, "unknown interpolation %s", o->interpolation);
+    if (!texture_bits(o->texture))
+        return radc_fail(err, errlen, "unknown texture %s", o->texture);
     if (o->bins < 0 || o->bins > RADC_MAX_LEVELS || o->max_levels < 1 ||
         o->max_levels > RADC_MAX_LEVELS || !valid_number(o->width, 1) ||
         !valid_number(o->minimum, 0) || !valid_number(o->reseg_min, 0) ||
@@ -408,6 +462,19 @@ static void report_discretisation(const radc_settings *o, const double *values, 
     }
 }
 
+/* The features of one texture family. */
+typedef struct {
+    int computed;
+    union {
+        radc_glcm glcm;
+        radc_glrlm glrlm;
+        radc_glszm glszm;
+        radc_gldzm gldzm;
+        radc_ngtdm ngtdm;
+        radc_ngldm ngldm;
+    } u;
+} texture_result;
+
 typedef struct {
     notes log;
     radc_intensity statistics;
@@ -418,116 +485,72 @@ typedef struct {
     radc_ivh ivh;
     int has_ivh;
     radc_histogram histogram;
-    radc_glcm averaged, merged;
-    radc_glrlm run_averaged, run_merged;
-    int has_averaged, has_merged; /* computed, so to be printed */
-    int has_run_averaged, has_run_merged;
-    radc_glszm zones;
-    int has_zones;
-    radc_gldzm distances;
-    int has_distances;
-    radc_ngtdm tones;
-    int has_tones;
-    radc_ngldm dependences;
-    int has_dependences;
+    texture_result texture[N_TEXTURES];
     int skipped;                  /* a selected family failed */
 } results;
 
-/* A GLCM that fails is skipped with its reason; the other families go on. */
-static void glcm(const radc_settings *o, const char *family, radc_glcm_method method,
-                 const int *volume, const radc_image *mask, int ng,
-                 radc_glcm *out, int *has, results *r)
+/* A texture family that fails is skipped with its reason; the others go on. */
+static void compute_texture(const radc_settings *o, const texture_family *t,
+                            const int *volume, const int *morph, const radc_image *mask,
+                            int ng, texture_result *out, results *r)
 {
     char reason[256] = "";
-    if (!selected(o, family))
-        return;
-    if (radc_glcm_compute(volume, mask->nx, mask->ny, mask->nz, ng, o->max_levels,
-                          method, out, reason, sizeof reason) != 0) {
-        note(&r->log, "radc: skipped %s: %s\n", family, reason);
+    size_t nx = mask->nx, ny = mask->ny, nz = mask->nz;
+    int status = -1, undefined = 0;
+    switch (t->kind) {
+    case KIND_GLCM:
+        status = radc_glcm_compute(volume, nx, ny, nz, ng, o->max_levels,
+                                   (radc_glcm_method)t->method, &out->u.glcm,
+                                   reason, sizeof reason);
+        undefined = status == 0 && isnan(out->u.glcm.joint_maximum);
+        break;
+    case KIND_GLRLM:
+        status = radc_glrlm_compute(volume, nx, ny, nz, ng, o->max_levels,
+                                    (radc_glrlm_method)t->method, &out->u.glrlm,
+                                    reason, sizeof reason);
+        break;
+    case KIND_GLSZM:
+        status = radc_glszm_compute_by(volume, nx, ny, nz, ng, o->max_levels,
+                                       (radc_slices)t->method, &out->u.glszm,
+                                       reason, sizeof reason);
+        break;
+    case KIND_GLDZM:
+        status = radc_gldzm_compute_by(volume, morph, nx, ny, nz, ng, o->max_levels,
+                                       (radc_slices)t->method, &out->u.gldzm,
+                                       reason, sizeof reason);
+        break;
+    case KIND_NGTDM:
+        status = radc_ngtdm_compute_by(volume, nx, ny, nz, ng, o->max_levels,
+                                       (radc_slices)t->method, &out->u.ngtdm,
+                                       reason, sizeof reason);
+        undefined = status == 0 && isnan(out->u.ngtdm.coarseness);
+        break;
+    default:
+        status = radc_ngldm_compute_by(volume, nx, ny, nz, ng, o->max_levels,
+                                       (radc_slices)t->method, &out->u.ngldm,
+                                       reason, sizeof reason);
+        break;
+    }
+    if (status != 0) {
+        note(&r->log, "radc: skipped %s: %s\n", t->name, reason);
         r->skipped = 1;
         return;
     }
-    *has = 1;
-    if (isnan(out->joint_maximum))
-        note(&r->log, "radc: %s is nan: the ROI has no neighbouring voxels\n", family);
+    out->computed = 1;
+    if (undefined)
+        note(&r->log, "radc: %s is nan: the ROI has no neighbouring voxels\n", t->name);
 }
 
-static void glrlm(const radc_settings *o, const char *family, radc_glrlm_method method,
-                  const int *volume, const radc_image *mask, int ng,
-                  radc_glrlm *out, int *has, results *r)
+static void add_texture(radc_table *table, const texture_family *t, const texture_result *x)
 {
-    char reason[256] = "";
-    if (!selected(o, family))
-        return;
-    if (radc_glrlm_compute(volume, mask->nx, mask->ny, mask->nz, ng, o->max_levels,
-                           method, out, reason, sizeof reason) != 0) {
-        note(&r->log, "radc: skipped %s: %s\n", family, reason);
-        r->skipped = 1;
-        return;
+    switch (t->kind) {
+    case KIND_GLCM:  add_glcm(table, t->name, &x->u.glcm); break;
+    case KIND_GLRLM: add_glrlm(table, t->name, &x->u.glrlm); break;
+    case KIND_GLSZM: add_glszm(table, t->name, &x->u.glszm); break;
+    case KIND_GLDZM: add_gldzm(table, t->name, &x->u.gldzm); break;
+    case KIND_NGTDM: add_ngtdm(table, t->name, &x->u.ngtdm); break;
+    default:         add_ngldm(table, t->name, &x->u.ngldm); break;
     }
-    *has = 1;
-}
-
-static void glszm(const radc_settings *o, const int *volume, const radc_image *mask, int ng,
-                  results *r)
-{
-    char reason[256] = "";
-    if (!selected(o, GLSZM))
-        return;
-    if (radc_glszm_compute(volume, mask->nx, mask->ny, mask->nz, ng, o->max_levels,
-                           &r->zones, reason, sizeof reason) != 0) {
-        note(&r->log, "radc: skipped " GLSZM ": %s\n", reason);
-        r->skipped = 1;
-        return;
-    }
-    r->has_zones = 1;
-}
-
-static void gldzm(const radc_settings *o, const int *volume, const int *morph,
-                  const radc_image *mask, int ng, results *r)
-{
-    char reason[256] = "";
-    if (!selected(o, GLDZM))
-        return;
-    if (radc_gldzm_compute(volume, morph, mask->nx, mask->ny, mask->nz, ng,
-                           o->max_levels, &r->distances, reason, sizeof reason) != 0) {
-        note(&r->log, "radc: skipped " GLDZM ": %s\n", reason);
-        r->skipped = 1;
-        return;
-    }
-    r->has_distances = 1;
-}
-
-static void ngtdm(const radc_settings *o, const int *volume, const radc_image *mask, int ng,
-                  results *r)
-{
-    char reason[256] = "";
-    if (!selected(o, NGTDM))
-        return;
-    if (radc_ngtdm_compute(volume, mask->nx, mask->ny, mask->nz, ng, o->max_levels,
-                           &r->tones, reason, sizeof reason) != 0) {
-        note(&r->log, "radc: skipped " NGTDM ": %s\n", reason);
-        r->skipped = 1;
-        return;
-    }
-    r->has_tones = 1;
-    if (isnan(r->tones.coarseness))
-        note(&r->log, "radc: " NGTDM " is nan: the ROI has no neighbouring voxels\n");
-}
-
-static void ngldm(const radc_settings *o, const int *volume, const radc_image *mask, int ng,
-                  results *r)
-{
-    char reason[256] = "";
-    if (!selected(o, NGLDM))
-        return;
-    if (radc_ngldm_compute(volume, mask->nx, mask->ny, mask->nz, ng, o->max_levels,
-                           &r->dependences, reason, sizeof reason) != 0) {
-        note(&r->log, "radc: skipped " NGLDM ": %s\n", reason);
-        r->skipped = 1;
-        return;
-    }
-    r->has_dependences = 1;
 }
 
 /*
@@ -645,23 +668,18 @@ static int binned_features(const radc_settings *o, const radc_image *mask,
     if (status == 0) {
         for (size_t i = 0; i < total; i++)
             morph[i] = morph_mask->data[i] > 0.5;
-        glcm(o, GLCM_AVERAGED, RADC_GLCM_3D_AVERAGED, volume, mask, ng,
-             &out->averaged, &out->has_averaged, out);
-        glcm(o, GLCM_MERGED, RADC_GLCM_3D_MERGED, volume, mask, ng,
-             &out->merged, &out->has_merged, out);
-        glrlm(o, GLRLM_AVERAGED, RADC_GLRLM_3D_AVERAGED, volume, mask, ng,
-              &out->run_averaged, &out->has_run_averaged, out);
-        glrlm(o, GLRLM_MERGED, RADC_GLRLM_3D_MERGED, volume, mask, ng,
-              &out->run_merged, &out->has_run_merged, out);
-        glszm(o, volume, mask, ng, out);
-        gldzm(o, volume, morph, mask, ng, out);
-        ngtdm(o, volume, mask, ng, out);
-        ngldm(o, volume, mask, ng, out);
-        /* Only for the direction-based families, GLCM and GLRLM. */
-        if ((out->has_averaged || out->has_merged ||
-             out->has_run_averaged || out->has_run_merged) && one_slice(mask))
+        int directional = 0; /* a 3D GLCM or GLRLM was computed */
+        for (size_t i = 0; i < N_TEXTURES; i++) {
+            const texture_family *t = &TEXTURES[i];
+            if (!selected_texture(o, t))
+                continue;
+            compute_texture(o, t, volume, morph, mask, ng, &out->texture[i], out);
+            if (t->texture == TEXTURE_3D && (t->kind == KIND_GLCM || t->kind == KIND_GLRLM))
+                directional |= out->texture[i].computed;
+        }
+        if (directional && one_slice(mask))
             note(&out->log, "radc: the ROI spans one slice: 3D texture features dominated by "
-                  "through-plane directions\n");
+                            "through-plane directions\n");
     }
 
     free(levels);
@@ -786,22 +804,9 @@ int radc_run(radc_image *img, radc_image *mask, const radc_settings *o,
             add_ivh(table, &r.ivh);
         if (want_binned && selected(o, HISTOGRAM))
             add_histogram(table, &r.histogram);
-        if (r.has_averaged)
-            add_glcm(table, GLCM_AVERAGED, &r.averaged);
-        if (r.has_merged)
-            add_glcm(table, GLCM_MERGED, &r.merged);
-        if (r.has_run_averaged)
-            add_glrlm(table, GLRLM_AVERAGED, &r.run_averaged);
-        if (r.has_run_merged)
-            add_glrlm(table, GLRLM_MERGED, &r.run_merged);
-        if (r.has_zones)
-            add_glszm(table, &r.zones);
-        if (r.has_distances)
-            add_gldzm(table, &r.distances);
-        if (r.has_tones)
-            add_ngtdm(table, &r.tones);
-        if (r.has_dependences)
-            add_ngldm(table, &r.dependences);
+        for (size_t i = 0; i < N_TEXTURES; i++)
+            if (r.texture[i].computed)
+                add_texture(table, &TEXTURES[i], &r.texture[i]);
         *partial = r.skipped;
         status = 0;
     }

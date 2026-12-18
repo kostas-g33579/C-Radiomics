@@ -12,15 +12,15 @@ Features compared: 102. Equal to 1e-6: 89. Different for a known cause: 13. Unex
 
 | Family | radc (ms) | PyRadiomics (ms) | Ratio |
 |---|---|---|---|
-| firstorder | 85 | 233 | 2.7 |
-| shape | 97 | 355 | 3.7 |
-| glcm | 87 | 713 | 8.2 |
-| glrlm | 86 | 239 | 2.8 |
-| glszm | 84 | 233 | 2.8 |
-| ngtdm | 83 | 231 | 2.8 |
-| gldm | 86 | 232 | 2.7 |
-| one call, all | 117 | 927 | 7.9 |
+| firstorder | 88 | 235 | 2.7 |
+| shape | 99 | 352 | 3.6 |
+| glcm | 87 | 723 | 8.3 |
+| glrlm | 87 | 236 | 2.7 |
+| glszm | 88 | 232 | 2.6 |
+| ngtdm | 84 | 227 | 2.7 |
+| gldm | 85 | 227 | 2.7 |
+| one call, all | 129 | 928 | 7.2 |
 
-Median per case, one thread, images already loaded. In the last row radc computes 202
+Median per case, one thread, images already loaded. In the last row radc computes 210
 values and PyRadiomics 107. Both crop to the ROI first. Each single-family time
 includes the preparation every call repeats.

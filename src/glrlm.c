@@ -21,10 +21,10 @@ static int level_at(const int *volume, const size_t dim[3], size_t x, size_t y, 
 
 /* Adds the runs along direction d to count[(level - 1) * nr + length - 1]. */
 static void accumulate(const int *volume, const size_t dim[3], const int d[3],
-                       size_t nr, double *count)
+                       size_t z_from, size_t z_to, size_t nr, double *count)
 {
     size_t dx = (size_t)d[0], dy = (size_t)d[1], dz = (size_t)d[2];
-    for (size_t z = 0; z < dim[2]; z++)
+    for (size_t z = z_from; z < z_to; z++)
         for (size_t y = 0; y < dim[1]; y++)
             for (size_t x = 0; x < dim[0]; x++) {
                 int level = level_at(volume, dim, x, y, z);
@@ -131,12 +131,10 @@ int radc_glrlm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int n
         return radc_fail(err, errlen, "glrlm: %d grey levels, the limit is %d",
                          ng, max_levels);
     size_t voxels = nx * ny * nz;
-    double nv = 0.0;
     for (size_t i = 0; i < voxels; i++) {
         if (volume[i] < 0 || volume[i] > ng)
             return radc_fail(err, errlen, "glrlm: grey level %d outside 0..%d",
                              volume[i], ng);
-        nv += volume[i] != 0;
     }
 
     /* No run is longer than the largest image dimension. */
@@ -154,25 +152,50 @@ int radc_glrlm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int n
         return radc_fail(err, errlen, "glrlm: out of memory for %d grey levels", ng);
     }
 
-    /* With a non-empty ROI every direction has runs, so all 13 take part. */
-    if (method == RADC_GLRLM_3D_MERGED) {
-        for (int m = 0; m < 13; m++)
-            accumulate(volume, dim, radc_directions[m], nr, count);
-        features(count, n, nr, 13.0 * nv, work, out);
-    } else {
-        double sum[N_FEATURES] = {0};
-        for (int m = 0; m < 13; m++) {
+    /* A matrix is filled per group of directions and slices, then its features are
+       taken. Splitting by direction, by slice, both or neither gives the methods. */
+    int in_plane = method != RADC_GLRLM_3D_AVERAGED && method != RADC_GLRLM_3D_MERGED;
+    int split_directions = method == RADC_GLRLM_3D_AVERAGED ||
+                           method == RADC_GLRLM_2D_AVERAGED ||
+                           method == RADC_GLRLM_25D_DIRECTION_MERGED;
+    int split_slices = method == RADC_GLRLM_2D_AVERAGED ||
+                       method == RADC_GLRLM_2D_SLICE_MERGED;
+    size_t directions = in_plane ? 4 : 13;
+    size_t direction_groups = split_directions ? directions : 1;
+    size_t slice_groups = split_slices ? nz : 1;
+    double sum[N_FEATURES] = {0};
+    size_t used = 0;
+
+    for (size_t slices = 0; slices < slice_groups; slices++) {
+        size_t z_from = split_slices ? slices : 0, z_to = split_slices ? slices + 1 : nz;
+        double in_group = 0.0; /* ROI voxels of these slices */
+        for (size_t i = z_from * nx * ny; i < z_to * nx * ny; i++)
+            in_group += volume[i] != 0;
+        if (in_group == 0.0)
+            continue;
+        for (size_t group = 0; group < direction_groups; group++) {
+            size_t first = split_directions ? group : 0;
+            size_t end = split_directions ? group + 1 : directions;
+            memset(count, 0, n * nr * sizeof *count);
+            for (size_t k = first; k < end; k++)
+                accumulate(volume, dim,
+                           radc_directions[in_plane ? radc_plane_directions[k] : (int)k],
+                           z_from, z_to, nr, count);
             radc_glrlm one;
             double v[N_FEATURES];
-            memset(count, 0, n * nr * sizeof *count);
-            accumulate(volume, dim, radc_directions[m], nr, count);
-            features(count, n, nr, nv, work, &one);
+            /* Merging directions adds their voxel counts too (N_v). */
+            features(count, n, nr, (double)(end - first) * in_group, work, &one);
             memcpy(v, &one, sizeof v);
             for (size_t k = 0; k < N_FEATURES; k++)
                 sum[k] += v[k];
+            used++;
         }
+    }
+    if (used == 0) {
+        set_all_nan(out);
+    } else {
         for (size_t k = 0; k < N_FEATURES; k++)
-            sum[k] /= 13.0;
+            sum[k] /= (double)used;
         memcpy(out, sum, sizeof sum);
     }
 

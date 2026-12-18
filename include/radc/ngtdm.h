@@ -1,6 +1,8 @@
 #ifndef RADC_NGTDM_H
 #define RADC_NGTDM_H
 
+#include "radc/slices.h"
+
 #include <stddef.h>
 
 /*
@@ -21,5 +23,13 @@ typedef struct {
  */
 int radc_ngtdm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int ng,
                        int max_levels, radc_ngtdm *out, char *err, size_t errlen);
+
+/*
+ * As radc_ngtdm_compute above, which is the RADC_VOLUME case, with a choice of how slices are
+ * treated (radc/slices.h).
+ */
+int radc_ngtdm_compute_by(const int *volume, size_t nx, size_t ny, size_t nz, int ng,
+                          int max_levels, radc_slices slices, radc_ngtdm *out,
+                          char *err, size_t errlen);
 
 #endif

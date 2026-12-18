@@ -4,8 +4,12 @@
 #include <stddef.h>
 
 typedef enum {
-    RADC_GLRLM_3D_AVERAGED, /* ITBB: features per direction, then their mean */
-    RADC_GLRLM_3D_MERGED    /* IAZD: one matrix from all directions */
+    RADC_GLRLM_3D_AVERAGED,           /* ITBB: features per direction, then their mean */
+    RADC_GLRLM_3D_MERGED,             /* IAZD: one matrix from all directions */
+    RADC_GLRLM_2D_AVERAGED,           /* BTW3: per slice and direction, then the mean */
+    RADC_GLRLM_2D_SLICE_MERGED,       /* SUJT: per slice, then the mean over slices */
+    RADC_GLRLM_25D_DIRECTION_MERGED,  /* JJUI: per direction, then their mean */
+    RADC_GLRLM_25D_MERGED             /* ZW7Z: one matrix from all slices */
 } radc_glrlm_method;
 
 /*
@@ -33,7 +37,8 @@ typedef struct {
 
 /*
  * 'volume' holds nx * ny * nz grey levels in 1..ng, x fastest, and 0 outside the
- * ROI. Runs along 13 directions; a voxel outside the ROI ends a run. Fails if ng
+ * ROI. Runs along 13 directions, or the 4 in-plane ones for 2D and 2.5D; a voxel
+ * outside the ROI ends a run. A slice without ROI voxels is left out of a mean. Fails if ng
  * is above 'max_levels'.
  */
 int radc_glrlm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int ng,

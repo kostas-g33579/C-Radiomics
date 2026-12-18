@@ -1,6 +1,8 @@
 #ifndef RADC_GLSZM_H
 #define RADC_GLSZM_H
 
+#include "radc/slices.h"
+
 #include <stddef.h>
 
 /*
@@ -32,5 +34,13 @@ typedef struct {
  */
 int radc_glszm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int ng,
                        int max_levels, radc_glszm *out, char *err, size_t errlen);
+
+/*
+ * As radc_glszm_compute above, which is the RADC_VOLUME case, with a choice of how slices are
+ * treated (radc/slices.h).
+ */
+int radc_glszm_compute_by(const int *volume, size_t nx, size_t ny, size_t nz, int ng,
+                          int max_levels, radc_slices slices, radc_glszm *out,
+                          char *err, size_t errlen);
 
 #endif

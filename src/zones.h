@@ -15,11 +15,12 @@ typedef struct {
 #define RADC_ZONE_FEATURES 16
 
 /*
- * Flood fill over the 26 neighbours from 'seed'. Visited voxels are cleared in
- * 'open'; 'stack' holds one entry per ROI voxel at most. Returns the zone size.
+ * Flood fill over the 26 neighbours from 'seed', or the 8 in its slice if
+ * 'in_plane'. Visited voxels are cleared in 'open'; 'stack' holds one entry per ROI
+ * voxel at most. Returns the zone size.
  * If 'dist' is not NULL, '*nearest' receives the smallest dist of the zone.
  */
-size_t radc_fill_zone(int *open, const size_t dim[3], size_t seed, size_t *stack,
+size_t radc_fill_zone(int *open, const size_t dim[3], int in_plane, size_t seed, size_t *stack,
                       const size_t *dist, size_t *nearest);
 
 /*

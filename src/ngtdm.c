@@ -1,10 +1,12 @@
 /* Definitions: IBSI reference manual, NGTDM features (IPET). */
 #include "radc/ngtdm.h"
 #include "error.h"
+#include "slice_mean.h"
 
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 
 #define MAX_COARSENESS 1e6
 
@@ -12,8 +14,10 @@
  * Adds |i - mean of the neighbours in the ROI| to s[i - 1] and counts the voxel in
  * n[i - 1]. Voxels without a neighbour in the ROI are left out.
  */
-static void accumulate(const int *volume, const size_t dim[3], size_t *n, double *s)
+static void accumulate(const int *volume, const size_t dim[3], int in_plane, size_t *n,
+                       double *s)
 {
+    size_t reach = in_plane ? 0 : 1;
     size_t index = 0;
     for (size_t z = 0; z < dim[2]; z++)
         for (size_t y = 0; y < dim[1]; y++)
@@ -22,7 +26,7 @@ static void accumulate(const int *volume, const size_t dim[3], size_t *n, double
                 if (level == 0)
                     continue;
                 int64_t sum = 0, w = 0;
-                for (size_t zn = z ? z - 1 : 0; zn <= z + 1 && zn < dim[2]; zn++)
+                for (size_t zn = z >= reach ? z - reach : 0; zn <= z + reach && zn < dim[2]; zn++)
                     for (size_t yn = y ? y - 1 : 0; yn <= y + 1 && yn < dim[1]; yn++)
                         for (size_t xn = x ? x - 1 : 0; xn <= x + 1 && xn < dim[0]; xn++) {
                             size_t other = (zn * dim[1] + yn) * dim[0] + xn;
@@ -73,20 +77,13 @@ static void features(const double *level, const double *n, const double *s, size
     f->strength = sum_s > 0.0 ? strength / sum_s : 0.0;
 }
 
-int radc_ngtdm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int ng,
-                       int max_levels, radc_ngtdm *out, char *err, size_t errlen)
+/*
+ * The features of one matrix over 'volume'. Returns 0, 1 if no voxel has a neighbour
+ * (all NaN), or -1 if out of memory.
+ */
+static int one_matrix(const int *volume, const size_t dim[3], int ng, int in_plane,
+                      radc_ngtdm *out)
 {
-    if (ng < 1)
-        return radc_fail(err, errlen, "ngtdm: invalid number of grey levels %d", ng);
-    if (ng > max_levels)
-        return radc_fail(err, errlen, "ngtdm: %d grey levels, the limit is %d",
-                         ng, max_levels);
-    size_t voxels = nx * ny * nz;
-    for (size_t i = 0; i < voxels; i++)
-        if (volume[i] < 0 || volume[i] > ng)
-            return radc_fail(err, errlen, "ngtdm: grey level %d outside 0..%d",
-                             volume[i], ng);
-
     size_t *n = calloc((size_t)ng, sizeof *n);
     double *s = calloc((size_t)ng, sizeof *s);
     /* The levels present, packed: value, count and difference sum. */
@@ -95,11 +92,10 @@ int radc_ngtdm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int n
         free(n);
         free(s);
         free(present);
-        return radc_fail(err, errlen, "ngtdm: out of memory");
+        return -1;
     }
 
-    const size_t dim[3] = {nx, ny, nz};
-    accumulate(volume, dim, n, s);
+    accumulate(volume, dim, in_plane, n, s);
 
     double *level = present, *count = present + ng, *diff = present + 2 * (size_t)ng;
     size_t ngp = 0;
@@ -122,5 +118,63 @@ int radc_ngtdm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int n
     free(n);
     free(s);
     free(present);
+    return ngp == 0;
+}
+
+typedef struct {
+    const int *volume;
+    size_t dim[3];
+    int ng;
+} job;
+
+#define N_FEATURES (sizeof(radc_ngtdm) / sizeof(double))
+_Static_assert(sizeof(radc_ngtdm) == 5 * sizeof(double), "radc_ngtdm has padding");
+
+static int one_slice(size_t z, void *context, double *v)
+{
+    const job *j = context;
+    size_t area = j->dim[0] * j->dim[1];
+    const size_t dim[3] = {j->dim[0], j->dim[1], 1};
+    radc_ngtdm one;
+    int status = one_matrix(j->volume + z * area, dim, j->ng, 1, &one);
+    if (status == 0)
+        memcpy(v, &one, sizeof one);
+    return status;
+}
+
+int radc_ngtdm_compute_by(const int *volume, size_t nx, size_t ny, size_t nz, int ng,
+                          int max_levels, radc_slices slices, radc_ngtdm *out,
+                          char *err, size_t errlen)
+{
+    if (ng < 1)
+        return radc_fail(err, errlen, "ngtdm: invalid number of grey levels %d", ng);
+    if (ng > max_levels)
+        return radc_fail(err, errlen, "ngtdm: %d grey levels, the limit is %d",
+                         ng, max_levels);
+    size_t voxels = nx * ny * nz;
+    for (size_t i = 0; i < voxels; i++)
+        if (volume[i] < 0 || volume[i] > ng)
+            return radc_fail(err, errlen, "ngtdm: grey level %d outside 0..%d",
+                             volume[i], ng);
+
+    job j = {volume, {nx, ny, nz}, ng};
+    int status;
+    if (slices == RADC_SLICES_AVERAGED) {
+        double v[N_FEATURES];
+        status = radc_slice_mean(nz, N_FEATURES, one_slice, &j, v);
+        if (status == 0)
+            memcpy(out, v, sizeof v);
+    } else {
+        status = one_matrix(volume, j.dim, ng, slices == RADC_SLICES_MERGED, out) < 0 ? -1 : 0;
+    }
+    if (status != 0)
+        return radc_fail(err, errlen, "ngtdm: out of memory");
     return 0;
+}
+
+int radc_ngtdm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int ng,
+                       int max_levels, radc_ngtdm *out, char *err, size_t errlen)
+{
+    return radc_ngtdm_compute_by(volume, nx, ny, nz, ng, max_levels, RADC_VOLUME, out,
+                                 err, errlen);
 }

@@ -211,6 +211,18 @@ Family `intensity_volume_histogram`, IBSI's three cases:
   manual gives no rule.
 - The area under the curve (9CMM) has no reference values and is not computed.
 
+## 2D and 2.5D texture
+
+A slice is a plane of constant z. In plane there are 4 directions and 8 neighbours,
+and GLDZM distance uses the 4 face neighbours within the slice.
+
+- GLCM and GLRLM, averaged (BTW3, JJUI): an empty matrix is left out of the mean.
+- GLSZM, GLDZM, NGTDM, NGLDM in 2D: the mean over the slices that have ROI voxels;
+  for NGTDM, over those with at least one pair of neighbours.
+- A feature that is `nan` in one slice or matrix makes its mean `nan`, for example
+  correlation where a slice holds a single grey level. IBSI gives no rule.
+- N_g is that of the whole ROI, not of the slice.
+
 ## Local intensity
 
 Family `local_intensity`: the mean intensity in a sphere of 1 cm3 (radius 6.2 mm),

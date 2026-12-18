@@ -62,3 +62,9 @@ non-commercial) and are not covered by the MIT licence; see THIRD_PARTY_NOTICES.
 - 6 values per data set (4 codes; BC2M and GBPN each have a 10% and a 90% value),
   digital phantom and configurations A to E, extracted by script from the "Image
   features" page on 2026-12-18. AUC (9CMM) has no reference values.
+
+## 2D and 2.5D texture
+
+- Digital phantom and configurations A and B, from the "Image features" page on
+  2026-12-18, extracted by script. Each table is matched to a feature by position
+  and accepted only if its 3D digital phantom value equals the verified one.

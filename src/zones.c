@@ -15,7 +15,7 @@ static int compare_zones(const void *a, const void *b)
     return (x->j > y->j) - (x->j < y->j);
 }
 
-size_t radc_fill_zone(int *open, const size_t dim[3], size_t seed, size_t *stack,
+size_t radc_fill_zone(int *open, const size_t dim[3], int in_plane, size_t seed, size_t *stack,
                       const size_t *dist, size_t *nearest)
 {
     int level = open[seed];
@@ -32,7 +32,8 @@ size_t radc_fill_zone(int *open, const size_t dim[3], size_t seed, size_t *stack
         size++;
         if (dist && dist[index] < *nearest)
             *nearest = dist[index];
-        for (size_t zn = z ? z - 1 : 0; zn <= z + 1 && zn < dim[2]; zn++)
+        size_t reach = in_plane ? 0 : 1;
+        for (size_t zn = z >= reach ? z - reach : 0; zn <= z + reach && zn < dim[2]; zn++)
             for (size_t yn = y ? y - 1 : 0; yn <= y + 1 && yn < dim[1]; yn++)
                 for (size_t xn = x ? x - 1 : 0; xn <= x + 1 && xn < dim[0]; xn++) {
                     size_t other = (zn * dim[1] + yn) * dim[0] + xn;

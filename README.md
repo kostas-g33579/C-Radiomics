@@ -4,12 +4,38 @@ A C11 library and command-line tool that calculates radiomics features as define
 the Image Biomarker Standardisation Initiative (IBSI), with automatic tests against
 the IBSI reference values.
 
-Status: NIfTI-1 reading, intensity statistics, morphology, the intensity histogram
-and six texture families (3D: GLCM, GLRLM, GLSZM, GLDZM, NGTDM, NGLDM), with
-interpolation and re-segmentation for IBSI CT configurations A to E, and Python
-bindings work. See docs/PLAN.md.
+Status: every IBSI 1 feature that has a reference value is implemented, in every
+aggregation method, and passes. See [IBSI 1 coverage](#ibsi-1-coverage). The IBSI 2
+filters are not implemented yet (docs/PLAN.md, M8).
 License: MIT for the code. The CT phantom reference values and golden file are for
 non-commercial use only (CC BY-NC 3.0); see THIRD_PARTY_NOTICES.md.
+
+## IBSI 1 coverage
+
+All 1803 reference values of the IBSI reference manual's feature chapter pass:
+
+| Data set | Preparation | Reference values |
+|---|---|---|
+| Digital phantom | none | 482 |
+| CT phantom, configuration A | 2D, -500..400 HU, 25 HU bins | 346 |
+| CT phantom, configuration B | 2D, 2 mm, -500..400 HU, 32 bins | 346 |
+| CT phantom, configuration C | 3D, 2 mm, -1000..400 HU, 25 HU bins | 209 |
+| CT phantom, configuration D | 3D, 2 mm, 3 sigma, 32 bins | 210 |
+| CT phantom, configuration E | 3D, 2 mm cubic spline, -1000..400 HU and 3 sigma, 32 bins | 210 |
+
+Feature families: morphology, local intensity, intensity statistics, intensity
+histogram, intensity-volume histogram, GLCM, GLRLM, GLSZM, GLDZM, NGTDM and NGLDM.
+Aggregation: 2D, 2.5D and 3D, averaged and merged.
+
+What this does and does not say:
+
+- A value passes if it equals the reference to 3 significant digits or lies within
+  the IBSI tolerance.
+- This is our own test against the published values. IBSI does not certify software.
+- Features without a reference value are not implemented: oriented minimum bounding
+  box, minimum volume enclosing ellipsoid, area under the intensity-volume curve.
+- One value is missing from the page (configuration C, compactness 1).
+- IBSI 2 (convolutional filters) is not covered.
 
 ## Build (Linux / WSL2)
 
@@ -31,9 +57,14 @@ non-commercial use only (CC BY-NC 3.0); see THIRD_PARTY_NOTICES.md.
 Histogram and texture features need discretised intensities. There is no default method or bin
 number, because IBSI defines none and the best choice depends on the modality.
 Without a bin option, those families are skipped and named on stderr.
-Choose one family with `--family` (the CSV appends the IBSI aggregation code to texture families, as in
-`glcm_3d_merged/IAZD`): `intensity_statistics`, `morphology`, `intensity_histogram`,
-`glcm_3d_averaged`, `glcm_3d_merged`, `glrlm_3d_averaged`, `glrlm_3d_merged`, `glszm_3d`, `gldzm_3d`, `ngtdm_3d` or `ngldm_3d`.
+Texture features are aggregated in 3D by default. `--texture 2d`, `2.5d` or `all`
+adds or selects the slice-wise methods, and `--family` writes one family only; all
+names are in [docs/cli.md](docs/cli.md). The CSV appends the IBSI aggregation code to
+texture families, as in `glcm_3d_merged/IAZD`.
+
+Local intensity is computed without any option, and so is the intensity-volume
+histogram for integer intensities; for other values give `--ivh-bin-size` or
+`--ivh-bin-number`.
 
 `--bin-size` needs a lower bound: `--bin-min M`, a set value (IBSI strongly
 recommends one, for example -500 HU for CT or 0 SUV for PET), or `--bin-min-roi`,
@@ -72,6 +103,10 @@ All options, output and exit statuses: [docs/cli.md](docs/cli.md). Use from Pyth
 (NumPy arrays): [docs/python.md](docs/python.md).
 
 ## Results on the IBSI 1 digital phantom
+
+The tables below list the 3D families first implemented. All 482 values, including
+local intensity, the intensity-volume histogram and 2D and 2.5D texture, are in
+`tests/reference/ibsi1_digital_phantom.csv`.
 
 Intensity-based statistics:
 
@@ -283,8 +318,9 @@ Morphology (digital phantom and CT configuration A):
 ## Results on the IBSI 1 CT phantom, configuration A
 
 2D, no interpolation, re-segmentation -500..400 HU, fixed bin size 25 HU. Checked:
-intensity statistics, intensity histogram and morphology (the texture values of this
-configuration are 2D and 2.5D, which are not implemented).
+intensity statistics, intensity histogram and morphology. Its local intensity,
+intensity-volume histogram and 2D and 2.5D texture values pass too; all values are in
+`tests/reference/ibsi1_config_a.csv`.
 
 | Family | IBSI code | Feature | Reference | Tolerance | Result |
 |---|---|---|---|---|---|
@@ -330,17 +366,10 @@ configuration are 2D and 2.5D, which are not implemented).
 | histogram | VQB3 | minimum histogram gradient | -10100 | 100 | PASS |
 | histogram | RHQZ | minimum histogram gradient intensity | 24 | 0 | PASS |
 
-## Results on the IBSI 1 CT phantom, configurations B to E
+## Preparing the CT configurations
 
-| Config | Preparation | Passed | Families checked |
-|---|---|---|---|
-| B | 2D, 2 x 2 mm linear, -500..400 HU, 32 bins | 66 of 66 | statistics, histogram, morphology |
-| C | 3D, 2 mm linear, -1000..400 HU, 25 HU bins | 201 of 201 | those and all 3D textures |
-| D | 3D, 2 mm linear, 3 sigma, 32 bins | 202 of 202 | those and all 3D textures |
-| E | 3D, 2 mm cubic spline, -1000..400 HU and 3 sigma, 32 bins | 202 of 202 | those and all 3D textures |
-
-Not checked: the 2D and 2.5D texture values of configurations A and B. Settings:
-[docs/cli.md](docs/cli.md). Values and tolerances: `tests/reference/`.
+Options for configurations A to E: [docs/cli.md](docs/cli.md). Values and
+tolerances: `tests/reference/`.
 
 ## Comparison with PyRadiomics
 
@@ -361,17 +390,17 @@ Run time, median per case on one thread, images already loaded:
 
 | Family | radc (ms) | PyRadiomics (ms) | Ratio |
 |---|---|---|---|
-| firstorder | 85 | 233 | 2.7 |
-| shape | 97 | 355 | 3.7 |
-| glcm | 87 | 713 | 8.2 |
-| glrlm | 86 | 239 | 2.8 |
-| glszm | 84 | 233 | 2.8 |
-| ngtdm | 83 | 231 | 2.8 |
-| gldm | 86 | 232 | 2.7 |
-| one call, all | 117 | 927 | 7.9 |
+| firstorder | 88 | 235 | 2.7 |
+| shape | 99 | 352 | 3.6 |
+| glcm | 87 | 723 | 8.3 |
+| glrlm | 87 | 236 | 2.7 |
+| glszm | 88 | 232 | 2.6 |
+| ngtdm | 84 | 227 | 2.7 |
+| gldm | 85 | 227 | 2.7 |
+| one call, all | 129 | 928 | 7.2 |
 
 Median per case, one thread, images already loaded. In the last row radc computes
-202 values and PyRadiomics 107. Both crop to the ROI first. Each single-family time
+210 values and PyRadiomics 107. Both crop to the ROI first. Each single-family time
 includes the preparation every call repeats.
 
 Cases: 10 glioma and 10 meningioma, t1c, ROI 417 to 212699 voxels (median 27272).

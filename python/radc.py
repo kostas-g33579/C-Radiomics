@@ -18,7 +18,7 @@ import numpy as np
 
 __all__ = ["compute", "Feature", "Result", "RadcError"]
 
-_MAX_ROWS = 256       # RADC_MAX_ROWS
+_MAX_ROWS = 640       # RADC_MAX_ROWS
 _LOG_SIZE = 8192      # RADC_LOG_SIZE
 _ERROR_SIZE = 512
 
@@ -71,7 +71,7 @@ def _load():
         library.radc_features.restype = integer
         library.radc_features.argtypes = [
             _VOLUME, _VOLUME, size, size, size, double, double, double,
-            text, integer, double, double, integer, double, integer, integer,
+            text, text, integer, double, double, integer, double, integer, integer,
             double, double, double,
             double, integer, text, integer, ctypes.c_longlong,
             size, _VALUES, _STRINGS, _STRINGS, _STRINGS,
@@ -80,7 +80,7 @@ def _load():
     return _library
 
 
-def compute(image, mask, spacing, *, family=None, bin_number=None, bin_size=None,
+def compute(image, mask, spacing, *, family=None, texture=None, bin_number=None, bin_size=None,
             bin_min=None, bin_min_roi=False, ivh_bin_size=None, ivh_bin_number=None,
             round_intensities=False, reseg_min=None,
             reseg_max=None, reseg_sigma=None, interpolate_3d=None, interpolate_2d=None,
@@ -128,7 +128,7 @@ def compute(image, mask, spacing, *, family=None, bin_number=None, bin_size=None
     in_plane = interpolate_2d is not None
     status = _load().radc_features(
         image, mask, *image.shape, *map(float, spacing),
-        string(family), bin_number or 0, number(bin_size), number(bin_min),
+        string(family), string(texture), bin_number or 0, number(bin_size), number(bin_min),
         bool(bin_min_roi), number(ivh_bin_size), ivh_bin_number or 0,
         bool(round_intensities), number(reseg_min), number(reseg_max),
         number(reseg_sigma), number(interpolate_2d if in_plane else interpolate_3d),

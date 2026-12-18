@@ -20,8 +20,8 @@ In scope (v1):
 
 Out of scope (v1):
 - Image filters (IBSI 2) until M8; the Riesz transform stays deferred.
-- Until M7: 2D and 2.5D texture aggregation, and the intensity-volume histogram and
-  local intensity families.
+- Features without IBSI reference values (oriented bounding box, minimum volume
+  ellipsoid, area under the intensity-volume curve).
 - DICOM input. NIfTI only.
 - GPU code.
 
@@ -192,14 +192,15 @@ Status of every IBSI 1 family and aggregation method (IBSI codes in brackets):
 - [x] Intensity histogram, 3D.
 - [x] Intensity-volume histogram (6 values; AUC has no reference values).
 - [x] GLCM and GLRLM, 3D averaged (ITBB) and 3D merged (IAZD).
-- [ ] GLCM and GLRLM, 2D averaged (BTW3) and 2D slice-merged (SUJT).
-- [ ] GLCM and GLRLM, 2.5D direction-merged (JJUI) and 2.5D merged (ZW7Z).
+- [x] GLCM and GLRLM, 2D averaged (BTW3) and 2D slice-merged (SUJT).
+- [x] GLCM and GLRLM, 2.5D direction-merged (JJUI) and 2.5D merged (ZW7Z).
 - [x] GLSZM, GLDZM, NGTDM, NGLDM, 3D (KOBO).
-- [ ] GLSZM, GLDZM, NGTDM, NGLDM, 2D (8QNN) and 2.5D (62GR).
+- [x] GLSZM, GLDZM, NGTDM, NGLDM, 2D (8QNN) and 2.5D (62GR).
 
 Order: local intensity, intensity-volume histogram, 2D, 2.5D. Reference rows first,
 one family per commit. Test against the digital phantom and configurations A to E
 (the 2D and 2.5D values are those of A and B).
+Result (2026-12-18): all 1803 reference values of the feature chapter pass.
 Done when: every family and method with reference values PASS.
 
 ### M8. IBSI 2 convolutional filters

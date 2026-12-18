@@ -77,7 +77,8 @@ add_test(NAME ibsi1_digital_phantom
     --image ${PHANTOM}/image/phantom.nii.gz
     --mask ${PHANTOM}/mask/mask.nii.gz
     --reference ${CMAKE_SOURCE_DIR}/tests/reference/ibsi1_digital_phantom.csv
-    --bin-size 1 --bin-min-roi)
+    --bin-size 1 --bin-min-roi
+    -- --texture all)
 # IBSI configuration A: the first reference check of re-segmentation and binning.
 set(CT ${CMAKE_SOURCE_DIR}/data/ibsi_1_ct_radiomics_phantom)
 add_test(NAME ibsi1_config_a
@@ -88,10 +89,10 @@ add_test(NAME ibsi1_config_a
     --reference ${CMAKE_SOURCE_DIR}/tests/reference/ibsi1_config_a.csv
     --bin-size 25
     -- --bin-min -500 --round-intensities --reseg-min -500 --reseg-max 400
-    --max-pair-voxels 200000) # 114596 voxels, for the Moran and Geary references
+    --max-pair-voxels 200000 --texture all) # 114596 voxels, for the Moran and Geary references
 # Configurations B to E. CT intensities are rounded on loading and after interpolation.
 set(prepare_b --round-intensities --interpolate-2d 2 --interpolation linear
-    --reseg-min -500 --reseg-max 400 --bin-number 32)
+    --reseg-min -500 --reseg-max 400 --bin-number 32 --texture all)
 set(prepare_c --round-intensities --interpolate-3d 2 --interpolation linear
     --reseg-min -1000 --reseg-max 400 --bin-size 25 --bin-min -1000 --ivh-bin-size 2.5)
 set(prepare_d --round-intensities --interpolate-3d 2 --interpolation linear
@@ -145,4 +146,5 @@ add_test(NAME ibsi1_digital_phantom_fbn
     --image ${PHANTOM}/image/phantom.nii.gz
     --mask ${PHANTOM}/mask/mask.nii.gz
     --reference ${CMAKE_SOURCE_DIR}/tests/reference/ibsi1_digital_phantom.csv
-    --bin-number 6)
+    --bin-number 6
+    -- --texture all)

@@ -170,7 +170,7 @@ def main():
     options = ("--help", "--family", "--round-intensities", "--reseg-min", "--reseg-max",
                "--bin-number", "--bin-size", "--bin-min", "--bin-min-roi", "--max-levels",
                "--max-pair-voxels", "--reseg-sigma", "--interpolate-3d",
-               "--interpolate-2d", "--interpolation", "--ivh-bin-size", "--ivh-bin-number")
+               "--interpolate-2d", "--interpolation", "--ivh-bin-size", "--ivh-bin-number", "--texture")
     labels = {line.split(",")[0]
               for line in run("--bin-number", "6").stdout.splitlines()[1:]}
     check("aggregation codes", {label for label in labels if "/" in label} == {
@@ -199,6 +199,22 @@ def main():
               and len(r.stdout.splitlines()) == 7)
     r = run("--ivh-bin-size", "2", "--ivh-bin-number", "10")
     check("two ivh options", r.returncode == 2 and "exclude each other" in r.stderr)
+
+    # Texture aggregation: 3D by default, the others on request or by name.
+    def families_of(*options):
+        r = run("--bin-number", "6", *options)
+        return {line.split(",")[0] for line in r.stdout.splitlines()[1:]
+                if line.startswith(("glcm", "glrlm", "glszm", "gldzm", "ngtdm", "ngldm"))}
+
+    counts = {None: 8, "3d": 8, "2d": 8, "2.5d": 8, "all": 24}
+    for value, expected in counts.items():
+        options = () if value is None else ("--texture", value)
+        check("--texture %s" % value, len(families_of(*options)) == expected)
+    for label in families_of("--texture", "all"):
+        name = label.split("/")[0]
+        check("help and docs list " + name, name in shown.stdout and label in reference)
+    check("by name", families_of("--family", "glszm_2d") == {"glszm_2d/8QNN"})
+    check("bad texture", run("--texture", "4d").returncode == 2)
 
     # A set minimum above the data is an error, with no partial CSV.
     r = run("--bin-size", "1", "--bin-min", "2")

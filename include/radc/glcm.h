@@ -7,8 +7,12 @@
 #define RADC_GLCM_MAX_LEVELS 4096
 
 typedef enum {
-    RADC_GLCM_3D_AVERAGED, /* ITBB: features per direction, then their mean */
-    RADC_GLCM_3D_MERGED    /* IAZD: one matrix from all directions */
+    RADC_GLCM_3D_AVERAGED,           /* ITBB: features per direction, then their mean */
+    RADC_GLCM_3D_MERGED,             /* IAZD: one matrix from all directions */
+    RADC_GLCM_2D_AVERAGED,           /* BTW3: per slice and direction, then the mean */
+    RADC_GLCM_2D_SLICE_MERGED,       /* SUJT: per slice, then the mean over slices */
+    RADC_GLCM_25D_DIRECTION_MERGED,  /* JJUI: per direction, then their mean */
+    RADC_GLCM_25D_MERGED             /* ZW7Z: one matrix from all slices */
 } radc_glcm_method;
 
 /*
@@ -45,7 +49,8 @@ typedef struct {
 
 /*
  * 'volume' holds nx * ny * nz grey levels in 1..ng, x fastest, and 0 outside the
- * ROI. Symmetric matrices, distance 1, 13 directions. Fails if ng is above
+ * ROI. Symmetric matrices, distance 1; 13 directions, or the 4 in-plane ones for 2D
+ * and 2.5D. A matrix without any pair is left out of a mean. Fails if ng is above
  * 'max_levels'.
  */
 int radc_glcm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int ng,
