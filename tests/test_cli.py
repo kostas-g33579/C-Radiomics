@@ -195,6 +195,7 @@ def main():
                "--interpolate-2d", "--interpolation", "--ivh-bin-size", "--ivh-bin-number", "--texture", "--filter", "--mean-support", "--log-sigma", "--log-cutoff", "--wavelet-family", "--wavelet-subband",
                "--wavelet-level", "--rotation-invariant", "--pooling",
                "--laws-kernels", "--laws-energy",
+               "--gabor-sigma", "--gabor-lambda", "--gabor-gamma", "--gabor-theta", "--gabor-theta-step",
                "--filter-dims", "--boundary", "--write-response", "--response-type")
     labels = {line.split(",")[0]
               for line in run("--bin-number", "6").stdout.splitlines()[1:]}
@@ -264,6 +265,16 @@ def main():
             (("--wavelet-level", "1"), "--wavelet-level needs --filter wavelet"),
             (("--filter", "laws") + whole[4:], "--filter laws needs --laws-kernels"),
             (("--laws-energy", "7"), "--laws-energy needs --filter laws"),
+            (("--gabor-sigma", "4"), "--gabor-sigma needs --filter gabor"),
+            (whole + ("--gabor-theta", "1"), "--gabor-theta does not belong to --filter mean"),
+            (("--filter", "gabor", "--gabor-sigma", "4") + whole[4:],
+             "needs --gabor-sigma, --gabor-lambda, --gabor-gamma"),
+            (("--filter", "gabor", "--gabor-sigma", "4", "--gabor-lambda", "4",
+              "--gabor-gamma", "1") + whole[4:], "needs --gabor-theta, or"),
+            (("--filter", "gabor", "--gabor-sigma", "4", "--gabor-lambda", "4",
+              "--gabor-gamma", "1", "--rotation-invariant", "--pooling", "max",
+              "--gabor-theta-step", "1") + whole[4:], "must divide a full turn"),
+            (("--filter", "gabor", "--gabor-theta", "pi/0") + whole[4:], "is not a valid value"),
             (whole + ("--laws-energy", "7"), "--laws-energy does not belong to --filter mean"),
             (("--filter", "laws", "--laws-kernels", "L5E5E5", "--laws-energy", "-1") + whole[4:],
              "is not a valid value"),

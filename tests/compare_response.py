@@ -44,6 +44,13 @@ def laws(kernels, padding, dims="3d", pooled=False, energy=None):
             + (["--laws-energy", str(energy)] if energy is not None else []))
 
 
+def gabor(sigma, lam, gamma, padding, dims="2d", theta=None, step=None):
+    return (["--filter", "gabor", "--gabor-sigma", str(sigma), "--gabor-lambda", str(lam),
+             "--gabor-gamma", str(gamma), "--filter-dims", dims, "--boundary", padding]
+            + (["--gabor-theta", theta] if theta else
+               ["--rotation-invariant", "--gabor-theta-step", step, "--pooling", "average"]))
+
+
 # filter -> (test id of the IBSI 2 manual, digital phantom, radc options)
 TESTS = {
     "mean": [("1.a.1", "checkerboard", mean("zero")),
@@ -63,6 +70,10 @@ TESTS = {
              ("3.c.1", "checkerboard", laws("L5S5", "mirror", "2d")),
              ("3.c.2", "checkerboard", laws("L5S5", "mirror", "2d", pooled=True)),
              ("3.c.3", "checkerboard", laws("L5S5", "mirror", "2d", pooled=True, energy=7))],
+    "gabor": [("4.a.1", "impulse", gabor(10, 4, 0.5, "zero", theta="pi/3")),
+              ("4.a.2", "impulse", gabor(10, 4, 0.5, "zero", "3d", step="pi/4")),
+              ("4.b.1", "sphere", gabor(20, 8, 2.5, "mirror", theta="5pi/4")),
+              ("4.b.2", "sphere", gabor(20, 8, 2.5, "mirror", "3d", step="pi/8"))],
     "wavelet": [("5.a.1", "impulse", wavelet("db2", "LHL", 1, "zero")),
                 ("5.a.2", "impulse", wavelet("db2", "LHL", 1, "zero", True)),
                 ("6.a.1", "sphere", wavelet("coif1", "HHL", 1, "periodic")),

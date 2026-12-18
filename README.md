@@ -6,7 +6,7 @@ the IBSI reference values.
 
 Status: every IBSI 1 feature that has a reference value is implemented, in every
 aggregation method, and passes. See [IBSI 1 coverage](#ibsi-1-coverage). Of the IBSI
-2 filters, mean, Laplacian of Gaussian, Laws and separable wavelets are done (phase 1 and 2); the others are planned
+2 filters, mean, Laplacian of Gaussian, Laws, Gabor and separable wavelets are done (phase 1 and 2); the others are planned
 (docs/PLAN.md, M8).
 License: MIT for the code. The CT phantom reference values and golden file are for
 non-commercial use only (CC BY-NC 3.0); see THIRD_PARTY_NOTICES.md.
@@ -434,6 +434,17 @@ AMD Ryzen 7 7700, WSL2, release build. Filtering only, without reading or featur
 | Dense 3D convolution, the test reference | 9.0 s |
 
 The largest voxel difference between them is 2.8e-12, on values up to 631.
+
+Gabor, sigma 5 mm, lambda 2 mm, gamma 1.5, axial planes, on the CT phantom as it is
+(204 x 201 x 60 voxels, kernel 205 x 201), mirror padding, same machine.
+
+| Version | Orientations | Time |
+|---|---|---|
+| Through the FFT, used by `radc` | 1 | 0.22 s |
+| Through the FFT, used by `radc` | 16, pooled (8 computed) | 0.98 s |
+| Direct convolution, the test reference | 1 | 59 s |
+
+The largest voxel difference between direct and FFT is 9.1e-12, on values up to 2120.
 
 ## Data
 

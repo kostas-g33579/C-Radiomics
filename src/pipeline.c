@@ -392,7 +392,8 @@ static int padding_of(const char *name)
 
 void radc_settings_default(radc_settings *o)
 {
-    *o = (radc_settings){.width = NAN, .minimum = NAN, .ivh_width = NAN, .log_sigma = NAN, .log_cutoff = NAN, .laws_energy = -1, .max_levels = RADC_GLCM_MAX_LEVELS,
+    *o = (radc_settings){.width = NAN, .minimum = NAN, .ivh_width = NAN, .log_sigma = NAN, .log_cutoff = NAN, .laws_energy = -1, .gabor_sigma = NAN, .gabor_lambda = NAN, .gabor_gamma = NAN,
+        .gabor_theta = NAN, .gabor_theta_step = NAN, .max_levels = RADC_GLCM_MAX_LEVELS,
                          .max_pair_voxels = RADC_MAX_PAIR_VOXELS,
                          .reseg_min = NAN, .reseg_max = NAN,
                          .reseg_sigma = NAN, .spacing = NAN};
@@ -432,7 +433,11 @@ int radc_settings_check(const radc_settings *o, char *err, size_t errlen)
     int rotation_option = o->rotation_invariant || o->pooling;
     int laws = filtering && strcmp(o->filter, "laws") == 0;
     int laws_option = o->laws_kernels || o->laws_energy >= 0;
-    if (filtering && !mean && !log_filter && !wavelet && !laws)
+    int gabor = filtering && strcmp(o->filter, "gabor") == 0;
+    int gabor_option = !isnan(o->gabor_sigma) || !isnan(o->gabor_lambda) ||
+                       !isnan(o->gabor_gamma) || !isnan(o->gabor_theta) ||
+                       !isnan(o->gabor_theta_step);
+    if (filtering && !mean && !log_filter && !wavelet && !laws && !gabor)
         return radc_fail(err, errlen, "unknown filter %s", o->filter);
     if (mean && (o->mean_support == 0 || !o->filter_dims || !o->boundary))
         return radc_fail(err, errlen, "--filter mean needs --mean-support, --filter-dims "
@@ -448,13 +453,37 @@ int radc_settings_check(const radc_settings *o, char *err, size_t errlen)
     if (laws && (!o->laws_kernels || !o->filter_dims || !o->boundary))
         return radc_fail(err, errlen, "--filter laws needs --laws-kernels, --filter-dims "
                                       "and --boundary");
-    if (!filtering && (wavelet_option || rotation_option || laws_option))
-        return radc_fail(err, errlen, "laws, wavelet and rotation options need --filter");
+    if (gabor && (isnan(o->gabor_sigma) || isnan(o->gabor_lambda) ||
+                  isnan(o->gabor_gamma) || !o->filter_dims || !o->boundary))
+        return radc_fail(err, errlen, "--filter gabor needs --gabor-sigma, --gabor-lambda, "
+                         "--gabor-gamma, --filter-dims and --boundary");
+    if (gabor && !o->rotation_invariant &&
+        (isnan(o->gabor_theta) || !isnan(o->gabor_theta_step)))
+        return radc_fail(err, errlen, "--filter gabor needs --gabor-theta, or "
+                         "--rotation-invariant with --gabor-theta-step and --pooling");
+    if (gabor && o->rotation_invariant &&
+        (!isnan(o->gabor_theta) || isnan(o->gabor_theta_step)))
+        return radc_fail(err, errlen, "with --rotation-invariant, --filter gabor needs "
+                         "--gabor-theta-step and takes no --gabor-theta");
+    if (!filtering && (wavelet_option || rotation_option || laws_option || gabor_option))
+        return radc_fail(err, errlen, "gabor, laws, wavelet and rotation options need "
+                                      "--filter");
+    if (!gabor && gabor_option)
+        return radc_fail(err, errlen, "--gabor-... options belong to --filter gabor");
+    if (gabor && !isnan(o->gabor_theta_step)) {
+        double turns = 2.0 * acos(-1.0) / o->gabor_theta_step;
+        if (!(turns >= 0.999 && turns <= 3600.5 && fabs(turns - floor(turns + 0.5)) < 1e-3))
+            return radc_fail(err, errlen, "--gabor-theta-step must divide a full turn, "
+                             "such as pi/8");
+    }
+    if (gabor && !(o->gabor_sigma > 0 && o->gabor_lambda > 0 && o->gabor_gamma > 0))
+        return radc_fail(err, errlen, "--gabor-sigma, --gabor-lambda and --gabor-gamma "
+                                      "must be above 0");
     if (!laws && laws_option)
         return radc_fail(err, errlen, "--laws-... options belong to --filter laws");
     if (!wavelet && wavelet_option)
         return radc_fail(err, errlen, "--wavelet-... options belong to --filter wavelet");
-    if (!wavelet && !laws && rotation_option)
+    if (!wavelet && !laws && !gabor && rotation_option)
         return radc_fail(err, errlen, "--rotation-invariant and --pooling do not belong to "
                          "--filter %s", o->filter);
     if (!o->rotation_invariant != !o->pooling)
@@ -731,6 +760,22 @@ static int filter(const radc_settings *o, const radc_image *img, radc_image *res
              energy, o->pooling ? "rotation invariant, " : "one orientation",
              o->pooling ? o->pooling : "", o->pooling ? " pooling" : "", dims,
              o->boundary);
+    } else if (strcmp(o->filter, "gabor") == 0) {
+        radc_gabor g = {o->gabor_sigma, o->gabor_lambda, o->gabor_gamma, o->gabor_theta, 0,
+                        pooling_of(o), 0};
+        if (o->rotation_invariant)
+            g.orientations = (int)floor(2.0 * acos(-1.0) / o->gabor_theta_step + 0.5);
+        if (radc_filter_gabor(img, &g, in_plane, padding, response, err, errlen) != 0)
+            return -1;
+        char turn[64];
+        if (g.orientations)
+            snprintf(turn, sizeof turn, "%d orientations, %s pooling", g.orientations,
+                     o->pooling);
+        else
+            snprintf(turn, sizeof turn, "theta %.10g", g.theta);
+        note(log, "radc: filter: Gabor, sigma %.10g mm, lambda %.10g mm, gamma %.10g, %s, "
+                  "%s, %s padding\n", g.sigma, g.lambda, g.gamma, turn,
+             in_plane ? "2D" : "3 orthogonal planes", o->boundary);
     } else {
         size_t size[3];
         if (radc_filter_log(img, o->log_sigma, o->log_cutoff, in_plane, padding,

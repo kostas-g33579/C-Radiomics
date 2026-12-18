@@ -218,7 +218,7 @@ static void test_bindings(void)
     char err[256] = "", log[RADC_LOG_SIZE];
 
 #define FEATURES(capacity, bins, log_size)                                            \
-    radc_features(image, mask, 4, 1, 1, 1, 1, 1, "intensity_histogram", NULL, NULL, 0, NAN, NAN, NULL, NULL, NULL, NULL, 0, 0, NULL, NULL, -1, bins, NAN,    \
+    radc_features(image, mask, 4, 1, 1, 1, 1, 1, "intensity_histogram", NULL, NULL, 0, NAN, NAN, NULL, NULL, NULL, NULL, 0, 0, NULL, NULL, -1, NAN, NAN, NAN, NAN, NAN, bins, NAN,    \
                   NAN, 0, NAN, 0, 0, NAN, NAN, NAN, NAN, 0, NULL, 0, -1, capacity, values,    \
                   families, names, codes, &count, &partial, log, log_size, err,       \
                   sizeof err)
@@ -666,6 +666,45 @@ static void test_fft_convolution(void)
     radc_conv_free(c);
 }
 
+static void test_gabor_filter(void)
+{
+    /* FFT against direct, uneven sizes, every boundary, one and pooled orientations. */
+    enum { N = 7 * 6 * 5 };
+    double v[N];
+    radc_image img = {7, 6, 5, {1.5, 1.5, 1.5}, v, {0}}, a, b;
+    uint32_t seed = 13;
+    char err[256];
+    for (int i = 0; i < N; i++) {
+        seed = seed * 1664525u + 1013904223u;
+        v[i] = (seed >> 8) % 2000 - 1000.0;
+    }
+    for (int p = RADC_PAD_ZERO; p <= RADC_PAD_MIRROR; p++)
+        for (int in_plane = 0; in_plane < 2; in_plane++)
+            for (int pooled = 0; pooled < 2; pooled++) {
+                radc_gabor g = {4.0, 3.0, 0.5, 1.0, pooled ? 8 : 0,
+                                pooled ? RADC_POOL_MAX : RADC_POOL_NONE, 0};
+                CHECK(radc_filter_gabor(&img, &g, in_plane, (radc_padding)p, &a, err,
+                                        sizeof err) == 0);
+                g.direct = 1;
+                CHECK(radc_filter_gabor(&img, &g, in_plane, (radc_padding)p, &b, err,
+                                        sizeof err) == 0);
+                double difference = 0.0, largest = 0.0;
+                for (int i = 0; a.data && b.data && i < N; i++) {
+                    largest = fmax(largest, fabs(b.data[i]));
+                    difference = fmax(difference, fabs(a.data[i] - b.data[i]));
+                }
+                CHECK(largest > 1.0 && difference < 1e-11 * largest);
+                radc_image_free(&a);
+                radc_image_free(&b);
+            }
+
+    radc_gabor bad = {4.0, 0.0, 0.5, 0.0, 0, RADC_POOL_NONE, 0};
+    CHECK(radc_filter_gabor(&img, &bad, 1, RADC_PAD_ZERO, &a, err, sizeof err) == -1);
+    bad.lambda = 3.0;
+    bad.orientations = 8; /* without pooling */
+    CHECK(radc_filter_gabor(&img, &bad, 1, RADC_PAD_ZERO, &a, err, sizeof err) == -1);
+}
+
 static void test_mean_filter(void)
 {
     /* One row 1 2 3 4, support 3: the two ends show each padding. */
@@ -1108,6 +1147,7 @@ int main(void)
     test_log_filter();
     test_wavelet_filter();
     test_laws_filter();
+    test_gabor_filter();
     test_discretise();
     test_bin_edges();
     test_histogram();

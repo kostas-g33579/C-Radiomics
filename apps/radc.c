@@ -45,7 +45,7 @@ static const char HELP[] =
 /* The rest of the help: one literal may hold 4095 characters only. */
 static const char HELP_FILTERS[] =
 "  image filter, at most one; the features are then those of the filtered image:\n"
-"  --filter NAME         mean, log, laws or wavelet; needs --filter-dims,\n"
+"  --filter NAME         mean, log, laws, gabor or wavelet; needs --filter-dims,\n"
 "                        --boundary and the options that start with its name\n"
 "  --mean-support M      mean filter: voxels per axis, an odd number\n"
 "  --log-sigma S         LoG: scale in mm\n"
@@ -55,7 +55,12 @@ static const char HELP_FILTERS[] =
 "  --wavelet-level J     decomposition level, from 1\n"
 "  --laws-kernels K      one of L3 L5 E3 E5 S3 S5 W5 R5 per axis, such as E5L5S5\n"
 "  --laws-energy D       Laws: texture energy image, distance D in voxels\n"
-"  --rotation-invariant  laws, wavelet: pool all rotations; needs --pooling\n"
+"  --gabor-sigma S       Gabor: scale in mm\n"
+"  --gabor-lambda L      Gabor: wavelength in mm\n"
+"  --gabor-gamma G       Gabor: spatial aspect ratio\n"
+"  --gabor-theta A       Gabor: orientation in radians, such as 0.5 or 5pi/4\n"
+"  --gabor-theta-step A  Gabor, pooled: step between orientations, such as pi/8\n"
+"  --rotation-invariant  gabor, laws, wavelet: pool all rotations; needs --pooling\n"
 "  --pooling P           average, max or min\n"
 "  --filter-dims D       2d (within slices) or 3d\n"
 "  --boundary B          padding: zero, nearest, periodic or mirror\n"
@@ -114,6 +119,31 @@ static int parse_number(const char *s, double *out)
     char *end;
     *out = strtod(s, &end);
     return end != s && *end == '\0' && isfinite(*out) ? 0 : -1;
+}
+
+/* Radians: a number, or a multiple of pi such as "pi/8", "5pi/4" or "-pi/2". */
+static int parse_angle(const char *s, double *out)
+{
+    const char *pi = strstr(s, "pi");
+    if (!pi)
+        return parse_number(s, out);
+    double factor = 1.0, divisor = 1.0;
+    char *end;
+    if (pi == s + 1 && *s == '-')
+        factor = -1.0;
+    else if (pi != s) {
+        factor = strtod(s, &end);
+        if (end != pi)
+            return -1;
+    }
+    if (pi[2] == '/') {
+        if (parse_number(pi + 3, &divisor) != 0 || divisor == 0)
+            return -1;
+    } else if (pi[2] != '\0') {
+        return -1;
+    }
+    *out = factor * acos(-1.0) / divisor;
+    return isfinite(*out) ? 0 : -1;
 }
 
 /* A whole number from 1 to RADC_MAX_LEVELS. */
@@ -210,6 +240,9 @@ static int parse_options(int argc, char **argv, options *o, char *err, size_t er
             strcmp(name, "--wavelet-family") != 0 && strcmp(name, "--wavelet-subband") != 0 &&
             strcmp(name, "--wavelet-level") != 0 && strcmp(name, "--pooling") != 0 &&
             strcmp(name, "--laws-kernels") != 0 && strcmp(name, "--laws-energy") != 0 &&
+            strcmp(name, "--gabor-sigma") != 0 && strcmp(name, "--gabor-lambda") != 0 &&
+            strcmp(name, "--gabor-gamma") != 0 && strcmp(name, "--gabor-theta") != 0 &&
+            strcmp(name, "--gabor-theta-step") != 0 &&
             strcmp(name, "--write-response") != 0 && strcmp(name, "--response-type") != 0) {
             snprintf(err, errlen, "unknown option %s", name);
             return -1;
@@ -288,6 +321,18 @@ static int parse_options(int argc, char **argv, options *o, char *err, size_t er
             o->settings.interpolation = value;
             continue;
         }
+        if (strcmp(name, "--gabor-theta") == 0 || strcmp(name, "--gabor-theta-step") == 0) {
+            int step = strcmp(name, "--gabor-theta-step") == 0;
+            if (parse_angle(value, &number) != 0 || (step && !(number > 0))) {
+                snprintf(err, errlen, "%s: '%s' is not a valid value", name, value);
+                return -1;
+            }
+            if (step)
+                o->settings.gabor_theta_step = number;
+            else
+                o->settings.gabor_theta = number;
+            continue;
+        }
         int valid = parse_number(value, &number) == 0;
         if (valid && (strcmp(name, "--interpolate-3d") == 0 ||
                       strcmp(name, "--interpolate-2d") == 0)) {
@@ -309,6 +354,12 @@ static int parse_options(int argc, char **argv, options *o, char *err, size_t er
             if (valid)
                 o->settings.laws_energy = (int)number;
         }
+        else if (valid && strcmp(name, "--gabor-sigma") == 0)
+            valid = (o->settings.gabor_sigma = number) > 0;
+        else if (valid && strcmp(name, "--gabor-lambda") == 0)
+            valid = (o->settings.gabor_lambda = number) > 0;
+        else if (valid && strcmp(name, "--gabor-gamma") == 0)
+            valid = (o->settings.gabor_gamma = number) > 0;
         else if (valid && strcmp(name, "--wavelet-level") == 0)
             valid = parse_count(number, &o->settings.wavelet_level) == 0;
         else if (valid && strcmp(name, "--mean-support") == 0)

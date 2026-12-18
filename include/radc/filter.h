@@ -74,4 +74,23 @@ int radc_filter_laws(const radc_image *in, const char *kernels, int energy,
                      int in_plane, radc_padding padding, radc_pooling pooling,
                      radc_image *out, char *err, size_t errlen);
 
+/* Settings of a Gabor filter (Q88H). */
+typedef struct {
+    double sigma, lambda;  /* scale and wavelength in mm */
+    double gamma;          /* spatial aspect ratio */
+    double theta;          /* orientation in radians, when 'orientations' is 0 */
+    int orientations;      /* 0, or that many, evenly spaced over a full turn */
+    radc_pooling pooling;  /* over the orientations; NONE when there is one */
+    int direct;            /* convolve directly instead of through the FFT; for tests */
+} radc_gabor;
+
+/*
+ * The modulus of the response to the complex 2D Gabor kernel (IBSI 2 equation 4.3),
+ * not normalised, whose side along each axis is that of the image, plus one if even.
+ * With 'in_plane' each axial slice is filtered; otherwise the filter is applied in the
+ * three orthogonal planes (x y, x z, y z; the first is k1) and the results averaged.
+ */
+int radc_filter_gabor(const radc_image *in, const radc_gabor *gabor, int in_plane,
+                      radc_padding padding, radc_image *out, char *err, size_t errlen);
+
 #endif

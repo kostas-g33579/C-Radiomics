@@ -1,4 +1,6 @@
+#include <stdio.h>
 #include "radc/bindings.h"
+#include "radc/filter.h"
 #include "radc/pipeline.h"
 #include "error.h"
 
@@ -32,6 +34,8 @@ int radc_features(const double *image, const double *mask,
                   const char *wavelet_family, const char *wavelet_subband,
                   int wavelet_level, int rotation_invariant, const char *pooling,
                   const char *laws_kernels, int laws_energy,
+                  double gabor_sigma, double gabor_lambda, double gabor_gamma,
+                  double gabor_theta, double gabor_theta_step,
                   int bin_number, double bin_size, double bin_min,
                   int bin_min_roi, double ivh_bin_size, int ivh_bin_number,
                   int round_intensities, double reseg_min,
@@ -69,6 +73,11 @@ int radc_features(const double *image, const double *mask,
     s.pooling = pooling;
     s.laws_kernels = laws_kernels;
     s.laws_energy = laws_energy;
+    s.gabor_sigma = gabor_sigma;
+    s.gabor_lambda = gabor_lambda;
+    s.gabor_gamma = gabor_gamma;
+    s.gabor_theta = gabor_theta;
+    s.gabor_theta_step = gabor_theta_step;
     s.boundary = boundary;
     s.bins = bin_number;
     s.width = bin_size;
@@ -114,4 +123,32 @@ int radc_features(const double *image, const double *mask,
     radc_image_free(&img);
     radc_image_free(&roi);
     return status;
+}
+
+int radc_gabor_response(const double *image, size_t nx, size_t ny, size_t nz,
+                        double sx, double sy, double sz, double sigma, double lambda,
+                        double gamma, double theta, int orientations, const char *pooling,
+                        const char *filter_dims, const char *boundary, int direct,
+                        double *response, char *err, size_t errlen)
+{
+    static const char *const PADDINGS[] = {"zero", "nearest", "periodic", "mirror"};
+    static const char *const POOLINGS[] = {"average", "max", "min"};
+    radc_gabor g = {sigma, lambda, gamma, theta, orientations, RADC_POOL_NONE, direct};
+    int padding = 0;
+    while (padding < 4 && strcmp(boundary, PADDINGS[padding]) != 0)
+        padding++;
+    for (int k = 0; pooling && k < 3; k++)
+        if (strcmp(pooling, POOLINGS[k]) == 0)
+            g.pooling = (radc_pooling)(RADC_POOL_AVERAGE + k);
+    if (padding == 4) {
+        snprintf(err, errlen, "unknown boundary mode");
+        return -1;
+    }
+    radc_image in = {nx, ny, nz, {sx, sy, sz}, (double *)image, {0}}, out;
+    if (radc_filter_gabor(&in, &g, strcmp(filter_dims, "2d") == 0, (radc_padding)padding,
+                          &out, err, errlen) != 0)
+        return -1;
+    memcpy(response, out.data, nx * ny * nz * sizeof *response);
+    radc_image_free(&out);
+    return 0;
 }

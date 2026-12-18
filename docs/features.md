@@ -75,6 +75,23 @@ appendix A. Coefficients: `dec_lo` and `dec_hi` of PyWavelets 1.8.0.
 
 Passes the phase 1 maps 5.a.1 to 7.a.2 and the phase 2 values 6.A to 7.B.
 
+### Gabor (Q88H)
+
+Source: IBSI 2 reference manual (arXiv:2006.05470), section 4.5, equations 4.3 and 4.5.
+
+- The complex kernel of equation 4.3, not normalised; the response is the modulus.
+- sigma and lambda are in mm and divided by the voxel spacing.
+- The kernel has the size of the image along each axis of the plane, plus one if even.
+- k1 is the first axis of the plane; theta is as in the manual's rotation matrix.
+- `--filter-dims 2d` filters the axial planes. `3d` filters the three orthogonal
+  planes (x y, x z, y z) and averages the three responses (section 4.5).
+- With `--rotation-invariant`, the orientations are 0, step, 2 step, ... over a full
+  turn. A response at theta + pi has the same modulus, so half are computed.
+- Filtering uses the FFT. The direct convolution stays in the library as the test
+  reference: both agree within rounding on all IBSI 2 phantoms and boundary modes.
+
+Passes the phase 1 maps 4.a.1 to 4.b.2 and the phase 2 values 5.A and 5.B.
+
 ## FFT
 
 The transform is pocketfft's (`include/radc/fft.h`), for any size. Convolution

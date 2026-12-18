@@ -11,7 +11,7 @@
  *               Neither array is changed.
  * sx, sy, sz    voxel spacing in mm.
  * settings      as radc_settings in radc/pipeline.h. "Not given" is NaN for a
- *               double (also log_sigma and log_cutoff), 0 for bin_number, ivh_bin_number and max_levels (default limit), -1 for
+ *               double (also log_sigma, log_cutoff and the gabor_ values), 0 for bin_number, ivh_bin_number and max_levels (default limit), -1 for
  *               max_pair_voxels (default limit) and laws_energy (no energy map), NULL for family, texture, filter, filter_dims, wavelet_family, wavelet_subband, pooling, laws_kernels,
  *               boundary and interpolation.
  * values, families, names, codes
@@ -37,6 +37,8 @@ int radc_features(const double *image, const double *mask,
                   const char *wavelet_family, const char *wavelet_subband,
                   int wavelet_level, int rotation_invariant, const char *pooling,
                   const char *laws_kernels, int laws_energy,
+                  double gabor_sigma, double gabor_lambda, double gabor_gamma,
+                  double gabor_theta, double gabor_theta_step,
                   int bin_number, double bin_size, double bin_min,
                   int bin_min_roi, double ivh_bin_size, int ivh_bin_number,
                   int round_intensities, double reseg_min,
@@ -46,5 +48,17 @@ int radc_features(const double *image, const double *mask,
                   const char **families, const char **names, const char **codes,
                   size_t *count, int *partial, char *log, size_t loglen,
                   char *err, size_t errlen);
+
+/*
+ * The Gabor response map alone, for tests: it can force the direct convolution.
+ * 'image' and 'response' hold nx * ny * nz values, x fastest. 'orientations' is 0 for
+ * the single 'theta'; 'pooling' is then NULL, else "average", "max" or "min".
+ * 'filter_dims' is "2d" or "3d" and 'boundary' as for --boundary. Returns 0 or -1.
+ */
+int radc_gabor_response(const double *image, size_t nx, size_t ny, size_t nz,
+                        double sx, double sy, double sz, double sigma, double lambda,
+                        double gamma, double theta, int orientations, const char *pooling,
+                        const char *filter_dims, const char *boundary, int direct,
+                        double *response, char *err, size_t errlen);
 
 #endif

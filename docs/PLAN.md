@@ -243,7 +243,7 @@ Tasks, in this order, one filter family per commit:
       arrays, sizes that are not powers of 2 included. FFT convolution: pad with the
       --boundary mode by half the kernel width, zero-pad, crop; tested equal to
       direct convolution for every mode.
-- [ ] Gabor. Direct filtering first, as the reference, then the FFT path; both must
+- [x] Gabor: maps 4.a.1 to 4.b.2 and values 5.A and 5.B. Direct filtering first, as the reference, then the FFT path; both must
       agree within floating-point error on all phase 1 phantoms and boundary modes.
       FFT is used by default; direct stays for tests only. Timing of both in README.
 - [ ] Non-separable wavelets (Simoncelli), in the frequency domain as the manual

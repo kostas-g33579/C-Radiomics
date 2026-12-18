@@ -1,6 +1,7 @@
 /* Definitions: IBSI 2 reference manual, arXiv:2006.05470. */
 #include "radc/filter.h"
 #include "error.h"
+#include "fft_convolve.h"
 #include "padding.h"
 
 #include <math.h>
@@ -524,5 +525,166 @@ int radc_filter_laws(const radc_image *in, const char *kernels, int energy,
     free(kernel);
     free(line);
     free(term);
+    return 0;
+}
+
+#define MAX_ORIENTATIONS 3600
+
+/* Equation 4.3 on a grid of m1 x m2 around its centre; k1 is the first index. */
+static void gabor_kernel(double sigma, double lambda, double gamma, double theta,
+                         long m1, long m2, double *kernel)
+{
+    for (long j = 0; j < m2; j++)
+        for (long i = 0; i < m1; i++) {
+            double k1 = (double)(i - m1 / 2), k2 = (double)(j - m2 / 2);
+            double r1 = cos(theta) * k1 + sin(theta) * k2;
+            double r2 = sin(theta) * k1 - cos(theta) * k2;
+            double envelope = exp(-(r1 * r1 + gamma * gamma * r2 * r2) /
+                                  (2.0 * sigma * sigma));
+            double phase = 2.0 * PI * r1 / lambda;
+            kernel[2 * (j * m1 + i)] = envelope * cos(phase);
+            kernel[2 * (j * m1 + i) + 1] = envelope * sin(phase);
+        }
+}
+
+/* Direct convolution of the padded plane 'e', (n1 + m1 - 1) wide, with a kernel. */
+static void convolve_plane(const double *e, long n1, long n2, long m1, long m2,
+                           const double *kernel, double *out)
+{
+    long width = n1 + m1 - 1;
+    for (long y = 0; y < n2; y++)
+        for (long x = 0; x < n1; x++) {
+            double re = 0.0, im = 0.0;
+            for (long j = 0; j < m2; j++) {
+                const double *row = e + (y + m2 - 1 - j) * width + x + m1 - 1;
+                const double *g = kernel + 2 * j * m1;
+                for (long i = 0; i < m1; i++) {
+                    re += g[2 * i] * row[-i];
+                    im += g[2 * i + 1] * row[-i];
+                }
+            }
+            out[2 * (y * n1 + x)] = re;
+            out[2 * (y * n1 + x) + 1] = im;
+        }
+}
+
+/*
+ * Filters every slice of the plane of axes 'a' and 'b' and adds 'share' times the
+ * pooled moduli to 'sum'.
+ */
+static int gabor_planes(const radc_image *in, const radc_gabor *g, int a, int b,
+                        radc_padding padding, int count, double share, double *sum)
+{
+    const size_t dim[3] = {in->nx, in->ny, in->nz};
+    const size_t stride[3] = {1, in->nx, in->nx * in->ny};
+    int c = 3 - a - b;
+    long n1 = (long)dim[a], n2 = (long)dim[b];
+    long m1 = n1 | 1, m2 = n2 | 1; /* equation 4.5 */
+    size_t pixels = (size_t)(n1 * n2), taps = (size_t)(m1 * m2);
+    /* Within one plane the spacing is that of its first axis (checked equal). */
+    double sigma = g->sigma / fabs(in->spacing[a]);
+    double lambda = g->lambda / fabs(in->spacing[a]);
+
+    radc_conv *conv = g->direct ? NULL : radc_conv_new(n1, n2, m1, m2);
+    if (!g->direct && !conv)
+        return -1;
+    size_t each = conv ? radc_conv_length(conv) : 2 * taps;
+    size_t extended = (size_t)((n1 + m1 - 1) * (n2 + m2 - 1));
+
+    double *kernels = malloc((size_t)count * each * sizeof *kernels);
+    double *kernel = malloc(2 * taps * sizeof *kernel);
+    double *plane = malloc(pixels * sizeof *plane);
+    double *image = malloc((conv ? each : extended) * sizeof *image);
+    double *work = conv ? malloc(each * sizeof *work) : NULL;
+    double *response = malloc(2 * pixels * sizeof *response);
+    double *modulus = malloc(pixels * sizeof *modulus);
+    double *pooled = malloc(pixels * sizeof *pooled);
+    int status = kernels && kernel && plane && image && (!conv || work) && response &&
+                         modulus && pooled ? 0 : -1;
+
+    for (int o = 0; status == 0 && o < count; o++) {
+        double theta = g->orientations ? 2.0 * PI * o / g->orientations : g->theta;
+        gabor_kernel(sigma, lambda, g->gamma, theta, m1, m2, kernel);
+        if (conv)
+            status = radc_conv_kernel(conv, kernel, kernels + o * each);
+        else
+            memcpy(kernels + o * each, kernel, 2 * taps * sizeof *kernel);
+    }
+
+    for (size_t s = 0; status == 0 && s < dim[c]; s++) {
+        const double *slice = in->data + s * stride[c];
+        for (long y = 0; y < n2; y++)
+            for (long x = 0; x < n1; x++)
+                plane[y * n1 + x] = slice[(size_t)x * stride[a] + (size_t)y * stride[b]];
+        if (conv) {
+            status = radc_conv_image(conv, plane, padding, image);
+        } else {
+            for (long y = 0; y < n2 + m2 - 1; y++)
+                for (long x = 0; x < n1 + m1 - 1; x++) {
+                    long xx = radc_pad_index(x - m1 / 2, n1, padding);
+                    long yy = radc_pad_index(y - m2 / 2, n2, padding);
+                    image[y * (n1 + m1 - 1) + x] =
+                        xx < 0 || yy < 0 ? 0.0 : plane[yy * n1 + xx];
+                }
+        }
+        for (int o = 0; status == 0 && o < count; o++) {
+            if (conv)
+                status = radc_conv_apply(conv, image, kernels + o * each, work, response);
+            else
+                convolve_plane(image, n1, n2, m1, m2, kernels + o * each, response);
+            for (size_t i = 0; i < pixels; i++)
+                modulus[i] = hypot(response[2 * i], response[2 * i + 1]);
+            pool(pooled, modulus, pixels, o == 0, 1, g->pooling);
+        }
+        double scale = share / (g->pooling == RADC_POOL_AVERAGE ? count : 1);
+        double *to = sum + s * stride[c];
+        for (long y = 0; status == 0 && y < n2; y++)
+            for (long x = 0; x < n1; x++)
+                to[(size_t)x * stride[a] + (size_t)y * stride[b]] += scale * pooled[y * n1 + x];
+    }
+
+    radc_conv_free(conv);
+    free(kernels);
+    free(kernel);
+    free(plane);
+    free(image);
+    free(work);
+    free(response);
+    free(modulus);
+    free(pooled);
+    return status;
+}
+
+int radc_filter_gabor(const radc_image *in, const radc_gabor *g, int in_plane,
+                      radc_padding padding, radc_image *out, char *err, size_t errlen)
+{
+    memset(out, 0, sizeof *out);
+    if (!(g->sigma > 0) || !isfinite(g->sigma) || !(g->lambda > 0) || !isfinite(g->lambda) ||
+        !(g->gamma > 0) || !isfinite(g->gamma) || (!g->orientations && !isfinite(g->theta)))
+        return radc_fail(err, errlen, "gabor: sigma, lambda and gamma must be above 0 and "
+                                      "theta a number");
+    if (g->orientations < 0 || g->orientations > MAX_ORIENTATIONS)
+        return radc_fail(err, errlen, "gabor: 1 to %d orientations", MAX_ORIENTATIONS);
+    if (!g->orientations != (g->pooling == RADC_POOL_NONE))
+        return radc_fail(err, errlen, "gabor: pooling goes with several orientations");
+    if (check_spacing(in, in_plane, err, errlen) != 0)
+        return -1;
+    if (copy_image(in, out) != 0)
+        return radc_fail(err, errlen, "gabor: out of memory");
+    size_t total = in->nx * in->ny * in->nz;
+    memset(out->data, 0, total * sizeof *out->data);
+
+    /* The modulus at theta + pi equals that at theta: half a turn is enough. */
+    int count = !g->orientations ? 1
+                : g->orientations % 2 ? g->orientations
+                                      : g->orientations / 2;
+    static const int PLANES[3][2] = {{0, 1}, {0, 2}, {1, 2}};
+    int planes = in_plane ? 1 : 3;
+    for (int p = 0; p < planes; p++)
+        if (gabor_planes(in, g, PLANES[p][0], PLANES[p][1], padding, count, 1.0 / planes,
+                         out->data) != 0) {
+            radc_image_free(out);
+            return radc_fail(err, errlen, "gabor: out of memory");
+        }
     return 0;
 }
