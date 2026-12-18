@@ -29,7 +29,7 @@ cp "$root/LICENSE" "$root/THIRD_PARTY_NOTICES.md" "$root/README.md" "$root/CITAT
 commit=$(git -C "$root" rev-parse HEAD 2>/dev/null || echo unknown)
 cat > "$folder/SOURCE.txt" <<EOF
 C_Radiomics $version, commit $commit.
-Source code (AGPL-3.0-or-later): https://github.com/kostas-g33579/C-Radiomics
+Source code (BSD-3-Clause): https://github.com/kostas-g33579/C-Radiomics
 EOF
 
 tar -C "$out" --owner=0 --group=0 -czf "$out/$name.tar.gz" "$name"

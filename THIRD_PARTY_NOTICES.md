@@ -1,7 +1,7 @@
 # Third party notices
 
-C_Radiomics is under the GNU Affero General Public License, version 3 or later
-(LICENSE), except for the material below.
+C_Radiomics is under the BSD 3-Clause License (LICENSE), except for the material
+below.
 
 ## PyRadiomics: marching cubes corner and edge definitions
 
