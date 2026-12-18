@@ -44,6 +44,12 @@ int radc_filter_log_direct(const radc_image *in, double sigma, double cutoff,
                            int in_plane, radc_padding padding, radc_image *out,
                            size_t size[3], char *err, size_t errlen);
 
+/*
+ * The decomposition filters of a wavelet family, as PyWavelets dec_lo and dec_hi.
+ * Returns their length, or 0 for an unknown family.
+ */
+int radc_wavelet_filters(const char *family, double low[18], double high[18]);
+
 /* Pooling of the responses of the right-angle rotations of a filter (SVKW). */
 typedef enum {
     RADC_POOL_NONE,    /* one orientation: not rotation invariant */
@@ -53,7 +59,7 @@ typedef enum {
 } radc_pooling;
 
 /*
- * Separable wavelet (25BO), undecimated. 'family' is haar, db2, db3 or coif1;
+ * Separable wavelet (25BO), undecimated. 'family' is haar, db2, db3, coif1 or coif3;
  * 'subband' holds L or H for x, y and (3D only) z, such as "LHL"; 'level' is 1 or
  * more, and every level below it is low-pass on all axes. With pooling, the response
  * is pooled over the 4 (2D) or 24 (3D) right-angle rotations of the whole chain.

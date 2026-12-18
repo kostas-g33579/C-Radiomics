@@ -126,7 +126,7 @@ archive and its SHA-256 checksum:
 ## Build (Linux / WSL2)
 
     sudo apt install build-essential cmake ninja-build zlib1g-dev python3
-    sudo apt install python3-numpy python3-scipy python3-nibabel    # optional: Python use and tests
+    sudo apt install python3-numpy python3-scipy python3-nibabel python3-pywt    # optional: Python use and tests
     cmake -S . -B build -G Ninja
     cmake --build build
     scripts/fetch_ibsi_data.sh

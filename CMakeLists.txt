@@ -126,6 +126,11 @@ add_test(NAME fft_numpy
   COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_fft.py
     $<TARGET_FILE:radc_shared>)
 set_tests_properties(fft_numpy PROPERTIES SKIP_RETURN_CODE 77)
+# The wavelet filters against PyWavelets, exactly; skipped where it is not installed.
+add_test(NAME wavelet_pywt
+  COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_wavelet_filters.py
+    $<TARGET_FILE:radc_shared>)
+set_tests_properties(wavelet_pywt PROPERTIES SKIP_RETURN_CODE 77)
 add_test(NAME gabor_direct_fft
   COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_gabor.py
     $<TARGET_FILE:radc_shared> ${CMAKE_SOURCE_DIR}/data)
@@ -135,7 +140,7 @@ set_tests_properties(gabor_direct_fft PROPERTIES SKIP_RETURN_CODE 77)
 if(CMAKE_C_FLAGS MATCHES "fsanitize=[a-z,]*address")
   execute_process(COMMAND ${CMAKE_C_COMPILER} -print-file-name=libasan.so
     OUTPUT_VARIABLE ASAN_RUNTIME OUTPUT_STRIP_TRAILING_WHITESPACE)
-  set_tests_properties(python_bindings fft_numpy gabor_direct_fft PROPERTIES
+  set_tests_properties(python_bindings fft_numpy gabor_direct_fft wavelet_pywt PROPERTIES
     ENVIRONMENT "LD_PRELOAD=${ASAN_RUNTIME};ASAN_OPTIONS=detect_leaks=0")
 endif()
 # The full CSV against stored files; see tests/golden/README.md before changing one.

@@ -24,7 +24,7 @@ jobs:
       - name: Install packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake ninja-build zlib1g-dev python3-numpy python3-scipy python3-nibabel
+          sudo apt-get install -y build-essential cmake ninja-build zlib1g-dev python3-numpy python3-scipy python3-nibabel python3-pywt
       # The IBSI phantoms are not stored in this repository; see data/README.md.
       - name: Download IBSI test data
         run: scripts/fetch_ibsi_data.sh

@@ -288,7 +288,7 @@ int radc_filter_log(const radc_image *in, double sigma, double cutoff, int in_pl
 static const struct wavelet {
     const char *name;
     int length;
-    double low[6], high[6];
+    double low[18], high[18];
 } WAVELETS[] = {
     {"haar", 2, {0.7071067811865476, 0.7071067811865476},
                 {-0.7071067811865476, 0.7071067811865476}},
@@ -304,8 +304,31 @@ static const struct wavelet {
                   0.8525720202116004, 0.3378976624574818, -0.07273261951252645},
                  {0.07273261951252645, 0.3378976624574818, -0.8525720202116004,
                   0.3848648468648578, 0.07273261951252645, -0.015655728135791993}},
+    {"coif3", 18, {-3.459977319727278e-05, -7.0983302506379e-05, 0.0004662169598204029,
+                   0.0011175187708306303, -0.0025745176881367972, -0.009007976136730624,
+                   0.015880544863669452, 0.03455502757329774, -0.08230192710629983,
+                   -0.07179982161915484, 0.42848347637737, 0.7937772226260872,
+                   0.40517690240911824, -0.06112339000297255, -0.06577191128146936,
+                   0.023452696142077168, 0.007782596425672746, -0.003793512864380802},
+                  {0.003793512864380802, 0.007782596425672746, -0.023452696142077168,
+                   -0.06577191128146936, 0.06112339000297255, 0.40517690240911824,
+                   -0.7937772226260872, 0.42848347637737, 0.07179982161915484,
+                   -0.08230192710629983, -0.03455502757329774, 0.015880544863669452,
+                   0.009007976136730624, -0.0025745176881367972, -0.0011175187708306303,
+                   0.0004662169598204029, 7.0983302506379e-05, -3.459977319727278e-05}},
 };
 #define MAX_LEVEL 10
+
+int radc_wavelet_filters(const char *family, double low[18], double high[18])
+{
+    for (size_t k = 0; k < sizeof WAVELETS / sizeof WAVELETS[0]; k++)
+        if (strcmp(family, WAVELETS[k].name) == 0) {
+            memcpy(low, WAVELETS[k].low, sizeof WAVELETS[k].low);
+            memcpy(high, WAVELETS[k].high, sizeof WAVELETS[k].high);
+            return WAVELETS[k].length;
+        }
+    return 0;
+}
 
 /*
  * The kernel of one level, "a trous": 2^(level-1) - 1 zeros after every coefficient
@@ -391,7 +414,7 @@ int radc_filter_wavelet(const radc_image *in, const char *family, const char *su
         if (strcmp(family, WAVELETS[k].name) == 0)
             w = &WAVELETS[k];
     if (!w)
-        return radc_fail(err, errlen, "wavelet: the family must be haar, db2, db3 or coif1");
+        return radc_fail(err, errlen, "wavelet: the family must be haar, db2, db3, coif1 or coif3");
     int axes = in_plane ? 2 : 3;
     if (strlen(subband) != (size_t)axes || strspn(subband, "LH") != (size_t)axes)
         return radc_fail(err, errlen, "wavelet: the subband must be %d letters L or H "

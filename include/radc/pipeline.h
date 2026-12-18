@@ -25,7 +25,7 @@ typedef struct {
     int mean_support;            /* voxels per axis of the mean filter, 0 if not given */
     double log_sigma;            /* LoG scale in mm, or NaN */
     double log_cutoff;           /* LoG truncation in multiples of sigma, or NaN */
-    const char *wavelet_family;  /* "haar", "db2", "db3" or "coif1" */
+    const char *wavelet_family;  /* "haar", "db2", "db3", "coif1" or "coif3" */
     const char *wavelet_subband; /* L or H per filtered axis, such as "LHL" */
     int wavelet_level;           /* decomposition level, 0 if not given */
     const char *laws_kernels;    /* one Laws kernel per filtered axis, such as "E5L5S5" */

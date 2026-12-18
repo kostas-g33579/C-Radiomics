@@ -22,7 +22,7 @@ jobs:
       - name: Install packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake ninja-build zlib1g-dev python3-numpy python3-scipy python3-nibabel
+          sudo apt-get install -y build-essential cmake ninja-build zlib1g-dev python3-numpy python3-scipy python3-nibabel python3-pywt
       - name: Check that the release tag matches the version
         if: github.event_name == 'release'
         run: grep -q "VERSION ${GITHUB_REF_NAME#v} " CMakeLists.txt

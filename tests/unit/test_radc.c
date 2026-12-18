@@ -532,8 +532,8 @@ static void test_wavelet_filter(void)
     /* A constant: no high-pass response; the low-pass gains sqrt(2) per axis and level. */
     for (int i = 0; i < N; i++)
         v[i] = 3.0;
-    const char *families[] = {"haar", "db2", "db3", "coif1"};
-    for (int f = 0; f < 4; f++) {
+    const char *families[] = {"haar", "db2", "db3", "coif1", "coif3"};
+    for (int f = 0; f < 5; f++) {
         CHECK(radc_filter_wavelet(&img, families[f], "LLL", 2, 0, RADC_PAD_MIRROR,
                                   RADC_POOL_NONE, &a, err, sizeof err) == 0);
         CHECK(a.data && near(a.data[0], 3.0 * 8.0));

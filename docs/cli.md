@@ -26,7 +26,7 @@ twice, the last value is used.
 | `--mean-support` | odd integer M | none | Voxels per axis of the mean filter. |
 | `--log-sigma` | number above 0 | none | LoG scale in mm. |
 | `--log-cutoff` | number above 0 | none | LoG kernel truncation, in multiples of sigma. |
-| `--wavelet-family` | `haar`, `db2`, `db3`, `coif1` | none | Separable wavelet, undecimated. |
+| `--wavelet-family` | `haar`, `db2`, `db3`, `coif1`, `coif3` | none | Separable wavelet, undecimated. |
 | `--wavelet-subband` | L or H per filtered axis | none | For x, y and, in 3D, z; for example `LHL`, in 2D `LH`. |
 | `--wavelet-level` | 1 to 10 | none | Decomposition level; the levels below are low-pass on every axis. |
 | `--laws-kernels` | one of L3 L5 E3 E5 S3 S5 W5 R5 per filtered axis | none | Laws kernels for x, y and, in 3D, z; for example `E5L5S5`, in 2D `L5E5`. |
@@ -123,7 +123,7 @@ Per filter:
 | | response map (5P3T) | none | the modulus; angle, real and imaginary parts are not offered | |
 | | orientation step (XTGK) | `--gabor-theta-step` | a whole fraction of a full turn, such as `pi/8`; with `--rotation-invariant` | radians |
 | | average over the three orthogonal planes (tests of table 6.1) | `--filter-dims 3d` | | |
-| Separable wavelets (25BO) | family (BPXS) | `--wavelet-family` | `haar`, `db2`, `db3`, `coif1` (those of the IBSI tests) | |
+| Separable wavelets (25BO) | family (BPXS) | `--wavelet-family` | `haar`, `db2`, `db3`, `coif1`, `coif3` (those of the IBSI tests and validation) | |
 | | filter combination (UK1F) | `--wavelet-subband` | L and H, one per axis, for example `LH` or `LLH` | |
 | | decomposition level (GCEK) | `--wavelet-level` | integer, 1 or more | |
 | | decimation (PH3R, CVCQ) | none | undecimated only | |

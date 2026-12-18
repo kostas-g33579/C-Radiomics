@@ -50,7 +50,7 @@ static const char HELP_FILTERS[] =
 "  --mean-support M      mean filter: voxels per axis, an odd number\n"
 "  --log-sigma S         LoG: scale in mm\n"
 "  --log-cutoff D        LoG: kernel truncation in multiples of sigma\n"
-"  --wavelet-family W    haar, db2, db3 or coif1\n"
+"  --wavelet-family W    haar, db2, db3, coif1 or coif3\n"
 "  --wavelet-subband S   L or H per filtered axis (x, y, z), such as LHL\n"
 "  --wavelet-level J     decomposition level, from 1\n"
 "  --laws-kernels K      one of L3 L5 E3 E5 S3 S5 W5 R5 per axis, such as E5L5S5\n"
