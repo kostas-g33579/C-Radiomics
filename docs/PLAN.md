@@ -255,9 +255,46 @@ Tasks, in this order, one filter family per commit:
       2026-12-18).
 
 ### M9. Validation
-- [ ] Fetch theibsi/data_sets, ibsi_validation (CC BY 3.0); cite as its README says.
-- [ ] Find what the results can be compared against, then set the pass criterion.
-- [ ] Run all supported families on the GTV_Mass masks and report.
+IBSI 2 phase 3 (manual arXiv:2006.05470 section 6.3, tables 6.4 and 6.5; Whybra et
+al., Radiology 2024;310:e231319): 51 soft-tissue sarcoma patients, CT, PET and T1w MR,
+9 filter settings, 18 intensity statistics, 486 features. It measures agreement
+between teams, not against reference values. Our own comparison, not a certification.
+
+Sources (found 2026-12-19):
+- Images and masks: theibsi/data_sets, ibsi_validation, CC BY 3.0, about 300 MB
+  (NIfTI); cite as its README says.
+- Team results: https://github.com/theibsi/ibsi_2_data_analysis, results/phase_3,
+  commit fde70ca (the one the paper names), 9 teams. That repository has no licence:
+  team values are downloaded when needed and never committed. Filter settings 7 to 9
+  were not submitted by every team.
+
+This plan and the pass rules are committed before any comparison is run.
+
+Tasks, in this order:
+- [ ] Coiflet 3, coefficients from PyWavelets with attribution; unit test: exactly
+      equal to the PyWavelets filter bank.
+- [ ] Fetch script for the images and for the team results at the pinned commit.
+- [ ] Reproduce the paper first: the ICC of the 9 teams must give 458 of 486 features
+      with a lower 95% bound above 0.75. Take the ICC form (ICC(2,1) or ICC(2,k)) and
+      the handling of missing teams from their code or paper; do not copy the code. If
+      the count is not reproduced, stop and report.
+- [ ] Settings check: one patient per modality against the team median. If a
+      difference is systematic, find the teams' settings and document them; do not
+      tune.
+- [ ] Run all 51 patients x 3 modalities; publish only our summary tables and figures.
+
+Pass rules, fixed before the results (2026-12-19):
+- a. Leave one out, per feature, among ten members (radc and the nine teams): the
+  effect of a member is the ICC lower 95% bound with all ten minus the bound without
+  that member. radc fails a feature if its effect is below the lowest effect of the
+  nine teams. Helping more than any team is not a failure.
+- b. No feature moves to a worse category when radc is added to the nine teams
+  (categories of the paper: below 0.50, 0.50 to 0.75, 0.75 to 0.90, above 0.90).
+- c. Systematic error: z = (radc - team median) / team MAD per feature and patient;
+  MAD is the unscaled median absolute deviation from the median, taken as at least
+  1e-6 of the size of the median (and at least 1e-12). A feature is flagged if
+  |z| > 3 for more than half of the patients that have team values.
+- Missing team values are handled as in the paper's method.
 
 ## 7. Testing rules
 
