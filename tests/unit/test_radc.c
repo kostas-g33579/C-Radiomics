@@ -218,7 +218,7 @@ static void test_bindings(void)
     char err[256] = "", log[RADC_LOG_SIZE];
 
 #define FEATURES(capacity, bins, log_size)                                            \
-    radc_features(image, mask, 4, 1, 1, 1, 1, 1, "intensity_histogram", NULL, NULL, 0, NAN, NAN, NULL, NULL, NULL, NULL, 0, 0, NULL, NULL, -1, NAN, NAN, NAN, NAN, NAN, 0, bins, NAN,    \
+    radc_features(image, mask, 4, 1, 1, 1, 1, 1, "intensity_histogram", NULL, NULL, 0, NAN, NAN, NULL, NULL, NULL, NULL, 0, 0, NULL, NULL, -1, NAN, NAN, NAN, NAN, NAN, 0, NULL, bins, NAN,    \
                   NAN, 0, NAN, 0, 0, NAN, NAN, NAN, NAN, 0, NULL, 0, -1, capacity, values,    \
                   families, names, codes, &count, &partial, log, log_size, err,       \
                   sizeof err)
@@ -718,22 +718,22 @@ static void test_simoncelli_filter(void)
         v[i] = 5.0 + wave[i % S] + 10.0 * wave[i / (S * S)];
 
     /* Level 1: the gain there is 1 and the constant goes. */
-    CHECK(radc_filter_simoncelli(&img, 1, 0, &out, err, sizeof err) == 0);
+    CHECK(radc_filter_simoncelli(&img, 1, 0, RADC_PAD_PERIODIC, &out, err, sizeof err) == 0);
     for (int i = 0; out.data && i < N; i += 37)
         CHECK(near(out.data[i], v[i] - 5.0));
     radc_image_free(&out);
     /* In 2D the z wave is constant within a slice, and goes too. */
-    CHECK(radc_filter_simoncelli(&img, 1, 1, &out, err, sizeof err) == 0);
+    CHECK(radc_filter_simoncelli(&img, 1, 1, RADC_PAD_PERIODIC, &out, err, sizeof err) == 0);
     for (int i = 0; out.data && i < N; i += 37)
         CHECK(near(out.data[i], wave[i % S]));
     radc_image_free(&out);
     /* Level 2: that frequency is the new Nyquist, where the gain is 0. */
-    CHECK(radc_filter_simoncelli(&img, 2, 0, &out, err, sizeof err) == 0);
+    CHECK(radc_filter_simoncelli(&img, 2, 0, RADC_PAD_PERIODIC, &out, err, sizeof err) == 0);
     for (int i = 0; out.data && i < N; i += 37)
         CHECK(near(out.data[i], 0.0));
     radc_image_free(&out);
 
-    CHECK(radc_filter_simoncelli(&img, 0, 0, &out, err, sizeof err) == -1);
+    CHECK(radc_filter_simoncelli(&img, 0, 0, RADC_PAD_PERIODIC, &out, err, sizeof err) == -1);
 }
 
 /* Equation 4.8 at radius r, for the Nyquist value nb. */
@@ -764,7 +764,7 @@ static void test_simoncelli_grid(void)
             double wave = (simoncelli_gain(plus, nb) + simoncelli_gain(minus, nb)) / 2;
             for (int i = 0; i < n; i++)
                 v[i] = 3.0 + cos(4 * pi * i / n);
-            CHECK(radc_filter_simoncelli(&img, level, 0, &out, err, sizeof err) == 0);
+            CHECK(radc_filter_simoncelli(&img, level, 0, RADC_PAD_PERIODIC, &out, err, sizeof err) == 0);
             for (int i = 0; out.data && i < n; i++)
                 CHECK(near(out.data[i], 3.0 * simoncelli_gain(zero, nb) +
                                             wave * cos(4 * pi * i / n)));
@@ -773,6 +773,96 @@ static void test_simoncelli_grid(void)
         /* At level 2 an even size passes part of the constant, an odd size none. */
         CHECK((simoncelli_gain(zero, pi / 2) > 0.29) == (n % 2 == 0));
     }
+}
+
+static void test_fourier_padding(void)
+{
+    /* Other modes: the periodic filter of the image padded by half its size, cropped. */
+    enum { NX = 6, NY = 5, NZ = 4, BX = 12, BY = 9, BZ = 8 };
+    double v[NX * NY * NZ], big[BX * BY * BZ];
+    radc_image img = {NX, NY, NZ, {1, 1, 1}, v, {0}}, wide = {BX, BY, BZ, {1, 1, 1}, big, {0}};
+    uint32_t seed = 17;
+    char err[256];
+    for (int i = 0; i < NX * NY * NZ; i++) {
+        seed = seed * 1664525u + 1013904223u;
+        v[i] = (seed >> 8) % 2000 - 1000.0;
+    }
+    for (int p = RADC_PAD_ZERO; p <= RADC_PAD_MIRROR; p++) {
+        if (p == RADC_PAD_PERIODIC)
+            continue;
+        for (int z = 0; z < BZ; z++)
+            for (int y = 0; y < BY; y++)
+                for (int x = 0; x < BX; x++) {
+                    long xx = radc_pad_index(x - NX / 2, NX, (radc_padding)p);
+                    long yy = radc_pad_index(y - NY / 2, NY, (radc_padding)p);
+                    long zz = radc_pad_index(z - NZ / 2, NZ, (radc_padding)p);
+                    big[(z * BY + y) * BX + x] =
+                        xx < 0 || yy < 0 || zz < 0 ? 0.0 : v[(zz * NY + yy) * NX + xx];
+                }
+        radc_image a = {0}, b = {0};
+        CHECK(radc_filter_simoncelli(&img, 1, 0, (radc_padding)p, &a, err, sizeof err) == 0);
+        CHECK(radc_filter_simoncelli(&wide, 1, 0, RADC_PAD_PERIODIC, &b, err,
+                                     sizeof err) == 0);
+        CHECK(a.data && a.nx == NX && a.ny == NY && a.nz == NZ);
+        for (int z = 0; a.data && b.data && z < NZ; z++)
+            for (int y = 0; y < NY; y++)
+                for (int x = 0; x < NX; x++)
+                    CHECK(near(a.data[(z * NY + y) * NX + x],
+                               b.data[((z + NZ / 2) * BY + y + NY / 2) * BX + x + NX / 2]));
+        radc_image_free(&a);
+        radc_image_free(&b);
+    }
+}
+
+static void test_riesz_filter(void)
+{
+    /* Two periods along x on 9 voxels: Simoncelli gain 1 at level 1. */
+    enum { S = 9, N = S * S * S };
+    double v[N], constant[N];
+    radc_image img = {S, S, S, {1, 1, 1}, v, {0}}, flat = img, out;
+    char err[256];
+    const double pi = acos(-1.0);
+    flat.data = constant;
+    for (int i = 0; i < N; i++) {
+        v[i] = cos(4 * pi * (i % S) / S);
+        constant[i] = 7.0;
+    }
+
+    /* The first order shifts a cosine to a sine; the second negates it. */
+    const int first[3] = {1, 0, 0}, second[3] = {2, 0, 0}, across[3] = {0, 1, 0};
+    for (int in_plane = 0; in_plane < 2; in_plane++) {
+        CHECK(radc_filter_riesz_simoncelli(&img, first, 1, in_plane, RADC_PAD_PERIODIC,
+                                           &out, err, sizeof err) == 0);
+        for (int i = 0; out.data && i < N; i += 31)
+            CHECK(near(out.data[i], sin(4 * pi * (i % S) / S)));
+        radc_image_free(&out);
+        CHECK(radc_filter_riesz_simoncelli(&img, second, 1, in_plane, RADC_PAD_PERIODIC,
+                                           &out, err, sizeof err) == 0);
+        for (int i = 0; out.data && i < N; i += 31)
+            CHECK(near(out.data[i], -v[i]));
+        radc_image_free(&out);
+        CHECK(radc_filter_riesz_simoncelli(&img, across, 1, in_plane, RADC_PAD_PERIODIC,
+                                           &out, err, sizeof err) == 0);
+        for (int i = 0; out.data && i < N; i += 31)
+            CHECK(near(out.data[i], 0.0));
+        radc_image_free(&out);
+    }
+
+    /* Padding keeps the size; a constant padded as constant stays without response. */
+    CHECK(radc_filter_riesz_simoncelli(&flat, first, 1, 0, RADC_PAD_NEAREST, &out, err,
+                                       sizeof err) == 0);
+    CHECK(out.data && out.nx == S && out.nz == S && near(out.data[N / 3], 0.0));
+    radc_image_free(&out);
+    CHECK(radc_filter_riesz_log(&img, first, 1.0, 4.0, 0, RADC_PAD_MIRROR, &out, err,
+                                sizeof err) == 0);
+    CHECK(out.data && out.nx == S);
+    radc_image_free(&out);
+
+    const int none[3] = {0, 0, 0};
+    CHECK(radc_filter_riesz_log(&img, none, 1.0, 4.0, 0, RADC_PAD_ZERO, &out, err,
+                                sizeof err) == -1);
+    CHECK(radc_filter_riesz_simoncelli(&img, (const int[3]){0, 0, 1}, 1, 1, RADC_PAD_ZERO,
+                                       &out, err, sizeof err) == -1);
 }
 
 static void test_mean_filter(void)
@@ -1220,6 +1310,8 @@ int main(void)
     test_gabor_filter();
     test_simoncelli_filter();
     test_simoncelli_grid();
+    test_riesz_filter();
+    test_fourier_padding();
     test_discretise();
     test_bin_edges();
     test_histogram();

@@ -700,54 +700,214 @@ static double frequency(size_t k, size_t n)
     return n < 2 ? 0.0 : PI * (2.0 * (double)((k + n / 2) % n) / (double)(n - 1) - 1.0);
 }
 
-int radc_filter_simoncelli(const radc_image *in, int level, int in_plane,
-                           radc_image *out, char *err, size_t errlen)
+/* What equation 4.11 multiplies a spectrum by at (u, v, w), without (-j)^L. */
+static double riesz_gain(const int order[3], double coefficient, double u, double v,
+                         double w)
 {
-    memset(out, 0, sizeof *out);
-    if (level < 1 || level > MAX_LEVEL)
-        return radc_fail(err, errlen, "simoncelli: the level must be 1 to %d", MAX_LEVEL);
-    if (check_spacing(in, in_plane, err, errlen) != 0)
-        return -1;
+    double r = sqrt(u * u + v * v + w * w);
+    if (!(r > 0.0))
+        return 0.0;
+    return coefficient * pow(u / r, order[0]) * pow(v / r, order[1]) * pow(w / r, order[2]);
+}
 
-    /* In 2D the slices are transformed one at a time. */
-    size_t nz = in_plane ? 1 : in->nz, block = in->nx * in->ny * nz;
-    size_t total = in->nx * in->ny * in->nz;
-    double nyquist = PI / (double)(1L << (level - 1));
+/*
+ * Multiplies the spectrum of 'img' by the Simoncelli band of 'level' (0: none) and by
+ * the Riesz transform of 'order' (NULL: none), in place; slice by slice if 'in_plane'.
+ */
+static int fourier_filter(radc_image *img, int level, const int *order, int in_plane,
+                          char *err, size_t errlen)
+{
+    size_t nz = in_plane ? 1 : img->nz, block = img->nx * img->ny * nz;
+    size_t total = img->nx * img->ny * img->nz;
+    double nyquist = level ? PI / (double)(1L << (level - 1)) : 0.0;
+    double coefficient = 1.0;
+    int degree = 0;
+    for (int a = 0; order && a < 3; a++)
+        for (int k = 1; k <= order[a]; k++)
+            coefficient *= (double)++degree / k; /* L! / (l1! l2! l3!) */
+    coefficient = sqrt(coefficient);
+    /* (-j)^L */
+    static const double TURN[4][2] = {{1, 0}, {0, -1}, {-1, 0}, {0, 1}};
+
     double *spectrum = malloc(2 * block * sizeof *spectrum);
-    if (!spectrum || copy_image(in, out) != 0) {
-        free(spectrum);
-        return radc_fail(err, errlen, "simoncelli: out of memory");
-    }
-
+    if (!spectrum)
+        return radc_fail(err, errlen, "filter: out of memory");
     int status = 0;
     for (size_t start = 0; status == 0 && start < total; start += block) {
         for (size_t i = 0; i < block; i++) {
-            spectrum[2 * i] = in->data[start + i];
+            spectrum[2 * i] = img->data[start + i];
             spectrum[2 * i + 1] = 0.0;
         }
-        status = radc_fft3(spectrum, in->nx, in->ny, nz, 0, err, errlen);
+        status = radc_fft3(spectrum, img->nx, img->ny, nz, 0, err, errlen);
         if (status != 0)
             break;
         size_t i = 0;
         for (size_t z = 0; z < nz; z++)
-            for (size_t y = 0; y < in->ny; y++)
-                for (size_t x = 0; x < in->nx; x++, i++) {
-                    double u = frequency(x, in->nx), v = frequency(y, in->ny);
+            for (size_t y = 0; y < img->ny; y++)
+                for (size_t x = 0; x < img->nx; x++, i++) {
+                    double u = frequency(x, img->nx), v = frequency(y, img->ny);
                     double w = in_plane ? 0.0 : frequency(z, nz);
-                    double r = sqrt(u * u + v * v + w * w), gain = 0.0;
-                    if (r >= nyquist / 4.0 && r <= nyquist)
-                        gain = cos(PI / 2.0 * log2(2.0 * r / nyquist));
-                    spectrum[2 * i] *= gain;
-                    spectrum[2 * i + 1] *= gain;
+                    double gain = 1.0;
+                    if (level) {
+                        double r = sqrt(u * u + v * v + w * w);
+                        gain = r >= nyquist / 4.0 && r <= nyquist
+                                   ? cos(PI / 2.0 * log2(2.0 * r / nyquist))
+                                   : 0.0;
+                    }
+                    double re = spectrum[2 * i] * gain, im = spectrum[2 * i + 1] * gain;
+                    if (order) {
+                        double g = riesz_gain(order, coefficient, u, v, w);
+                        double p = g * TURN[degree % 4][0], q = g * TURN[degree % 4][1];
+                        double t = re * p - im * q;
+                        im = re * q + im * p;
+                        re = t;
+                    }
+                    spectrum[2 * i] = re;
+                    spectrum[2 * i + 1] = im;
                 }
-        status = radc_fft3(spectrum, in->nx, in->ny, nz, 1, err, errlen);
-        /* The filter is real and even, so the imaginary part is rounding only. */
+        status = radc_fft3(spectrum, img->nx, img->ny, nz, 1, err, errlen);
+        /* The response map is the real part. */
         for (size_t k = 0; status == 0 && k < block; k++)
-            out->data[start + k] = spectrum[2 * k];
+            img->data[start + k] = spectrum[2 * k];
     }
-
     free(spectrum);
-    if (status != 0)
-        radc_image_free(out);
     return status;
+}
+
+/* 'in' extended by margin[a] voxels on both sides of axis a, with the boundary mode. */
+static int pad_image(const radc_image *in, const size_t margin[3], radc_padding padding,
+                     radc_image *out)
+{
+    *out = *in;
+    out->nx = in->nx + 2 * margin[0];
+    out->ny = in->ny + 2 * margin[1];
+    out->nz = in->nz + 2 * margin[2];
+    out->data = malloc(out->nx * out->ny * out->nz * sizeof *out->data);
+    if (!out->data)
+        return -1;
+    size_t i = 0;
+    for (size_t z = 0; z < out->nz; z++) {
+        long zz = radc_pad_index((long)z - (long)margin[2], (long)in->nz, padding);
+        for (size_t y = 0; y < out->ny; y++) {
+            long yy = radc_pad_index((long)y - (long)margin[1], (long)in->ny, padding);
+            for (size_t x = 0; x < out->nx; x++, i++) {
+                long xx = radc_pad_index((long)x - (long)margin[0], (long)in->nx, padding);
+                out->data[i] = xx < 0 || yy < 0 || zz < 0
+                                   ? 0.0
+                                   : in->data[((size_t)zz * in->ny + (size_t)yy) * in->nx +
+                                              (size_t)xx];
+            }
+        }
+    }
+    return 0;
+}
+
+/* The part of 'padded' that pad_image added the margins to. */
+static void crop_margin(const radc_image *padded, const size_t margin[3], radc_image *out)
+{
+    size_t i = 0;
+    for (size_t z = 0; z < out->nz; z++)
+        for (size_t y = 0; y < out->ny; y++, i += out->nx)
+            memcpy(out->data + i,
+                   padded->data + ((z + margin[2]) * padded->ny + y + margin[1]) * padded->nx +
+                       margin[0],
+                   out->nx * sizeof *out->data);
+}
+
+static int check_order(const int order[3], int in_plane)
+{
+    int sum = 0;
+    for (int a = 0; a < 3; a++) {
+        if (order[a] < 0 || order[a] > MAX_LEVEL)
+            return -1;
+        sum += order[a];
+    }
+    return sum < 1 || sum > MAX_LEVEL || (in_plane && order[2]) ? -1 : 0;
+}
+
+/*
+ * Every Fourier-domain filter: pads by half the image size (not if periodic), applies
+ * the LoG of 'sigma' and 'cutoff' if 'level' is 0, filters in the Fourier domain and
+ * crops back.
+ */
+static int fourier_padded(const radc_image *in, const int *order, int level, double sigma,
+                          double cutoff, int in_plane, radc_padding padding,
+                          radc_image *out, char *err, size_t errlen)
+{
+    memset(out, 0, sizeof *out);
+    if (check_spacing(in, in_plane, err, errlen) != 0)
+        return -1;
+
+    size_t margin[3] = {0, 0, 0};
+    const size_t dim[3] = {in->nx, in->ny, in->nz};
+    if (padding != RADC_PAD_PERIODIC)
+        for (int a = 0; a < (in_plane ? 2 : 3); a++)
+            margin[a] = dim[a] / 2;
+
+    radc_image padded, response = {0};
+    if (pad_image(in, margin, padding, &padded) != 0)
+        return radc_fail(err, errlen, "filter: out of memory");
+    int status = 0;
+    if (!level) {
+        status = radc_filter_log(&padded, sigma, cutoff, in_plane, padding, &response,
+                                 NULL, err, errlen);
+        if (status == 0) {
+            radc_image_free(&padded);
+            padded = response;
+        }
+    }
+    if (status == 0)
+        status = fourier_filter(&padded, level, order, in_plane, err, errlen);
+    if (status == 0 && copy_image(in, out) != 0)
+        status = radc_fail(err, errlen, "filter: out of memory");
+    if (status == 0)
+        crop_margin(&padded, margin, out);
+    radc_image_free(&padded);
+    return status;
+}
+
+static int check_level(int level, char *err, size_t errlen)
+{
+    if (level >= 1 && level <= MAX_LEVEL)
+        return 0;
+    return radc_fail(err, errlen, "simoncelli: the level must be 1 to %d", MAX_LEVEL);
+}
+
+static int check_riesz(const int order[3], int in_plane, char *err, size_t errlen)
+{
+    if (check_order(order, in_plane) == 0)
+        return 0;
+    return radc_fail(err, errlen, "riesz: the orders must be 0 or more with a sum of "
+                                  "1 to %d", MAX_LEVEL);
+}
+
+int radc_filter_riesz_log(const radc_image *in, const int order[3], double sigma,
+                          double cutoff, int in_plane, radc_padding padding,
+                          radc_image *out, char *err, size_t errlen)
+{
+    memset(out, 0, sizeof *out);
+    if (check_riesz(order, in_plane, err, errlen) != 0)
+        return -1;
+    return fourier_padded(in, order, 0, sigma, cutoff, in_plane, padding, out, err, errlen);
+}
+
+int radc_filter_riesz_simoncelli(const radc_image *in, const int order[3], int level,
+                                 int in_plane, radc_padding padding, radc_image *out,
+                                 char *err, size_t errlen)
+{
+    memset(out, 0, sizeof *out);
+    if (check_level(level, err, errlen) != 0 ||
+        check_riesz(order, in_plane, err, errlen) != 0)
+        return -1;
+    return fourier_padded(in, order, level, 0.0, 0.0, in_plane, padding, out, err, errlen);
+}
+
+int radc_filter_simoncelli(const radc_image *in, int level, int in_plane,
+                           radc_padding padding, radc_image *out, char *err,
+                           size_t errlen)
+{
+    memset(out, 0, sizeof *out);
+    if (check_level(level, err, errlen) != 0)
+        return -1;
+    return fourier_padded(in, NULL, level, 0.0, 0.0, in_plane, padding, out, err, errlen);
 }

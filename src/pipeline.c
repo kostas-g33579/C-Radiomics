@@ -379,6 +379,24 @@ static int selected_texture(const radc_settings *o, const texture_family *t)
                      : (texture_bits(o->texture) & t->texture) != 0;
 }
 
+/* "l1,l2[,l3]" with 'axes' orders from 0 and a sum of 1 to 10. */
+static int parse_order(const char *s, int axes, int order[3])
+{
+    int sum = 0;
+    order[0] = order[1] = order[2] = 0;
+    for (int a = 0; a < axes; a++) {
+        if (*s < '0' || *s > '9')
+            return -1;
+        for (; *s >= '0' && *s <= '9' && order[a] <= 10; s++)
+            order[a] = 10 * order[a] + (*s - '0');
+        sum += order[a];
+        if (*s != (a + 1 < axes ? ',' : '\0'))
+            return -1;
+        s += a + 1 < axes;
+    }
+    return sum >= 1 && sum <= 10 ? 0 : -1;
+}
+
 static const char *const PADDINGS[] = {"zero", "nearest", "periodic", "mirror"};
 
 /* Index of 'name' in PADDINGS, the order of radc_padding; -1 if unknown. */
@@ -472,10 +490,11 @@ int radc_settings_check(const radc_settings *o, char *err, size_t errlen)
     if (simoncelli && (!o->simoncelli_level || !o->filter_dims || !o->boundary))
         return radc_fail(err, errlen, "--filter simoncelli needs --simoncelli-level, "
                                       "--filter-dims and --boundary");
-    if (simoncelli && strcmp(o->boundary, "periodic") != 0)
-        return radc_fail(err, errlen, "Fourier-domain filters such as simoncelli are "
-                         "periodic, and the IBSI 2 manual gives no padding width for other "
-                         "modes: use --boundary periodic");
+    if (o->riesz_order && !filtering)
+        return radc_fail(err, errlen, "--riesz-order needs --filter log or simoncelli");
+    if (o->riesz_order && !log_filter && !simoncelli)
+        return radc_fail(err, errlen, "--riesz-order goes with --filter log or simoncelli, "
+                                      "not %s", o->filter);
     if (!simoncelli && o->simoncelli_level)
         return radc_fail(err, errlen, filtering ? "--simoncelli-level belongs to --filter "
                                                   "simoncelli"
@@ -521,6 +540,13 @@ int radc_settings_check(const radc_settings *o, char *err, size_t errlen)
         return radc_fail(err, errlen, "--filter-dims must be 2d or 3d");
     if (filtering && padding_of(o->boundary) < 0)
         return radc_fail(err, errlen, "--boundary must be zero, nearest, periodic or mirror");
+    if (o->riesz_order) {
+        int order[3];
+        if (parse_order(o->riesz_order, strcmp(o->filter_dims, "2d") == 0 ? 2 : 3,
+                        order) != 0)
+            return radc_fail(err, errlen, "--riesz-order needs one order per filtered "
+                             "axis, such as 1,0,0 (2D: 1,0), with a sum of 1 to 10");
+    }
     if (o->response_float64 && !o->response_path)
         return radc_fail(err, errlen, "--response-type needs --write-response");
     if (o->ivh_bins && !isnan(o->ivh_width))
@@ -745,7 +771,28 @@ static int filter(const radc_settings *o, const radc_image *img, radc_image *res
     int in_plane = strcmp(o->filter_dims, "2d") == 0;
     radc_padding padding = (radc_padding)padding_of(o->boundary);
     const char *dims = in_plane ? "2D" : "3D";
-    if (strcmp(o->filter, "mean") == 0) {
+    if (o->riesz_order) {
+        int order[3];
+        if (parse_order(o->riesz_order, in_plane ? 2 : 3, order) != 0)
+            return radc_fail(err, errlen, "invalid Riesz order");
+        int log_base = strcmp(o->filter, "log") == 0;
+        int status = log_base ? radc_filter_riesz_log(img, order, o->log_sigma,
+                                                      o->log_cutoff, in_plane, padding,
+                                                      response, err, errlen)
+                              : radc_filter_riesz_simoncelli(img, order,
+                                                             o->simoncelli_level, in_plane,
+                                                             padding, response, err, errlen);
+        if (status != 0)
+            return -1;
+        char base[96];
+        if (log_base)
+            snprintf(base, sizeof base, "LoG, sigma %.10g mm, cutoff %.10g", o->log_sigma,
+                     o->log_cutoff);
+        else
+            snprintf(base, sizeof base, "Simoncelli, level %d", o->simoncelli_level);
+        note(log, "radc: filter: Riesz order %s of %s, %s, %s padding\n", o->riesz_order,
+             base, dims, o->boundary);
+    } else if (strcmp(o->filter, "mean") == 0) {
         if (radc_filter_mean(img, o->mean_support, in_plane, padding, response, err,
                              errlen) != 0)
             return -1;
@@ -789,11 +836,14 @@ static int filter(const radc_settings *o, const radc_image *img, radc_image *res
                   "%s, %s padding\n", g.sigma, g.lambda, g.gamma, turn,
              in_plane ? "2D" : "3 orthogonal planes", o->boundary);
     } else if (strcmp(o->filter, "simoncelli") == 0) {
-        if (radc_filter_simoncelli(img, o->simoncelli_level, in_plane, response, err,
-                                   errlen) != 0)
+        if (radc_filter_simoncelli(img, o->simoncelli_level, in_plane, padding, response,
+                                   err, errlen) != 0)
             return -1;
-        note(log, "radc: filter: Simoncelli, level %d, %s, %s padding\n",
-             o->simoncelli_level, dims, o->boundary);
+        note(log, "radc: filter: Simoncelli, level %d, %s, %s padding%s\n",
+             o->simoncelli_level, dims, o->boundary,
+             padding == RADC_PAD_PERIODIC
+                 ? ""
+                 : " by half the image (padding rule verified only through 10.b.1)");
     } else {
         size_t size[3];
         if (radc_filter_log(img, o->log_sigma, o->log_cutoff, in_plane, padding,

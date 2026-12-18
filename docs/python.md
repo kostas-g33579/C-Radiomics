@@ -46,6 +46,7 @@ line options in [cli.md](cli.md):
 | `laws_kernels`, `laws_energy` | `--laws-kernels`, `--laws-energy` | None |
 | `gabor_sigma`, `gabor_lambda`, `gabor_gamma`, `gabor_theta`, `gabor_theta_step` | `--gabor-...` (angles as numbers) | None |
 | `simoncelli_level` | `--simoncelli-level` | None |
+| `riesz_order` (text or a sequence) | `--riesz-order` | None |
 | `round_intensities` | `--round-intensities` | False |
 | `interpolate_3d`, `interpolate_2d` | `--interpolate-3d`, `--interpolate-2d` | None |
 | `interpolation` | `--interpolation` | None |

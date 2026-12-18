@@ -127,10 +127,49 @@ Source: IBSI 2 reference manual (arXiv:2006.05470), section 4.6.4, equation 4.8.
     inside), 0.76 % of the largest response and 0.79 % of its rms (0.52 of 66.3).
   - In frequency it spreads over the pass band: 14 % of its energy at 0.25 to 0.5 of
     Nyquist, 28 % at 0.5 to 0.75, 26 % at 0.75 to 0.9, 32 % at 0.9 to 1.
-- A filter in the Fourier domain is periodic, so only `--boundary periodic` is
-  accepted. Other padding would need a padding width, which the manual does not give.
+- Padding: see "Fourier-domain padding" below. With a mode other than periodic,
+  Simoncelli alone is **padding rule verified only through 10.b.1**: IBSI's
+  Simoncelli maps and phase 2 values here use `periodic`.
 
 Passes the phase 1 maps 8.a.1 to 8.a.3 and the phase 2 values 8.A to 9.B.
+
+### Riesz transform (AYRS): IBSI phase 1 verified only
+
+Source: IBSI 2 reference manual (arXiv:2006.05470), section 4.7, equation 4.11.
+`--riesz-order l1,l2,l3` transforms the `log` or `simoncelli` filter.
+
+- In the Fourier domain: (-i)^L sqrt(L! / (l1! l2! l3!)) v1^l1 v2^l2 v3^l3 / |v|^L,
+  with L the sum of the orders, on the same frequency grid as Simoncelli. The response
+  is the real part; it is 0 where |v| is 0.
+- Riesz of LoG: the LoG is applied (on the padded image, if padded), then the
+  transform.
+- Steering by the structure tensor (1SD3) is not offered.
+
+Passes the phase 1 maps 9.a, 9.b.1 and 10.b.1. IBSI gives no phase 2 values for Riesz
+filters, and no map tests 2D.
+
+### Fourier-domain padding (Simoncelli and Riesz)
+
+- `periodic`: no padding.
+- `zero`, `nearest`, `mirror`: each filtered axis of n voxels is padded by n / 2 on
+  both sides with that mode, filtered on the frequency grid of the padded size, and
+  cropped back.
+- **Why half:** the manual gives no width. With half the image on each side, what the
+  FFT wraps around starts at least half an image away from every voxel that is kept.
+  These filters have no finite support, so this reduces the wrap-around effect; it
+  does not remove it.
+- **Diagnostic on 10.b.1** (nearest padding, 1.26 allowed; computed with NumPy from
+  the same definition):
+
+  | Padding per side | Largest difference |
+  |---|---|
+  | none (periodic) | 1.12 |
+  | quarter of the image | 0.29 |
+  | half of the image (used) | 0.13 |
+  | full image | 0.47 |
+
+  All pass, so the width is not fitted to this map's pass or fail. Half is the closest,
+  and it is one map only.
 
 ## FFT
 

@@ -6,7 +6,7 @@ the IBSI reference values.
 
 Status: every IBSI 1 feature that has a reference value is implemented, in every
 aggregation method, and passes. See [IBSI 1 coverage](#ibsi-1-coverage). Of the IBSI
-2 filters, mean, Laplacian of Gaussian, Laws, Gabor, separable wavelets and Simoncelli are done (phase 1 and 2); the others are planned
+2 filters, mean, Laplacian of Gaussian, Laws, Gabor, separable wavelets and Simoncelli are done (phase 1 and 2); the Riesz transform is phase 1 verified only
 (docs/PLAN.md, M8).
 License: MIT for the code. The CT phantom reference values and golden file are for
 non-commercial use only (CC BY-NC 3.0); see THIRD_PARTY_NOTICES.md.

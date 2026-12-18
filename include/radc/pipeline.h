@@ -36,6 +36,7 @@ typedef struct {
     double gabor_theta;          /* one orientation in radians, or NaN */
     double gabor_theta_step;     /* step between pooled orientations, or NaN */
     int simoncelli_level;        /* decomposition level, 0 if not given */
+    const char *riesz_order;     /* one order per filtered axis, such as "1,0,0" */
     int rotation_invariant;      /* pool over rotations or orientations */
     const char *pooling;         /* "average", "max" or "min" */
     const char *filter_dims;     /* "2d" or "3d" */

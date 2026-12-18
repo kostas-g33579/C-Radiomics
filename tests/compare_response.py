@@ -56,6 +56,15 @@ def simoncelli(level):
             "--boundary", "periodic"]
 
 
+def riesz(order, padding, *base):
+    return ["--filter", *base, "--riesz-order", order, "--filter-dims", "3d",
+            "--boundary", padding]
+
+
+RIESZ_LOG = ("log", "--log-sigma", "3", "--log-cutoff", "4")
+RIESZ_SIMONCELLI = ("simoncelli", "--simoncelli-level", "1")
+
+
 # filter -> (test id of the IBSI 2 manual, digital phantom, radc options)
 TESTS = {
     "mean": [("1.a.1", "checkerboard", mean("zero")),
@@ -81,6 +90,9 @@ TESTS = {
               ("4.b.2", "sphere", gabor(20, 8, 2.5, "mirror", "3d", step="pi/8"))],
     "simoncelli": [("8.a.%d" % level, "checkerboard", simoncelli(level))
                    for level in (1, 2, 3)],
+    "riesz": [("9.a", "impulse", riesz("1,0,0", "zero", *RIESZ_LOG)),
+              ("9.b.1", "sphere", riesz("0,2,0", "zero", *RIESZ_LOG)),
+              ("10.b.1", "pattern_1", riesz("0,2,0", "nearest", *RIESZ_SIMONCELLI))],
     "wavelet": [("5.a.1", "impulse", wavelet("db2", "LHL", 1, "zero")),
                 ("5.a.2", "impulse", wavelet("db2", "LHL", 1, "zero", True)),
                 ("6.a.1", "sphere", wavelet("coif1", "HHL", 1, "periodic")),

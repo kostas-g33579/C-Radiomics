@@ -62,7 +62,8 @@ static const char HELP_FILTERS[] =
 "  --gabor-theta-step A  Gabor, pooled: step between orientations, such as pi/8\n"
 "  --rotation-invariant  gabor, laws, wavelet: pool all rotations; needs --pooling\n"
 "  --pooling P           average, max or min\n"
-"  --simoncelli-level J  Simoncelli: decomposition level, from 1; periodic only\n"
+"  --simoncelli-level J  Simoncelli: decomposition level, from 1\n"
+"  --riesz-order L       Riesz transform of log or simoncelli, such as 1,0,0\n"
 "  --filter-dims D       2d (within slices) or 3d\n"
 "  --boundary B          padding: zero, nearest, periodic or mirror\n"
 "  --write-response F    save the filtered image as NIfTI-1 (.nii or .nii.gz)\n"
@@ -158,7 +159,7 @@ static int parse_count(double number, int *out)
 
 /* The filters that have, or will have, options of their own. */
 static const char *const FILTERS[] = {"mean", "log", "laws", "gabor", "wavelet",
-                                      "simoncelli", "riesz"};
+                                      "simoncelli"};
 #define N_FILTERS (sizeof FILTERS / sizeof FILTERS[0])
 
 static int is_filter_name(const char *name)
@@ -244,7 +245,7 @@ static int parse_options(int argc, char **argv, options *o, char *err, size_t er
             strcmp(name, "--gabor-sigma") != 0 && strcmp(name, "--gabor-lambda") != 0 &&
             strcmp(name, "--gabor-gamma") != 0 && strcmp(name, "--gabor-theta") != 0 &&
             strcmp(name, "--gabor-theta-step") != 0 &&
-            strcmp(name, "--simoncelli-level") != 0 &&
+            strcmp(name, "--simoncelli-level") != 0 && strcmp(name, "--riesz-order") != 0 &&
             strcmp(name, "--write-response") != 0 && strcmp(name, "--response-type") != 0) {
             snprintf(err, errlen, "unknown option %s", name);
             return -1;
@@ -289,6 +290,10 @@ static int parse_options(int argc, char **argv, options *o, char *err, size_t er
         }
         if (strcmp(name, "--laws-kernels") == 0) {
             o->settings.laws_kernels = value;
+            continue;
+        }
+        if (strcmp(name, "--riesz-order") == 0) {
+            o->settings.riesz_order = value;
             continue;
         }
         if (strcmp(name, "--pooling") == 0) {

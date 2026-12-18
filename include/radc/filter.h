@@ -77,11 +77,29 @@ int radc_filter_laws(const radc_image *in, const char *kernels, int energy,
 /*
  * Simoncelli non-separable wavelet (PRT7), band-pass map of decomposition level
  * 'level' from 1: IBSI 2 equation 4.8 with the Nyquist frequency halved at every
- * level after the first. Applied in the Fourier domain, so the boundary is periodic;
- * within each axial slice if 'in_plane'.
+ * level after the first. Within each axial slice if 'in_plane'.
+ *
+ * Fourier-domain filters (this one and the Riesz transform) are periodic. For any
+ * other 'padding', every filtered axis of n voxels is first extended by n / 2 voxels
+ * on both sides with that mode, and the response is cropped back; the manual gives no
+ * width, so this is our rule. The frequency grid is that of the padded size.
  */
 int radc_filter_simoncelli(const radc_image *in, int level, int in_plane,
-                           radc_image *out, char *err, size_t errlen);
+                           radc_padding padding, radc_image *out, char *err,
+                           size_t errlen);
+
+/*
+ * Riesz transform (AYRS, IBSI 2 equation 4.11) of the LoG or Simoncelli filter:
+ * 'order' holds one order for x, y and z, their sum 1 to 10; in 2D order[2] is 0.
+ * The transform is applied in the Fourier domain on the Simoncelli grid, with the
+ * same padding rule.
+ */
+int radc_filter_riesz_log(const radc_image *in, const int order[3], double sigma,
+                          double cutoff, int in_plane, radc_padding padding,
+                          radc_image *out, char *err, size_t errlen);
+int radc_filter_riesz_simoncelli(const radc_image *in, const int order[3], int level,
+                                 int in_plane, radc_padding padding, radc_image *out,
+                                 char *err, size_t errlen);
 
 /* Settings of a Gabor filter (Q88H). */
 typedef struct {

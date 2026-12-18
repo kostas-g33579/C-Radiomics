@@ -157,6 +157,10 @@ add_test(NAME ibsi2_wavelet_phase1
   COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_response.py
     $<TARGET_FILE:radc_cli> ${CMAKE_SOURCE_DIR}/data wavelet)
 set_tests_properties(ibsi2_wavelet_phase1 PROPERTIES SKIP_RETURN_CODE 77)
+add_test(NAME ibsi2_riesz_phase1
+  COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_response.py
+    $<TARGET_FILE:radc_cli> ${CMAKE_SOURCE_DIR}/data riesz)
+set_tests_properties(ibsi2_riesz_phase1 PROPERTIES SKIP_RETURN_CODE 77)
 add_test(NAME ibsi2_simoncelli_phase1
   COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_response.py
     $<TARGET_FILE:radc_cli> ${CMAKE_SOURCE_DIR}/data simoncelli)

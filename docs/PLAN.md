@@ -247,10 +247,11 @@ Tasks, in this order, one filter family per commit:
       agree within floating-point error on all phase 1 phantoms and boundary modes.
       FFT is used by default; direct stays for tests only. Timing of both in README.
 - [x] Non-separable wavelets (Simoncelli), in the frequency domain as the manual
-      implements them: maps 8.a.1 to 8.a.3, values 8.A to 9.B; periodic only.
-- [ ] Riesz transform, optional and last: phase 1 maps exist for 9.a, 9.b.1 and
-      10.b.1, and there are no phase 2 values. Done when those three maps PASS.
-      README label: "phase 1 verified only".
+      implements them: maps 8.a.1 to 8.a.3, values 8.A to 9.B, all with periodic padding.
+- [x] Riesz transform, of LoG and Simoncelli: maps 9.a, 9.b.1 and 10.b.1. There are
+      no phase 2 values: "phase 1 verified only". Padding for Simoncelli: half the
+      image size, for every Fourier-domain filter and non-periodic mode (decided
+      2026-12-18).
 
 ### M9. Validation
 - [ ] Fetch theibsi/data_sets, ibsi_validation (CC BY 3.0); cite as its README says.

@@ -12,7 +12,7 @@
  * sx, sy, sz    voxel spacing in mm.
  * settings      as radc_settings in radc/pipeline.h. "Not given" is NaN for a
  *               double (also log_sigma, log_cutoff and the gabor_ values), 0 for bin_number, ivh_bin_number and max_levels (default limit), -1 for
- *               max_pair_voxels (default limit) and laws_energy (no energy map), NULL for family, texture, filter, filter_dims, wavelet_family, wavelet_subband, pooling, laws_kernels,
+ *               max_pair_voxels (default limit) and laws_energy (no energy map), NULL for family, texture, filter, filter_dims, wavelet_family, wavelet_subband, pooling, laws_kernels, riesz_order,
  *               boundary and interpolation.
  * values, families, names, codes
  *               arrays of 'capacity' elements; capacity RADC_MAX_ROWS is enough.
@@ -39,7 +39,7 @@ int radc_features(const double *image, const double *mask,
                   const char *laws_kernels, int laws_energy,
                   double gabor_sigma, double gabor_lambda, double gabor_gamma,
                   double gabor_theta, double gabor_theta_step,
-                  int simoncelli_level,
+                  int simoncelli_level, const char *riesz_order,
                   int bin_number, double bin_size, double bin_min,
                   int bin_min_roi, double ivh_bin_size, int ivh_bin_number,
                   int round_intensities, double reseg_min,

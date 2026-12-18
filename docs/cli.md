@@ -35,7 +35,8 @@ twice, the last value is used.
 | `--gabor-gamma` | number above 0 | none | Gabor spatial aspect ratio. |
 | `--gabor-theta` | radians, such as `0.5`, `pi/3` | none | One orientation. |
 | `--gabor-theta-step` | radians, such as `pi/8` | none | With `--rotation-invariant` instead of `--gabor-theta`: orientations from 0 over a full turn. |
-| `--simoncelli-level` | 1 to 10 | none | Simoncelli decomposition level. Needs `--boundary periodic`. |
+| `--simoncelli-level` | 1 to 10 | none | Simoncelli decomposition level. Non-periodic `--boundary`: padding rule verified only through 10.b.1, see below. |
+| `--riesz-order` | orders per axis, such as `1,0,0` | none | With `--filter log` or `simoncelli`: its Riesz transform of that order. IBSI phase 1 verified only. |
 | `--rotation-invariant` | flag | off | Laws, wavelet: apply every right-angle rotation of the filter; Gabor: step through the orientations. Needs `--pooling`. |
 | `--pooling` | `average`, `max`, `min` | none | How the rotated responses are combined. Needs `--rotation-invariant`. |
 | `--filter-dims` | `2d` or `3d` | none | Filter within each slice, or in 3D. `3d` needs equal spacing on all three axes, `2d` equal in-plane spacing (relative tolerance 1e-5); otherwise interpolate. |
@@ -78,10 +79,23 @@ is given, and on the **original grid** otherwise. It is the whole filtered image
 cropped to the ROI and not masked by re-segmentation. Its qform and sform place that
 grid in the same space as the input.
 
+## Padding of Fourier-domain filters
+
+`--filter simoncelli` and `--riesz-order` work in the Fourier domain, which is
+periodic. With `--boundary periodic` the image is used as it is. With `zero`,
+`nearest` or `mirror`, every filtered axis of n voxels is first padded by n / 2 voxels
+on both sides with that mode, and the response is cropped back.
+
+- A 3D run then needs about **8 times the memory** of a periodic one (2D: 4 times per
+  slice). The padded size is used as it is, not rounded up for the FFT, because the
+  frequency grid depends on it.
+- For Simoncelli alone this padding rule is **verified only through 10.b.1**, the one
+  IBSI map with such padding (a Riesz filter); the run says so on stderr.
+
 ## IBSI 2 filters and their parameters
 
 From the IBSI 2 reference manual, arXiv:2006.05470: chapter 4 (definitions), section
-5.2 (parameters) and table 6.1 (tests). **All filters but Riesz exist today.** The
+5.2 (parameters) and table 6.1 (tests). **All the filters exist today.** The
 options marked "planned" and may change until their filter is built.
 
 Shared by the filters:
@@ -114,8 +128,8 @@ Per filter:
 | | decomposition level (GCEK) | `--wavelet-level` | integer, 1 or more | |
 | | decimation (PH3R, CVCQ) | none | undecimated only | |
 | Simoncelli (LODD, PRT7) | decomposition level (GCEK) | `--simoncelli-level` | integer, 1 or more | |
-| Riesz (AYRS), optional | order l (OC48) | `--riesz-order` (planned), for example `1,0,0` | one integer of 0 or more per axis | |
-| | steering (1SD3) and window scale (41LN) | `--riesz-tensor-sigma` (planned) | above 0; steering when given | mm |
+| Riesz (AYRS), on top of LoG or Simoncelli | order l (OC48) | `--riesz-order` | one integer of 0 or more per filtered axis, sum 1 to 10, such as `1,0,0` | |
+| | steering (1SD3) and window scale (41LN) | none | not offered: its IBSI tests have no reference maps | |
 
 Options of one filter start with its name. They are refused without `--filter`, and
 with any other filter.
