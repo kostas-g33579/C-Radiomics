@@ -7,7 +7,7 @@ authors:
   - family-names: "Plomaritis"
     given-names: "Konstantinos"
     orcid: "https://orcid.org/0009-0002-2711-4334"
-version: "0.4.0"
+version: "0.4.1"
 date-released: "2026-12-18"
 license: BSD-3-Clause
 doi: "10.5281/zenodo.25393998"
@@ -18,6 +18,9 @@ identifiers:
   - type: doi
     value: "10.5281/zenodo.25393999"
     description: "Version 0.3.0"
+  - type: doi
+    value: "10.5281/zenodo.25398603"
+    description: "Version 0.4.0"
 repository-code: "https://github.com/kostas-g33579/C-Radiomics"
 keywords:
   - radiomics

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(C_Radiomics VERSION 0.4.0 LANGUAGES C)
+project(C_Radiomics VERSION 0.4.1 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -10,7 +10,6 @@ endif()
 add_compile_options(-Wall -Wextra -Wpedantic)
 
 find_package(ZLIB REQUIRED)
-find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 set(RADC_SOURCES
   src/bindings.c
@@ -48,6 +47,15 @@ add_executable(radc_cli apps/radc.c)
 set_target_properties(radc_cli PROPERTIES OUTPUT_NAME radc)
 target_link_libraries(radc_cli PRIVATE radc)
 
+# pip builds through scikit-build-core: install the Python package and the program.
+if(SKBUILD)
+  install(FILES python/radc.py DESTINATION radc RENAME __init__.py)
+  install(TARGETS radc_shared LIBRARY DESTINATION radc)
+  install(TARGETS radc_cli RUNTIME DESTINATION ${SKBUILD_SCRIPTS_DIR})
+  return()
+endif()
+
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
 enable_testing()
 add_executable(test_radc tests/unit/test_radc.c)
 target_link_libraries(test_radc PRIVATE radc)

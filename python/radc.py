@@ -7,8 +7,9 @@
 The arrays are 3D and indexed [x, y, z], as nibabel returns them. Arrays from
 SimpleITK are indexed [z, y, x]: pass array.transpose(2, 1, 0). Settings have the
 names and meanings of the command line options (docs/cli.md). The shared library is
-looked for in the RADC_LIBRARY environment variable, then in ../build/libradc.so
-(source tree) and ../lib/libradc.so (release archive), relative to this file.
+looked for in the RADC_LIBRARY environment variable, then next to this file (pip
+package), in ../build/libradc.so (source tree) and ../lib/libradc.so (release
+archive).
 """
 import ctypes
 import math
@@ -67,9 +68,10 @@ def _load():
         here = os.path.dirname(os.path.abspath(__file__))
         path = os.environ.get("RADC_LIBRARY")
         if not path:
-            path = os.path.join(here, "..", "build", "libradc.so")
-            if not os.path.exists(path):
-                path = os.path.join(here, "..", "lib", "libradc.so")
+            places = (("libradc.so",), ("..", "build", "libradc.so"),
+                      ("..", "lib", "libradc.so"))
+            found = [os.path.join(here, *p) for p in places]
+            path = next((p for p in found if os.path.exists(p)), found[1])
         library = ctypes.CDLL(path)
         size, double, integer = ctypes.c_size_t, ctypes.c_double, ctypes.c_int
         text = ctypes.c_char_p

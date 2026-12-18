@@ -1,0 +1,43 @@
+[build-system]
+requires = ["scikit-build-core>=0.11"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "radc"
+dynamic = ["version"]
+description = "IBSI radiomics features and IBSI 2 image filters: a C library with a command-line tool and Python bindings"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "BSD-3-Clause"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+authors = [{ name = "Konstantinos Plomaritis" }]
+keywords = ["radiomics", "IBSI", "medical imaging", "image biomarkers"]
+classifiers = [
+  "Intended Audience :: Science/Research",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: C",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
+dependencies = ["numpy"]
+
+[project.urls]
+Repository = "https://github.com/kostas-g33579/C-Radiomics"
+DOI = "https://doi.org/10.5281/zenodo.25393998"
+
+[tool.scikit-build]
+# The library is loaded with ctypes, so one wheel serves every Python 3.
+wheel.py-api = "py3"
+# tests/ and data/ hold or fetch CC BY-NC values; they stay out of the source package.
+sdist.exclude = ["tests", "data", "bench", ".github"]
+
+[tool.scikit-build.metadata.version]
+provider = "scikit_build_core.metadata.regex"
+input = "CMakeLists.txt"
+regex = 'project\(C_Radiomics VERSION (?P<value>[0-9.]+)'
+
+[tool.cibuildwheel]
+build = "cp39-manylinux_x86_64 cp313-manylinux_x86_64"
+manylinux-x86_64-image = "manylinux_2_28"
+before-all = "yum install -y zlib-devel"
+test-command = "python {project}/tests/test_wheel.py {project}"

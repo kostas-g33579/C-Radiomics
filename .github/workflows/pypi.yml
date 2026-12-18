@@ -1,0 +1,71 @@
+name: PyPI package
+
+# Builds and tests the wheel and the source package. A published release uploads them
+# to PyPI, a manual run to TestPyPI; a push that changes the packaging only builds.
+# Uploading uses PyPI trusted publishing: no password or token is stored.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/pypi.yml, pyproject.toml, tests/test_wheel.py]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the release tag matches the version
+        if: github.event_name == 'release'
+        run: grep -q "VERSION ${GITHUB_REF_NAME#v} " CMakeLists.txt
+      - name: Download IBSI test data
+        run: scripts/fetch_ibsi_data.sh
+      - name: Build and test the wheel
+        uses: pypa/cibuildwheel@v4.4.0
+        with:
+          output-dir: dist
+      - name: Build the source package
+        run: pipx run build --sdist --outdir dist
+      - name: Install and test the source package
+        run: |
+          python3 -m venv /tmp/sdist
+          /tmp/sdist/bin/pip install dist/*.tar.gz
+          /tmp/sdist/bin/python tests/test_wheel.py "$PWD"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-packages
+          path: dist/*
+
+  testpypi:
+    needs: build
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: testpypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-packages
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  pypi:
+    needs: build
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-packages
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1

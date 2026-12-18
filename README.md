@@ -71,20 +71,26 @@ Copyright (c) 2026 Konstantinos Plomaritis
 
 BSD 3-Clause: you may use, change and redistribute the code, also commercially and in
 closed products, if you keep the copyright notice and license text and do not use the
-author's name to endorse your product. See the [license text](LICENSE).
+author's name to endorse your product. See the [license text](https://github.com/kostas-g33579/C-Radiomics/blob/main/LICENSE).
 
 Earlier versions stay available under their licenses: up to 0.2.0 MIT, 0.3.0
 AGPL-3.0-or-later.
 Third-party code and data keep their own licenses: THIRD_PARTY_NOTICES.md.
+
+## Install with pip (Linux x86_64)
+
+    pip install radc
+
+gives the `radc` command and the Python module (`import radc`), with NumPy.
 
 ## Download (Linux x86_64)
 
 Each [release](https://github.com/kostas-g33579/C-Radiomics/releases) from 0.4.0 has an
 archive and its SHA-256 checksum:
 
-    sha256sum -c c-radiomics-0.4.0-linux-x86_64.tar.gz.sha256
-    tar -xzf c-radiomics-0.4.0-linux-x86_64.tar.gz
-    c-radiomics-0.4.0-linux-x86_64/bin/radc --help
+    sha256sum -c c-radiomics-<version>-linux-x86_64.tar.gz.sha256
+    tar -xzf c-radiomics-<version>-linux-x86_64.tar.gz
+    c-radiomics-<version>-linux-x86_64/bin/radc --help
 
 - `bin/radc` is linked statically and needs nothing installed.
 - `lib/libradc.so` and `python/radc.py` (needs NumPy) are built on Ubuntu 22.04 and
@@ -113,7 +119,7 @@ number, because IBSI defines none and the best choice depends on the modality.
 Without a bin option, those families are skipped and named on stderr.
 Texture features are aggregated in 3D by default. `--texture 2d`, `2.5d` or `all`
 adds or selects the slice-wise methods, and `--family` writes one family only; all
-names are in [docs/cli.md](docs/cli.md). The CSV appends the IBSI aggregation code to
+names are in [docs/cli.md](https://github.com/kostas-g33579/C-Radiomics/blob/main/docs/cli.md). The CSV appends the IBSI aggregation code to
 texture families, as in `glcm_3d_merged/IAZD`.
 
 Local intensity is computed without any option, and so is the intensity-volume
@@ -157,8 +163,8 @@ the limit to compute them.
 Exit status: 0 complete, 1 error, 2 wrong usage, 3 partial result (a family or
 a feature was left out because of a failure or a limit).
 
-All options, output and exit statuses: [docs/cli.md](docs/cli.md). Use from Python
-(NumPy arrays): [docs/python.md](docs/python.md).
+All options, output and exit statuses: [docs/cli.md](https://github.com/kostas-g33579/C-Radiomics/blob/main/docs/cli.md). Use from Python
+(NumPy arrays): [docs/python.md](https://github.com/kostas-g33579/C-Radiomics/blob/main/docs/python.md).
 
 ## Results on the IBSI 1 digital phantom
 
@@ -426,7 +432,7 @@ intensity-volume histogram and 2D and 2.5D texture values pass too; all values a
 
 ## Preparing the CT configurations
 
-Options for configurations A to E: [docs/cli.md](docs/cli.md). Values and
+Options for configurations A to E: [docs/cli.md](https://github.com/kostas-g33579/C-Radiomics/blob/main/docs/cli.md). Values and
 tolerances: `tests/reference/`.
 
 ## Comparison with PyRadiomics
@@ -444,7 +450,7 @@ unexplained.
 
 Run time, median per case on one thread, images already loaded:
 
-![Run time of radc and PyRadiomics by feature family](bench/results/timing.png)
+![Run time of radc and PyRadiomics by feature family](https://raw.githubusercontent.com/kostas-g33579/C-Radiomics/main/bench/results/timing.png)
 
 | Family | radc (ms) | PyRadiomics (ms) | Ratio |
 |---|---|---|---|

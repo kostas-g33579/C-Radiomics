@@ -1,5 +1,8 @@
 # radc from Python
 
+With pip (Linux x86_64), `pip install radc` installs the module, the C library inside
+it, NumPy and the `radc` command. The rest of this section is for a source tree.
+
 `python/radc.py` calls the C library through `ctypes`. It needs NumPy and the shared
 library that the normal build produces (`build/libradc.so`); there is nothing else
 to build or install. To use a library elsewhere, set `RADC_LIBRARY`.
