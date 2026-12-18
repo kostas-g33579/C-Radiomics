@@ -44,6 +44,24 @@ Source: IBSI 2 reference manual (arXiv:2006.05470), section 4.3, equation 4.2.
 
 Passes the phase 1 maps 2.a, 2.b and 2.c and the phase 2 values 3.A and 3.B.
 
+### Separable wavelets (25BO)
+
+Source: IBSI 2 reference manual (arXiv:2006.05470), sections 4.6.2 and 4.6.3 and
+appendix A. Coefficients: `dec_lo` and `dec_hi` of PyWavelets 1.8.0.
+
+- Convolution, separable, undecimated: the response has the size of the image.
+- The letters of `--wavelet-subband` are for x, y and z in that order.
+- Level j inserts 2^(j-1) - 1 zeros after every coefficient (the "a trous" method, the
+  manual's second alternative). Levels below the one asked for are low-pass on every
+  axis, and each level pads the response of the one before.
+- Every kernel has even length, so a zero is appended, which makes the middle voxel of
+  the odd kernel the centre. Flips for rotations reverse that odd kernel.
+- `--rotation-invariant` uses the 24 (3D) or 4 (2D) right-angle rotations: the
+  permutations and flips of the 1D kernels with determinant +1. One rotation is applied
+  to all levels of a response; the responses are then pooled.
+
+Passes the phase 1 maps 5.a.1 to 7.a.2 and the phase 2 values 6.A to 7.B.
+
 ## Cropping
 
 After rounding and interpolation, image and mask are cut to the bounding box of the

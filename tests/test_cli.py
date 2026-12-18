@@ -192,7 +192,8 @@ def main():
     options = ("--help", "--family", "--round-intensities", "--reseg-min", "--reseg-max",
                "--bin-number", "--bin-size", "--bin-min", "--bin-min-roi", "--max-levels",
                "--max-pair-voxels", "--reseg-sigma", "--interpolate-3d",
-               "--interpolate-2d", "--interpolation", "--ivh-bin-size", "--ivh-bin-number", "--texture", "--filter", "--mean-support", "--log-sigma", "--log-cutoff",
+               "--interpolate-2d", "--interpolation", "--ivh-bin-size", "--ivh-bin-number", "--texture", "--filter", "--mean-support", "--log-sigma", "--log-cutoff", "--wavelet-family", "--wavelet-subband",
+               "--wavelet-level", "--rotation-invariant", "--pooling",
                "--filter-dims", "--boundary", "--write-response", "--response-type")
     labels = {line.split(",")[0]
               for line in run("--bin-number", "6").stdout.splitlines()[1:]}
@@ -257,6 +258,14 @@ def main():
             (("--boundary", "zero"), "need --filter"),
             (("--mean-support", "3"), "--mean-support needs --filter mean"),
             (("--log-sigma", "2"), "--log-sigma needs --filter log"),
+            (("--filter", "wavelet", "--wavelet-family", "haar") + whole[4:],
+             "needs --wavelet-family, --wavelet-subband, --wavelet-level"),
+            (("--wavelet-level", "1"), "--wavelet-level needs --filter wavelet"),
+            (whole + ("--wavelet-level", "1"), "--wavelet-level does not belong to --filter mean"),
+            (whole + ("--rotation-invariant", "--pooling", "max"), "do not belong to --filter mean"),
+            (("--pooling", "max"), "need --filter"),
+            (("--filter", "wavelet", "--wavelet-family", "haar", "--wavelet-subband", "LLH",
+              "--wavelet-level", "1", "--rotation-invariant") + whole[4:], "need each other"),
             (("--filter", "log", "--log-sigma", "2") + whole[4:],
              "needs --log-sigma, --log-cutoff, --filter-dims and --boundary"),
             (("--filter", "log", "--log-sigma", "0", "--log-cutoff", "4") + whole[4:],

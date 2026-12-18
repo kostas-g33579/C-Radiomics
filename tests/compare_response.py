@@ -31,6 +31,12 @@ def log(sigma, padding, dims="3d"):
             "--filter-dims", dims, "--boundary", padding]
 
 
+def wavelet(family, subband, level, padding, pooled=False):
+    return (["--filter", "wavelet", "--wavelet-family", family, "--wavelet-subband", subband,
+             "--wavelet-level", str(level), "--filter-dims", "3d", "--boundary", padding]
+            + (["--rotation-invariant", "--pooling", "average"] if pooled else []))
+
+
 # filter -> (test id of the IBSI 2 manual, digital phantom, radc options)
 TESTS = {
     "mean": [("1.a.1", "checkerboard", mean("zero")),
@@ -41,6 +47,12 @@ TESTS = {
     "log": [("2.a", "impulse", log(3.0, "zero")),
             ("2.b", "checkerboard", log(5.0, "mirror")),
             ("2.c", "checkerboard", log(5.0, "mirror", "2d"))],
+    "wavelet": [("5.a.1", "impulse", wavelet("db2", "LHL", 1, "zero")),
+                ("5.a.2", "impulse", wavelet("db2", "LHL", 1, "zero", True)),
+                ("6.a.1", "sphere", wavelet("coif1", "HHL", 1, "periodic")),
+                ("6.a.2", "sphere", wavelet("coif1", "HHL", 1, "periodic", True)),
+                ("7.a.1", "checkerboard", wavelet("haar", "LLL", 2, "mirror", True)),
+                ("7.a.2", "checkerboard", wavelet("haar", "HHH", 2, "mirror", True))],
 }
 
 

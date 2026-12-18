@@ -22,10 +22,15 @@ twice, the last value is used.
 |---|---|---|---|
 | `-h`, `--help` | none | | Print the help and exit with status 0. |
 | `--family` | a family name | all | Write this family only. |
-| `--filter` | `mean` or `log` | none | Filter the image; the features are those of the filtered image (IBSI 2). At most one per run. Needs the next three. Parameters: see below. |
+| `--filter` | `mean`, `log` or `wavelet` | none | Filter the image; the features are those of the filtered image (IBSI 2). At most one per run. Needs the next three. Parameters: see below. |
 | `--mean-support` | odd integer M | none | Voxels per axis of the mean filter. |
 | `--log-sigma` | number above 0 | none | LoG scale in mm. |
 | `--log-cutoff` | number above 0 | none | LoG kernel truncation, in multiples of sigma. |
+| `--wavelet-family` | `haar`, `db2`, `db3`, `coif1` | none | Separable wavelet, undecimated. |
+| `--wavelet-subband` | L or H per filtered axis | none | For x, y and, in 3D, z; for example `LHL`, in 2D `LH`. |
+| `--wavelet-level` | 1 to 10 | none | Decomposition level; the levels below are low-pass on every axis. |
+| `--rotation-invariant` | flag | off | Wavelet: apply every right-angle rotation of the filter. Needs `--pooling`. |
+| `--pooling` | `average`, `max`, `min` | none | How the rotated responses are combined. Needs `--rotation-invariant`. |
 | `--filter-dims` | `2d` or `3d` | none | Filter within each slice, or in 3D. `3d` needs equal spacing on all three axes, `2d` equal in-plane spacing (relative tolerance 1e-5); otherwise interpolate. |
 | `--boundary` | `zero`, `nearest`, `periodic`, `mirror` | none | Padding beyond the image border; `mirror` includes the border voxel. |
 | `--write-response` | path | none | Save the filtered image as NIfTI-1 (`.nii` or `.nii.gz`), on the grid the filter ran on: see below. |
@@ -69,7 +74,7 @@ grid in the same space as the input.
 ## IBSI 2 filters and their parameters
 
 From the IBSI 2 reference manual, arXiv:2006.05470: chapter 4 (definitions), section
-5.2 (parameters) and table 6.1 (tests). **Mean and LoG exist today.** The
+5.2 (parameters) and table 6.1 (tests). **Mean, LoG and separable wavelets exist today.** The
 options marked "planned" and may change until their filter is built.
 
 Shared by the filters:
@@ -78,8 +83,8 @@ Shared by the filters:
 |---|---|---|---|
 | Filter application (4AGS) | `--filter-dims` | `2d` (within the axial plane), `3d` | |
 | Boundary condition (GBYQ) | `--boundary` | `zero`, `nearest`, `periodic`, `mirror`; the manual also allows any constant, which is not offered | |
-| Pseudo-rotational invariance (O1AQ), planned | `--rotation-invariant` | flag; Laws, Gabor, separable wavelets | |
-| Response map pooling (SVKW), planned | `--pooling` | `average`, `max`, `min`; with the flag above | |
+| Pseudo-rotational invariance (O1AQ) | `--rotation-invariant` | flag; separable wavelets (later Laws, Gabor) | |
+| Response map pooling (SVKW) | `--pooling` | `average`, `max`, `min`; with the flag above | |
 
 Per filter:
 
@@ -97,9 +102,9 @@ Per filter:
 | | response map (5P3T) | `--gabor-response` (planned) | `modulus`, `angle`, `real`, `imaginary` | |
 | | orientation step (XTGK) | `--gabor-theta-step` (planned) | above 0, with `--rotation-invariant` | radians |
 | | average over the three orthogonal planes (tests of table 6.1) | `--gabor-orthogonal-planes` (planned) | flag, 3D only | |
-| Separable wavelets (25BO) | family (BPXS) | `--wavelet-family` (planned) | `haar`, `db2`, `db3`, `coif1` (those of the IBSI tests) | |
-| | filter combination (UK1F) | `--wavelet-subband` (planned) | L and H, one per axis, for example `LH` or `LLH` | |
-| | decomposition level (GCEK) | `--wavelet-level` (planned) | integer, 1 or more | |
+| Separable wavelets (25BO) | family (BPXS) | `--wavelet-family` | `haar`, `db2`, `db3`, `coif1` (those of the IBSI tests) | |
+| | filter combination (UK1F) | `--wavelet-subband` | L and H, one per axis, for example `LH` or `LLH` | |
+| | decomposition level (GCEK) | `--wavelet-level` | integer, 1 or more | |
 | | decimation (PH3R, CVCQ) | none | undecimated only | |
 | Simoncelli (LODD, PRT7) | decomposition level (GCEK) | `--simoncelli-level` (planned) | integer, 1 or more | |
 | Riesz (AYRS), optional | order l (OC48) | `--riesz-order` (planned), for example `1,0,0` | one integer of 0 or more per axis | |
@@ -246,6 +251,12 @@ Laplacian of Gaussian, sigma 1.5 mm, on a 1 mm grid (IBSI 2 test 3.B):
     build/radc ct.nii.gz mask.nii.gz --interpolate-3d 1 --interpolation cubic-spline \
         --round-intensities --reseg-min -1000 --reseg-max 400 --filter log \
         --log-sigma 1.5 --log-cutoff 4 --filter-dims 3d --boundary mirror
+
+Daubechies 3 wavelet, second level, rotation invariant (IBSI 2 test 7.A):
+
+    build/radc ct.nii.gz mask.nii.gz --round-intensities --reseg-min -1000 --reseg-max 400 \
+        --filter wavelet --wavelet-family db3 --wavelet-subband HH --wavelet-level 2 \
+        --rotation-invariant --pooling average --filter-dims 2d --boundary mirror
 
 ## Helper scripts
 

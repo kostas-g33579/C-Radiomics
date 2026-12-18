@@ -234,7 +234,8 @@ Tasks, in this order, one filter family per commit:
       without a filter, which test the preparation).
 - [x] Laplacian of Gaussian: 3 of 3 phase 1 maps, phase 2 values 3.A and 3.B; dense
       reference and separable version.
-- [ ] Separable wavelets, including decomposed.
+- [x] Separable wavelets, including decomposed: phase 1 maps 5.a.1 to 7.a.2, phase 2
+      values 6.A to 7.B.
 - [ ] Laws kernels.
 - [ ] Gabor (defined in image space, so before the FFT step).
 - [ ] FFT step. No GPL code (no FFTW): a BSD or MIT FFT (check the licence files of

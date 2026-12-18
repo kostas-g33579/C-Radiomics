@@ -427,7 +427,10 @@ int radc_settings_check(const radc_settings *o, char *err, size_t errlen)
     int filtering = o->filter != NULL;
     int mean = filtering && strcmp(o->filter, "mean") == 0;
     int log_filter = filtering && strcmp(o->filter, "log") == 0;
-    if (filtering && !mean && !log_filter)
+    int wavelet = filtering && strcmp(o->filter, "wavelet") == 0;
+    int wavelet_option = o->wavelet_family || o->wavelet_subband || o->wavelet_level;
+    int rotation_option = o->rotation_invariant || o->pooling;
+    if (filtering && !mean && !log_filter && !wavelet)
         return radc_fail(err, errlen, "unknown filter %s", o->filter);
     if (mean && (o->mean_support == 0 || !o->filter_dims || !o->boundary))
         return radc_fail(err, errlen, "--filter mean needs --mean-support, --filter-dims "
@@ -436,6 +439,22 @@ int radc_settings_check(const radc_settings *o, char *err, size_t errlen)
                        !o->boundary))
         return radc_fail(err, errlen, "--filter log needs --log-sigma, --log-cutoff, "
                                       "--filter-dims and --boundary");
+    if (wavelet && (!o->wavelet_family || !o->wavelet_subband || !o->wavelet_level ||
+                    !o->filter_dims || !o->boundary))
+        return radc_fail(err, errlen, "--filter wavelet needs --wavelet-family, "
+                         "--wavelet-subband, --wavelet-level, --filter-dims and --boundary");
+    if (!filtering && (wavelet_option || rotation_option))
+        return radc_fail(err, errlen, "wavelet and rotation options need --filter");
+    if (!wavelet && wavelet_option)
+        return radc_fail(err, errlen, "--wavelet-... options belong to --filter wavelet");
+    if (!wavelet && rotation_option)
+        return radc_fail(err, errlen, "--rotation-invariant and --pooling do not belong to "
+                         "--filter %s", o->filter);
+    if (!o->rotation_invariant != !o->pooling)
+        return radc_fail(err, errlen, "--rotation-invariant and --pooling need each other");
+    if (o->pooling && strcmp(o->pooling, "average") != 0 && strcmp(o->pooling, "max") != 0 &&
+        strcmp(o->pooling, "min") != 0)
+        return radc_fail(err, errlen, "--pooling must be average, max or min");
     if (!filtering && (o->mean_support != 0 || !isnan(o->log_sigma) ||
                        !isnan(o->log_cutoff) || o->filter_dims || o->boundary ||
                        o->response_path || o->response_float64))
@@ -675,6 +694,20 @@ static int filter(const radc_settings *o, const radc_image *img, radc_image *res
             return -1;
         note(log, "radc: filter: mean, support %d, %s, %s padding\n", o->mean_support,
              dims, o->boundary);
+    } else if (strcmp(o->filter, "wavelet") == 0) {
+        radc_pooling pooling = !o->pooling ? RADC_POOL_NONE
+                               : strcmp(o->pooling, "average") == 0 ? RADC_POOL_AVERAGE
+                               : strcmp(o->pooling, "max") == 0 ? RADC_POOL_MAX
+                                                                : RADC_POOL_MIN;
+        if (radc_filter_wavelet(img, o->wavelet_family, o->wavelet_subband,
+                                o->wavelet_level, in_plane, padding, pooling, response,
+                                err, errlen) != 0)
+            return -1;
+        note(log, "radc: filter: wavelet %s, %s, level %d, %s%s%s, %s, %s padding\n",
+             o->wavelet_family, o->wavelet_subband, o->wavelet_level,
+             o->pooling ? "rotation invariant, " : "one orientation",
+             o->pooling ? o->pooling : "", o->pooling ? " pooling" : "", dims,
+             o->boundary);
     } else {
         size_t size[3];
         if (radc_filter_log(img, o->log_sigma, o->log_cutoff, in_plane, padding,

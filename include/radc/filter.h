@@ -44,4 +44,22 @@ int radc_filter_log_direct(const radc_image *in, double sigma, double cutoff,
                            int in_plane, radc_padding padding, radc_image *out,
                            size_t size[3], char *err, size_t errlen);
 
+/* Pooling of the responses of the right-angle rotations of a filter (SVKW). */
+typedef enum {
+    RADC_POOL_NONE,    /* one orientation: not rotation invariant */
+    RADC_POOL_AVERAGE,
+    RADC_POOL_MAX,
+    RADC_POOL_MIN
+} radc_pooling;
+
+/*
+ * Separable wavelet (25BO), undecimated. 'family' is haar, db2, db3 or coif1;
+ * 'subband' holds L or H for x, y and (3D only) z, such as "LHL"; 'level' is 1 or
+ * more, and every level below it is low-pass on all axes. With pooling, the response
+ * is pooled over the 4 (2D) or 24 (3D) right-angle rotations of the whole chain.
+ */
+int radc_filter_wavelet(const radc_image *in, const char *family, const char *subband,
+                        int level, int in_plane, radc_padding padding,
+                        radc_pooling pooling, radc_image *out, char *err, size_t errlen);
+
 #endif

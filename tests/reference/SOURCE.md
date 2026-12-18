@@ -74,5 +74,6 @@ non-commercial) and are not covered by the MIT licence; see THIRD_PARTY_NOTICES.
 - IBSI 2 phase 2 feature values, converted from reference_values.csv of
   https://github.com/theibsi/ibsi_2_reference_data (CC0-1.0) on 2026-12-18. The
   names are those of radc; values and tolerances are unchanged. 1.A and 1.B are
-  the unfiltered tests, 2.A and 2.B the mean filter, 3.A and 3.B the LoG.
+  the unfiltered tests, 2.A and 2.B the mean filter, 3.A and 3.B the LoG,
+  6.A to 7.B the Daubechies 3 wavelet.
 - Response maps (phase 1) are downloaded, not stored here.

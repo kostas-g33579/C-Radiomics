@@ -41,6 +41,8 @@ line options in [cli.md](cli.md):
 | `family` | `--family` | all |
 | `texture` | `--texture` | 3d |
 | `filter`, `mean_support`, `log_sigma`, `log_cutoff`, `filter_dims`, `boundary` | `--filter`, `--mean-support`, `--log-sigma`, `--log-cutoff`, `--filter-dims`, `--boundary` | None |
+| `wavelet_family`, `wavelet_subband`, `wavelet_level`, `pooling` | `--wavelet-family`, `--wavelet-subband`, `--wavelet-level`, `--pooling` | None |
+| `rotation_invariant` | `--rotation-invariant` | False |
 | `round_intensities` | `--round-intensities` | False |
 | `interpolate_3d`, `interpolate_2d` | `--interpolate-3d`, `--interpolate-2d` | None |
 | `interpolation` | `--interpolation` | None |

@@ -296,3 +296,155 @@ int radc_filter_log(const radc_image *in, double sigma, double cutoff, int in_pl
         size[a] = (size_t)(2 * half[a] + 1);
     return 0;
 }
+
+/*
+ * Low- and high-pass decomposition filters (dec_lo, dec_hi) of PyWavelets 1.8.0,
+ * MIT licence, see THIRD_PARTY_NOTICES.md.
+ */
+static const struct wavelet {
+    const char *name;
+    int length;
+    double low[6], high[6];
+} WAVELETS[] = {
+    {"haar", 2, {0.7071067811865476, 0.7071067811865476},
+                {-0.7071067811865476, 0.7071067811865476}},
+    {"db2", 4, {-0.12940952255126037, 0.2241438680420134, 0.8365163037378079,
+                0.48296291314453416},
+               {-0.48296291314453416, 0.8365163037378079, -0.2241438680420134,
+                -0.12940952255126037}},
+    {"db3", 6, {0.03522629188570953, -0.08544127388202666, -0.13501102001025458,
+                0.45987750211849154, 0.8068915093110925, 0.33267055295008263},
+               {-0.33267055295008263, 0.8068915093110925, -0.45987750211849154,
+                -0.13501102001025458, 0.08544127388202666, 0.03522629188570953}},
+    {"coif1", 6, {-0.015655728135791993, -0.07273261951252645, 0.3848648468648578,
+                  0.8525720202116004, 0.3378976624574818, -0.07273261951252645},
+                 {0.07273261951252645, 0.3378976624574818, -0.8525720202116004,
+                  0.3848648468648578, 0.07273261951252645, -0.015655728135791993}},
+};
+#define MAX_LEVEL 10
+
+/*
+ * The kernel of one level, "a trous": 2^(level-1) - 1 zeros after every coefficient
+ * (IBSI 2 4.6.2, the second alternative). Its length is even, so one zero is appended
+ * to give it a centre (appendix A); 'flip' then reverses it, for a rotation.
+ */
+static long wavelet_kernel(const struct wavelet *w, char letter, int level, int flip,
+                           double *kernel)
+{
+    long step = 1L << (level - 1), m = w->length * step + 1;
+    const double *g = letter == 'L' ? w->low : w->high;
+    for (long k = 0; k < m; k++)
+        kernel[k] = 0.0;
+    for (int k = 0; k < w->length; k++)
+        kernel[flip ? m - 1 - k * step : k * step] = g[k];
+    return m;
+}
+
+/* One orientation: which letter and direction each axis gets, and how often. */
+struct orientation {
+    char letter[3];
+    int flip[3];
+    int count;
+};
+
+/*
+ * The right-angle rotations of a separable filter (IBSI 2 appendix A) are the
+ * permutations and flips of its 1D kernels with determinant +1: 4 in 2D, 24 in 3D.
+ * Rotations that give the same kernels are computed once.
+ */
+static int orientations(const char *subband, int axes, int rotate,
+                        struct orientation list[24])
+{
+    static const int PERMUTATIONS[6][4] = { /* axis order, parity */
+        {0, 1, 2, 1}, {1, 0, 2, -1}, {0, 2, 1, -1},
+        {2, 1, 0, -1}, {1, 2, 0, 1}, {2, 0, 1, 1}};
+    int n = 0;
+    for (int p = 0; p < (rotate ? axes == 2 ? 2 : 6 : 1); p++)
+        for (int flips = 0; flips < (rotate ? 1 << axes : 1); flips++) {
+            struct orientation o = {{'L', 'L', 'L'}, {0, 0, 0}, 1};
+            int determinant = PERMUTATIONS[p][3];
+            for (int a = 0; a < axes; a++) {
+                o.letter[a] = subband[PERMUTATIONS[p][a]];
+                o.flip[a] = flips >> a & 1;
+                if (o.flip[a])
+                    determinant = -determinant;
+            }
+            if (determinant != 1)
+                continue;
+            int k = 0;
+            while (k < n && (memcmp(list[k].letter, o.letter, sizeof o.letter) != 0 ||
+                             memcmp(list[k].flip, o.flip, sizeof o.flip) != 0))
+                k++;
+            if (k < n)
+                list[k].count++;
+            else
+                list[n++] = o;
+        }
+    return n;
+}
+
+int radc_filter_wavelet(const radc_image *in, const char *family, const char *subband,
+                        int level, int in_plane, radc_padding padding,
+                        radc_pooling pooling, radc_image *out, char *err, size_t errlen)
+{
+    memset(out, 0, sizeof *out);
+    const struct wavelet *w = NULL;
+    for (size_t k = 0; k < sizeof WAVELETS / sizeof WAVELETS[0]; k++)
+        if (strcmp(family, WAVELETS[k].name) == 0)
+            w = &WAVELETS[k];
+    if (!w)
+        return radc_fail(err, errlen, "wavelet: the family must be haar, db2, db3 or coif1");
+    int axes = in_plane ? 2 : 3;
+    if (strlen(subband) != (size_t)axes || strspn(subband, "LH") != (size_t)axes)
+        return radc_fail(err, errlen, "wavelet: the subband must be %d letters L or H "
+                         "in %dD, such as %s", axes, axes, in_plane ? "LH" : "LLH");
+    if (level < 1 || level > MAX_LEVEL)
+        return radc_fail(err, errlen, "wavelet: the level must be 1 to %d", MAX_LEVEL);
+    if (check_spacing(in, in_plane, err, errlen) != 0)
+        return -1;
+
+    const size_t dim[3] = {in->nx, in->ny, in->nz};
+    size_t total = in->nx * in->ny * in->nz, longest = 0;
+    for (int a = 0; a < 3; a++)
+        longest = dim[a] > longest ? dim[a] : longest;
+    size_t size = (size_t)w->length * ((size_t)1 << (level - 1)) + 1;
+
+    struct orientation list[24];
+    int n = orientations(subband, axes, pooling != RADC_POOL_NONE, list), weight = 0;
+    double *kernel = malloc(size * sizeof *kernel);
+    double *line = malloc((longest + size) * sizeof *line);
+    double *term = malloc(total * sizeof *term);
+    if (!kernel || !line || !term || copy_image(in, out) != 0) {
+        free(kernel);
+        free(line);
+        free(term);
+        return radc_fail(err, errlen, "wavelet: out of memory");
+    }
+
+    for (int o = 0; o < n; o++) {
+        memcpy(term, in->data, total * sizeof *term);
+        for (int j = 1; j <= level; j++)
+            for (int a = 0; a < axes; a++) {
+                long m = wavelet_kernel(w, j < level ? 'L' : list[o].letter[a], j,
+                                        list[o].flip[a], kernel);
+                convolve_axis(term, dim, a, kernel, m, padding, line);
+            }
+        weight += list[o].count;
+        for (size_t i = 0; i < total; i++) {
+            double v = term[i];
+            if (pooling == RADC_POOL_AVERAGE)
+                out->data[i] = (o ? out->data[i] : 0.0) + list[o].count * v;
+            else if (!o || pooling == RADC_POOL_NONE ||
+                     (pooling == RADC_POOL_MAX ? v > out->data[i] : v < out->data[i]))
+                out->data[i] = v;
+        }
+    }
+    if (pooling == RADC_POOL_AVERAGE)
+        for (size_t i = 0; i < total; i++)
+            out->data[i] /= weight;
+
+    free(kernel);
+    free(line);
+    free(term);
+    return 0;
+}
