@@ -237,11 +237,15 @@ Tasks, in this order, one filter family per commit:
 - [x] Separable wavelets, including decomposed: phase 1 maps 5.a.1 to 7.a.2, phase 2
       values 6.A to 7.B.
 - [x] Laws kernels: phase 1 maps 3.a.1 to 3.c.3, phase 2 values 4.A and 4.B.
-- [ ] Gabor (defined in image space, so before the FFT step).
-- [ ] FFT step. No GPL code (no FFTW): a BSD or MIT FFT (check the licence files of
-      KissFFT and pocketfft) or our own radix-2. Record the choice and licence in
-      THIRD_PARTY_NOTICES.md. Test forward and inverse against NumPy on random 3D
-      arrays, including sizes that are not powers of 2. Document the padding rule.
+- [x] FFT step, before Gabor (decided 2026-12-18): the manual's Gabor kernel is as
+      large as the image, and Simoncelli needs an FFT anyway. pocketfft (BSD-3-Clause,
+      THIRD_PARTY_NOTICES.md). Forward and inverse tested against NumPy on random 3D
+      arrays, sizes that are not powers of 2 included. FFT convolution: pad with the
+      --boundary mode by half the kernel width, zero-pad, crop; tested equal to
+      direct convolution for every mode.
+- [ ] Gabor. Direct filtering first, as the reference, then the FFT path; both must
+      agree within floating-point error on all phase 1 phantoms and boundary modes.
+      FFT is used by default; direct stays for tests only. Timing of both in README.
 - [ ] Non-separable wavelets (Simoncelli), in the frequency domain as the manual
       implements them.
 - [ ] Riesz transform, optional and last: phase 1 maps exist for 9.a, 9.b.1 and

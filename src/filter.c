@@ -1,30 +1,12 @@
 /* Definitions: IBSI 2 reference manual, arXiv:2006.05470. */
 #include "radc/filter.h"
 #include "error.h"
+#include "padding.h"
 
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-
-/* The index inside 0 .. n-1 that position i stands for, or -1 for a zero. */
-static long pad_index(long i, long n, radc_padding padding)
-{
-    if (i >= 0 && i < n)
-        return i;
-    switch (padding) {
-    case RADC_PAD_NEAREST:
-        return i < 0 ? 0 : n - 1;
-    case RADC_PAD_PERIODIC:
-        return ((i % n) + n) % n;
-    case RADC_PAD_MIRROR: {
-        long period = 2 * n, k = ((i % period) + period) % period;
-        return k < n ? k : period - 1 - k;
-    }
-    default:
-        return -1;
-    }
-}
 
 /*
  * Convolves every line along 'axis' with the kernel of odd length m, in place.
@@ -43,7 +25,7 @@ static void convolve_axis(double *data, const size_t dim[3], int axis, const dou
     for (size_t l = 0; l < lines; l++) {
         double *start = data + l / stride * stride * dim[axis] + l % stride;
         for (long i = 0; i < n + m - 1; i++) {
-            long from = pad_index(i - half, n, padding);
+            long from = radc_pad_index(i - half, n, padding);
             line[i] = from < 0 ? 0.0 : start[(size_t)from * stride];
         }
         for (long i = 0; i < n; i++) {
@@ -176,7 +158,7 @@ int radc_filter_log_direct(const radc_image *in, double sigma, double cutoff,
             status = -1;
         else
             for (long i = 0; i < dim[a] + 2 * half[a]; i++)
-                from[a][i] = pad_index(i - half[a], dim[a], padding);
+                from[a][i] = radc_pad_index(i - half[a], dim[a], padding);
     }
 
     if (status == 0) {

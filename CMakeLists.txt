@@ -15,7 +15,7 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(RADC_SOURCES
   src/bindings.c
   src/discretise.c
-  src/filter.c
+  src/filter.c src/fft.c src/pocketfft.c
   src/glcm.c
   src/gldzm.c
   src/glrlm.c
@@ -114,12 +114,16 @@ add_test(NAME python_bindings
   COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_python.py
     $<TARGET_FILE:radc_cli> $<TARGET_FILE:radc_shared> ${PHANTOM})
 set_tests_properties(python_bindings PROPERTIES SKIP_RETURN_CODE 77)
+add_test(NAME fft_numpy
+  COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_fft.py
+    $<TARGET_FILE:radc_shared>)
+set_tests_properties(fft_numpy PROPERTIES SKIP_RETURN_CODE 77)
 # Python itself is not built with AddressSanitizer, so its runtime has to be loaded
 # first. Leak detection is off there: it would report the interpreter's own memory.
 if(CMAKE_C_FLAGS MATCHES "fsanitize=[a-z,]*address")
   execute_process(COMMAND ${CMAKE_C_COMPILER} -print-file-name=libasan.so
     OUTPUT_VARIABLE ASAN_RUNTIME OUTPUT_STRIP_TRAILING_WHITESPACE)
-  set_tests_properties(python_bindings PROPERTIES
+  set_tests_properties(python_bindings fft_numpy PROPERTIES
     ENVIRONMENT "LD_PRELOAD=${ASAN_RUNTIME};ASAN_OPTIONS=detect_leaks=0")
 endif()
 # The full CSV against stored files; see tests/golden/README.md before changing one.

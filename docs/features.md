@@ -75,6 +75,13 @@ appendix A. Coefficients: `dec_lo` and `dec_hi` of PyWavelets 1.8.0.
 
 Passes the phase 1 maps 5.a.1 to 7.a.2 and the phase 2 values 6.A to 7.B.
 
+## FFT
+
+The transform is pocketfft's (`include/radc/fft.h`), for any size. Convolution
+through it pads each plane by half the kernel width with the `--boundary` mode,
+zero-pads to a size with factors 2, 3 and 5 that holds the padded plane, and crops.
+It equals direct convolution within rounding, for all four boundary modes.
+
 ## Cropping
 
 After rounding and interpolation, image and mask are cut to the bounding box of the

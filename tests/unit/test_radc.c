@@ -1,5 +1,7 @@
 /* Unit tests for what the digital phantom does not exercise. */
+#include "fft_convolve.h"
 #include "mesh.h"
+#include "padding.h"
 #include "radc/bindings.h"
 #include "radc/discretise.h"
 #include "radc/filter.h"
@@ -614,6 +616,56 @@ static void test_laws_filter(void)
                            err, sizeof err) == -1);
 }
 
+static void test_fft_convolution(void)
+{
+    /* Against direct convolution, with kernels wider than the plane. */
+    enum { N1 = 9, N2 = 5, M1 = 13, M2 = 11, N = N1 * N2 };
+    double plane[N], kernel[2 * M1 * M2], out[2 * N];
+    uint32_t seed = 5;
+    for (int i = 0; i < N; i++) {
+        seed = seed * 1664525u + 1013904223u;
+        plane[i] = (seed >> 8) % 2000 - 1000.0;
+    }
+    for (int i = 0; i < 2 * M1 * M2; i++) {
+        seed = seed * 1664525u + 1013904223u;
+        kernel[i] = ((seed >> 8) % 2000 - 1000.0) / 1000.0;
+    }
+
+    radc_conv *c = radc_conv_new(N1, N2, M1, M2);
+    CHECK(c != NULL);
+    if (!c)
+        return;
+    double *image = malloc(3 * radc_conv_length(c) * sizeof *image);
+    double *spectrum = image + radc_conv_length(c);
+    double *work = spectrum + radc_conv_length(c);
+    CHECK(image && radc_conv_kernel(c, kernel, spectrum) == 0);
+    for (int p = RADC_PAD_ZERO; image && p <= RADC_PAD_MIRROR; p++) {
+        CHECK(radc_conv_image(c, plane, (radc_padding)p, image) == 0);
+        CHECK(radc_conv_apply(c, image, spectrum, work, out) == 0);
+        double difference = 0.0, largest = 0.0;
+        for (int y = 0; y < N2; y++)
+            for (int x = 0; x < N1; x++) {
+                double sum[2] = {0.0, 0.0};
+                for (int j = 0; j < M2; j++)
+                    for (int i = 0; i < M1; i++) {
+                        long xx = radc_pad_index(x - (i - M1 / 2), N1, (radc_padding)p);
+                        long yy = radc_pad_index(y - (j - M2 / 2), N2, (radc_padding)p);
+                        if (xx < 0 || yy < 0)
+                            continue;
+                        sum[0] += kernel[2 * (j * M1 + i)] * plane[yy * N1 + xx];
+                        sum[1] += kernel[2 * (j * M1 + i) + 1] * plane[yy * N1 + xx];
+                    }
+                for (int k = 0; k < 2; k++) {
+                    largest = fmax(largest, fabs(sum[k]));
+                    difference = fmax(difference, fabs(out[2 * (y * N1 + x) + k] - sum[k]));
+                }
+            }
+        CHECK(largest > 1.0 && difference < 1e-12 * largest);
+    }
+    free(image);
+    radc_conv_free(c);
+}
+
 static void test_mean_filter(void)
 {
     /* One row 1 2 3 4, support 3: the two ends show each padding. */
@@ -1051,6 +1103,7 @@ int main(void)
     test_slices();
     test_undefined_values();
     test_write();
+    test_fft_convolution();
     test_mean_filter();
     test_log_filter();
     test_wavelet_filter();
