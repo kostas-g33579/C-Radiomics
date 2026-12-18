@@ -340,17 +340,17 @@ static void test_slices(void)
     CHECK(near(r.run_percentage, (4.0 + 3 * 5) / 20.0)); /* x: 4 runs; the others 5 */
 
     radc_glszm z;
-    CHECK(radc_glszm_compute_by(v, 3, 1, 2, 2, 2, RADC_SLICES_MERGED, &z, err,
+    CHECK(radc_glszm_compute_by(v, 3, 1, 2, 2, 2, RADC_SLICES_MERGED, &z, NULL, err,
                                 sizeof err) == 0);
     CHECK(near(z.zone_percentage, 4.0 / 5.0)); /* no zone links the two slices */
-    CHECK(radc_glszm_compute_by(v, 3, 1, 2, 2, 2, RADC_SLICES_AVERAGED, &z, err,
+    CHECK(radc_glszm_compute_by(v, 3, 1, 2, 2, 2, RADC_SLICES_AVERAGED, &z, NULL, err,
                                 sizeof err) == 0);
     CHECK(near(z.zone_percentage, (2.0 / 3.0 + 1.0) / 2));
 
     /* A 3 x 3 slice: its centre is 2 from the edge in plane, 1 in 3D. */
     int flat[9] = {0, 0, 0, 0, 1, 0, 0, 0, 0}, morph[9] = {1, 1, 1, 1, 1, 1, 1, 1, 1};
     radc_gldzm d;
-    CHECK(radc_gldzm_compute_by(flat, morph, 3, 3, 1, 1, 1, RADC_SLICES_MERGED, &d, err,
+    CHECK(radc_gldzm_compute_by(flat, morph, 3, 3, 1, 1, 1, RADC_SLICES_MERGED, &d, NULL, err,
                                 sizeof err) == 0);
     CHECK(near(d.large_distance_emphasis, 4));
     CHECK(radc_gldzm_compute(flat, morph, 3, 3, 1, 1, 1, &d, err, sizeof err) == 0);
@@ -359,9 +359,41 @@ static void test_slices(void)
     /* A slice without neighbours takes no part in the 2D mean. */
     int lone[] = {1, 2, 0, 1, 0, 0};
     radc_ngtdm t;
-    CHECK(radc_ngtdm_compute_by(lone, 3, 1, 2, 2, 2, RADC_SLICES_AVERAGED, &t, err,
+    CHECK(radc_ngtdm_compute_by(lone, 3, 1, 2, 2, 2, RADC_SLICES_AVERAGED, &t, NULL, err,
                                 sizeof err) == 0);
     CHECK(near(t.coarseness, 1) && near(t.strength, 1));
+}
+
+/* Undefined values leave the mean of their own feature only. */
+static void test_undefined_values(void)
+{
+    char err[256];
+    radc_glcm f, left;
+
+    /* Slice 0 holds levels 1 2, slice 1 only level 1: its correlation is undefined. */
+    int v[] = {1, 2, 1, 1};
+    CHECK(radc_glcm_compute_counted(v, 2, 1, 2, 2, 2, RADC_GLCM_2D_AVERAGED, &f, &left,
+                                    err, sizeof err) == 0);
+    CHECK(near(f.correlation, -1) && left.correlation == 1);
+    CHECK(near(f.contrast, 0.5) && left.contrast == 0);
+
+    int flat[] = {2, 2, 2, 2}; /* undefined in every slice: nan, not a fixed value */
+    CHECK(radc_glcm_compute_counted(flat, 2, 1, 2, 2, 2, RADC_GLCM_2D_AVERAGED, &f, &left,
+                                    err, sizeof err) == 0);
+    CHECK(isnan(f.correlation) && left.correlation == 2 && left.contrast == 0);
+
+    /* No pair anywhere: no matrix, so nothing is counted as left out. */
+    int apart[] = {1, 0, 2};
+    CHECK(radc_glcm_compute_counted(apart, 3, 1, 1, 2, 2, RADC_GLCM_3D_AVERAGED, &f, &left,
+                                    err, sizeof err) == 0);
+    CHECK(isnan(f.contrast) && left.contrast == 0);
+
+    /* Busyness has a zero denominator in the first slice (1 1 2). */
+    int busy[] = {1, 1, 2, 1, 2, 0};
+    radc_ngtdm t, t_left;
+    CHECK(radc_ngtdm_compute_by(busy, 3, 1, 2, 2, 2, RADC_SLICES_AVERAGED, &t, &t_left, err,
+                                sizeof err) == 0);
+    CHECK(near(t.busyness, 1) && t_left.busyness == 1 && t_left.contrast == 0);
 }
 
 static void test_discretise(void)
@@ -770,6 +802,7 @@ int main(void)
     test_local();
     test_ivh();
     test_slices();
+    test_undefined_values();
     test_discretise();
     test_bin_edges();
     test_histogram();

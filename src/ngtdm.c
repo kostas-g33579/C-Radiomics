@@ -144,6 +144,7 @@ static int one_slice(size_t z, void *context, double *v)
 
 int radc_ngtdm_compute_by(const int *volume, size_t nx, size_t ny, size_t nz, int ng,
                           int max_levels, radc_slices slices, radc_ngtdm *out,
+    radc_ngtdm *left_out,
                           char *err, size_t errlen)
 {
     if (ng < 1)
@@ -157,11 +158,14 @@ int radc_ngtdm_compute_by(const int *volume, size_t nx, size_t ny, size_t nz, in
             return radc_fail(err, errlen, "ngtdm: grey level %d outside 0..%d",
                              volume[i], ng);
 
+    double skipped[N_FEATURES] = {0};
+    if (left_out)
+        memset(left_out, 0, sizeof *left_out);
     job j = {volume, {nx, ny, nz}, ng};
     int status;
     if (slices == RADC_SLICES_AVERAGED) {
         double v[N_FEATURES];
-        status = radc_slice_mean(nz, N_FEATURES, one_slice, &j, v);
+        status = radc_slice_mean(nz, N_FEATURES, one_slice, &j, v, skipped);
         if (status == 0)
             memcpy(out, v, sizeof v);
     } else {
@@ -169,6 +173,8 @@ int radc_ngtdm_compute_by(const int *volume, size_t nx, size_t ny, size_t nz, in
     }
     if (status != 0)
         return radc_fail(err, errlen, "ngtdm: out of memory");
+    if (left_out)
+        memcpy(left_out, skipped, sizeof skipped);
     return 0;
 }
 
@@ -176,5 +182,5 @@ int radc_ngtdm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int n
                        int max_levels, radc_ngtdm *out, char *err, size_t errlen)
 {
     return radc_ngtdm_compute_by(volume, nx, ny, nz, ng, max_levels, RADC_VOLUME, out,
-                                 err, errlen);
+                                 NULL, err, errlen);
 }

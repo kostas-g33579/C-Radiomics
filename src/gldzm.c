@@ -115,7 +115,8 @@ static int one_slice(size_t z, void *context, double *v)
 
 int radc_gldzm_compute_by(const int *volume, const int *morph, size_t nx, size_t ny,
                           size_t nz, int ng, int max_levels, radc_slices slices,
-                          radc_gldzm *out, char *err, size_t errlen)
+                          radc_gldzm *out,
+    radc_gldzm *left_out, char *err, size_t errlen)
 {
     if (ng < 1)
         return radc_fail(err, errlen, "gldzm: invalid number of grey levels %d", ng);
@@ -134,15 +135,20 @@ int radc_gldzm_compute_by(const int *volume, const int *morph, size_t nx, size_t
     if (voxels > SIZE_MAX / sizeof(radc_zone))
         return radc_fail(err, errlen, "gldzm: image is too large");
 
+    double skipped[RADC_ZONE_FEATURES] = {0};
+    if (left_out)
+        memset(left_out, 0, sizeof *left_out);
     job j = {volume, morph, {nx, ny, nz}, ng};
     double v[RADC_ZONE_FEATURES];
     int status = slices == RADC_SLICES_AVERAGED
-        ? radc_slice_mean(nz, RADC_ZONE_FEATURES, one_slice, &j, v)
+        ? radc_slice_mean(nz, RADC_ZONE_FEATURES, one_slice, &j, v, skipped)
         : one_matrix(volume, morph, j.dim, roi_voxels(volume, voxels), ng,
                      slices == RADC_SLICES_MERGED, v);
     if (status != 0)
         return radc_fail(err, errlen, "gldzm: out of memory");
     memcpy(out, v, sizeof v);
+    if (left_out)
+        memcpy(left_out, skipped, sizeof skipped);
     return 0;
 }
 
@@ -151,5 +157,5 @@ int radc_gldzm_compute(const int *volume, const int *morph, size_t nx, size_t ny
                        char *err, size_t errlen)
 {
     return radc_gldzm_compute_by(volume, morph, nx, ny, nz, ng, max_levels, RADC_VOLUME,
-                                 out, err, errlen);
+                                 out, NULL, err, errlen);
 }

@@ -7,7 +7,7 @@ order of rows fails.
 | File | Image | Options |
 |---|---|---|
 | `digital_phantom.csv` | IBSI 1 digital phantom | `--bin-number 6` |
-| `ct_config_a.csv` | IBSI 1 CT phantom | `--round-intensities --reseg-min -500 --reseg-max 400 --bin-size 25 --bin-min -500 --max-pair-voxels 200000` |
+| `ct_config_a.csv` | IBSI 1 CT phantom | `--round-intensities --reseg-min -500 --reseg-max 400 --bin-size 25 --bin-min -500 --max-pair-voxels 200000 --texture all` |
 
 The values are the output of this library, not IBSI references. The CT file is derived
 from the IBSI CT phantom (CC BY-NC 3.0, non-commercial) and is not covered by the

@@ -104,6 +104,28 @@ def main():
               and "glcm_3d_averaged is nan" in r.stderr
               and "glcm_3d_merged is nan" in r.stderr
               and "ngtdm_3d is nan" in r.stderr)
+        # Two slices, one with a single grey level: its correlation is left out.
+        for path, voxels in zip(paths, ((1, 2, 1, 1), (1, 1, 1, 1))):
+            with open(path, "rb") as f:
+                header = bytearray(f.read(352))
+            struct.pack_into("<4h", header, 40, 3, 2, 1, 2)
+            with open(path, "wb") as f:
+                f.write(bytes(header) + bytes(voxels))
+        left = subprocess.run([radc, *paths, "--bin-number", "2", "--family", "glcm_2d_averaged"],
+                              capture_output=True, text=True)
+        check("left out note", left.returncode == 0
+              and "glcm_2d_averaged: correlation left out of the mean for 1 undefined value\n"
+              in left.stderr
+              and "glcm_2d_averaged/BTW3,correlation,NI2N,-1\n" in left.stdout
+              and "contrast left out" not in left.stderr)
+
+        for path, voxels in zip(paths, ((1, 0, 2), (1, 0, 1))):
+            with open(path, "rb") as f:
+                header = bytearray(f.read(352))
+            struct.pack_into("<4h", header, 40, 3, 3, 1, 1)
+            with open(path, "wb") as f:
+                f.write(bytes(header) + bytes(voxels))
+
         # This ROI is in one slice; the phantom spans several and gets no note.
         note = "3D texture features dominated by through-plane directions"
         check("one slice note", r.stderr.count(note) == 1

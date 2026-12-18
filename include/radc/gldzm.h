@@ -41,10 +41,13 @@ int radc_gldzm_compute(const int *volume, const int *morph, size_t nx, size_t ny
 
 /*
  * As radc_gldzm_compute above, which is the RADC_VOLUME case, with a choice of how slices are
- * treated (radc/slices.h).
+ * treated (radc/slices.h). If 'left_out' is not NULL, each of its fields receives
+ * the number of slices whose value of that feature was undefined and therefore not
+ * part of the 2D mean.
  */
 int radc_gldzm_compute_by(const int *volume, const int *morph, size_t nx, size_t ny,
                           size_t nz, int ng, int max_levels, radc_slices slices,
-                          radc_gldzm *out, char *err, size_t errlen);
+                          radc_gldzm *out,
+    radc_gldzm *left_out, char *err, size_t errlen);
 
 #endif

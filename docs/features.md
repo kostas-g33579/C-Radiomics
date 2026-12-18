@@ -219,9 +219,26 @@ and GLDZM distance uses the 4 face neighbours within the slice.
 - GLCM and GLRLM, averaged (BTW3, JJUI): an empty matrix is left out of the mean.
 - GLSZM, GLDZM, NGTDM, NGLDM in 2D: the mean over the slices that have ROI voxels;
   for NGTDM, over those with at least one pair of neighbours.
-- A feature that is `nan` in one slice or matrix makes its mean `nan`, for example
-  correlation where a slice holds a single grey level. IBSI gives no rule.
+- Undefined values: see the averaging rule below.
 - N_g is that of the whole ROI, not of the slice.
+
+## Averaging over matrices (rule of this library)
+
+This applies to every mean over matrices: 3D directions (ITBB), 2D (BTW3, SUJT,
+8QNN) and 2.5D directions (JJUI).
+
+- A feature value that is undefined for one matrix is left out of the mean of that
+  feature only. The other features of that matrix still count.
+- If it is undefined for every matrix, the result is `nan`.
+- No fixed value is ever substituted. (Values the manual itself defines, such as
+  coarseness at most 1e6, are not substitutes.)
+- stderr names each affected family and feature with the number of values left out.
+- A matrix with no entries at all (a direction without voxel pairs, a slice without
+  ROI voxels or neighbours) is not a matrix: it takes no part and is not counted.
+
+Typical cases are correlation and information correlation 1 where a slice holds one
+grey level, and busyness where its denominator is 0. IBSI gives no rule. The IBSI
+reference values do not test this one: none of them needs it.
 
 ## Local intensity
 

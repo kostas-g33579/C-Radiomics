@@ -472,7 +472,7 @@ typedef struct {
         radc_gldzm gldzm;
         radc_ngtdm ngtdm;
         radc_ngldm ngldm;
-    } u;
+    } u, left_out; /* left_out: values per feature that were not part of a mean */
 } texture_result;
 
 typedef struct {
@@ -489,6 +489,22 @@ typedef struct {
     int skipped;                  /* a selected family failed */
 } results;
 
+static void add_texture(radc_table *table, const texture_family *t,
+                        const texture_result *x, int counts);
+
+/* Names the features whose mean left out undefined values, and how many. */
+static void note_left_out(const texture_family *t, const texture_result *x, notes *log)
+{
+    radc_table counts; /* the count struct read with the feature names */
+    counts.count = 0;
+    add_texture(&counts, t, x, 1);
+    for (size_t i = 0; i < counts.count; i++)
+        if (counts.row[i].value > 0)
+            note(log, "radc: %s: %s left out of the mean for %.0f undefined value%s\n",
+                 t->name, counts.row[i].name, counts.row[i].value,
+                 counts.row[i].value > 1 ? "s" : "");
+}
+
 /* A texture family that fails is skipped with its reason; the others go on. */
 static void compute_texture(const radc_settings *o, const texture_family *t,
                             const int *volume, const int *morph, const radc_image *mask,
@@ -499,35 +515,41 @@ static void compute_texture(const radc_settings *o, const texture_family *t,
     int status = -1, undefined = 0;
     switch (t->kind) {
     case KIND_GLCM:
-        status = radc_glcm_compute(volume, nx, ny, nz, ng, o->max_levels,
+        status = radc_glcm_compute_counted(volume, nx, ny, nz, ng, o->max_levels,
                                    (radc_glcm_method)t->method, &out->u.glcm,
+                                   &out->left_out.glcm,
                                    reason, sizeof reason);
         undefined = status == 0 && isnan(out->u.glcm.joint_maximum);
         break;
     case KIND_GLRLM:
-        status = radc_glrlm_compute(volume, nx, ny, nz, ng, o->max_levels,
+        status = radc_glrlm_compute_counted(volume, nx, ny, nz, ng, o->max_levels,
                                     (radc_glrlm_method)t->method, &out->u.glrlm,
+                                   &out->left_out.glrlm,
                                     reason, sizeof reason);
         break;
     case KIND_GLSZM:
         status = radc_glszm_compute_by(volume, nx, ny, nz, ng, o->max_levels,
                                        (radc_slices)t->method, &out->u.glszm,
+                                       &out->left_out.glszm,
                                        reason, sizeof reason);
         break;
     case KIND_GLDZM:
         status = radc_gldzm_compute_by(volume, morph, nx, ny, nz, ng, o->max_levels,
                                        (radc_slices)t->method, &out->u.gldzm,
+                                       &out->left_out.gldzm,
                                        reason, sizeof reason);
         break;
     case KIND_NGTDM:
         status = radc_ngtdm_compute_by(volume, nx, ny, nz, ng, o->max_levels,
                                        (radc_slices)t->method, &out->u.ngtdm,
+                                       &out->left_out.ngtdm,
                                        reason, sizeof reason);
         undefined = status == 0 && isnan(out->u.ngtdm.coarseness);
         break;
     default:
         status = radc_ngldm_compute_by(volume, nx, ny, nz, ng, o->max_levels,
                                        (radc_slices)t->method, &out->u.ngldm,
+                                       &out->left_out.ngldm,
                                        reason, sizeof reason);
         break;
     }
@@ -537,19 +559,21 @@ static void compute_texture(const radc_settings *o, const texture_family *t,
         return;
     }
     out->computed = 1;
+    note_left_out(t, out, &r->log);
     if (undefined)
         note(&r->log, "radc: %s is nan: the ROI has no neighbouring voxels\n", t->name);
 }
 
-static void add_texture(radc_table *table, const texture_family *t, const texture_result *x)
+static void add_texture(radc_table *table, const texture_family *t,
+                        const texture_result *x, int counts)
 {
     switch (t->kind) {
-    case KIND_GLCM:  add_glcm(table, t->name, &x->u.glcm); break;
-    case KIND_GLRLM: add_glrlm(table, t->name, &x->u.glrlm); break;
-    case KIND_GLSZM: add_glszm(table, t->name, &x->u.glszm); break;
-    case KIND_GLDZM: add_gldzm(table, t->name, &x->u.gldzm); break;
-    case KIND_NGTDM: add_ngtdm(table, t->name, &x->u.ngtdm); break;
-    default:         add_ngldm(table, t->name, &x->u.ngldm); break;
+    case KIND_GLCM:  add_glcm(table, t->name, counts ? &x->left_out.glcm : &x->u.glcm); break;
+    case KIND_GLRLM: add_glrlm(table, t->name, counts ? &x->left_out.glrlm : &x->u.glrlm); break;
+    case KIND_GLSZM: add_glszm(table, t->name, counts ? &x->left_out.glszm : &x->u.glszm); break;
+    case KIND_GLDZM: add_gldzm(table, t->name, counts ? &x->left_out.gldzm : &x->u.gldzm); break;
+    case KIND_NGTDM: add_ngtdm(table, t->name, counts ? &x->left_out.ngtdm : &x->u.ngtdm); break;
+    default:         add_ngldm(table, t->name, counts ? &x->left_out.ngldm : &x->u.ngldm); break;
     }
 }
 
@@ -808,7 +832,7 @@ int radc_run(radc_image *img, radc_image *mask, const radc_settings *o,
             add_histogram(table, &r.histogram);
         for (size_t i = 0; i < N_TEXTURES; i++)
             if (r.texture[i].computed)
-                add_texture(table, &TEXTURES[i], &r.texture[i]);
+                add_texture(table, &TEXTURES[i], &r.texture[i], 0);
         *partial = r.skipped;
         status = 0;
     }

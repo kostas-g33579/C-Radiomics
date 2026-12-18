@@ -56,4 +56,13 @@ typedef struct {
 int radc_glcm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int ng,
                       int max_levels, radc_glcm_method method, radc_glcm *out, char *err, size_t errlen);
 
+/*
+ * As radc_glcm_compute. If 'left_out' is not NULL, each of its fields receives the
+ * number of matrices whose value of that feature was undefined and therefore not
+ * part of the mean.
+ */
+int radc_glcm_compute_counted(const int *volume, size_t nx, size_t ny, size_t nz, int ng,
+                      int max_levels, radc_glcm_method method, radc_glcm *out,
+    radc_glcm *left_out, char *err, size_t errlen);
+
 #endif

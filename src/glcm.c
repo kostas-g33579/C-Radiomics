@@ -2,6 +2,7 @@
 #include "radc/glcm.h"
 #include "directions.h"
 #include "error.h"
+#include "slice_mean.h"
 
 #include <math.h>
 #include <stdint.h>
@@ -129,16 +130,9 @@ static void features(const double *count, size_t ng, double total, double *work,
     f->information_correlation_2 = sqrt(fmax(0.0, 1.0 - exp(-2.0 * (2.0 * hx - hxy))));
 }
 
-static void set_all_nan(radc_glcm *f)
-{
-    double v[N_FEATURES];
-    for (size_t k = 0; k < N_FEATURES; k++)
-        v[k] = NAN;
-    memcpy(f, v, sizeof v);
-}
-
-int radc_glcm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int ng,
+int radc_glcm_compute_counted(const int *volume, size_t nx, size_t ny, size_t nz, int ng,
                       int max_levels, radc_glcm_method method, radc_glcm *out,
+    radc_glcm *left_out,
                       char *err, size_t errlen)
 {
     if (ng < 1)
@@ -166,8 +160,10 @@ int radc_glcm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int ng
     size_t directions = in_plane ? 4 : 13;
     size_t direction_groups = split_directions ? directions : 1;
     size_t slice_groups = split_slices ? nz : 1;
-    double sum[N_FEATURES] = {0};
-    size_t used = 0;
+    radc_mean mean;
+    memset(&mean, 0, sizeof mean);
+    if (left_out)
+        memset(left_out, 0, sizeof *left_out);
 
     if (!work)
         return radc_fail(err, errlen, "glcm: out of memory for %d grey levels", ng);
@@ -193,20 +189,25 @@ int radc_glcm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int ng
                 double v[N_FEATURES];
                 features(count, n, total, work, &one);
                 memcpy(v, &one, sizeof v);
-                for (size_t k = 0; k < N_FEATURES; k++)
-                    sum[k] += v[k];
-                used++;
+                radc_mean_add(&mean, N_FEATURES, v);
             }
             free(count);
         }
     free(work);
 
-    if (used == 0) {
-        set_all_nan(out);
-    } else {
-        for (size_t k = 0; k < N_FEATURES; k++)
-            sum[k] /= (double)used;
-        memcpy(out, sum, sizeof sum);
-    }
+    /* With no matrix at all, every mean is NaN and nothing was left out. */
+    double result[N_FEATURES], skipped[N_FEATURES];
+    radc_mean_finish(&mean, N_FEATURES, result, skipped);
+    memcpy(out, result, sizeof result);
+    if (left_out)
+        memcpy(left_out, skipped, sizeof skipped);
     return 0;
+}
+
+int radc_glcm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int ng,
+                      int max_levels, radc_glcm_method method, radc_glcm *out,
+                      char *err, size_t errlen)
+{
+    return radc_glcm_compute_counted(volume, nx, ny, nz, ng, max_levels, method, out, NULL,
+                                     err, errlen);
 }

@@ -2,6 +2,7 @@
 #include "radc/glrlm.h"
 #include "directions.h"
 #include "error.h"
+#include "slice_mean.h"
 
 #include <math.h>
 #include <stdint.h>
@@ -121,8 +122,9 @@ static void features(const double *count, size_t ng, size_t nr, double nv,
     f->run_percentage = ns / nv;
 }
 
-int radc_glrlm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int ng,
+int radc_glrlm_compute_counted(const int *volume, size_t nx, size_t ny, size_t nz, int ng,
                        int max_levels, radc_glrlm_method method, radc_glrlm *out,
+    radc_glrlm *left_out,
                        char *err, size_t errlen)
 {
     if (ng < 1)
@@ -163,8 +165,10 @@ int radc_glrlm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int n
     size_t directions = in_plane ? 4 : 13;
     size_t direction_groups = split_directions ? directions : 1;
     size_t slice_groups = split_slices ? nz : 1;
-    double sum[N_FEATURES] = {0};
-    size_t used = 0;
+    radc_mean mean;
+    memset(&mean, 0, sizeof mean);
+    if (left_out)
+        memset(left_out, 0, sizeof *left_out);
 
     for (size_t slices = 0; slices < slice_groups; slices++) {
         size_t z_from = split_slices ? slices : 0, z_to = split_slices ? slices + 1 : nz;
@@ -186,20 +190,25 @@ int radc_glrlm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int n
             /* Merging directions adds their voxel counts too (N_v). */
             features(count, n, nr, (double)(end - first) * in_group, work, &one);
             memcpy(v, &one, sizeof v);
-            for (size_t k = 0; k < N_FEATURES; k++)
-                sum[k] += v[k];
-            used++;
+            radc_mean_add(&mean, N_FEATURES, v);
         }
     }
-    if (used == 0) {
-        set_all_nan(out);
-    } else {
-        for (size_t k = 0; k < N_FEATURES; k++)
-            sum[k] /= (double)used;
-        memcpy(out, sum, sizeof sum);
-    }
+    /* With no matrix at all, every mean is NaN and nothing was left out. */
+    double result[N_FEATURES], skipped[N_FEATURES];
+    radc_mean_finish(&mean, N_FEATURES, result, skipped);
+    memcpy(out, result, sizeof result);
+    if (left_out)
+        memcpy(left_out, skipped, sizeof skipped);
 
     free(count);
     free(work);
     return 0;
+}
+
+int radc_glrlm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int ng,
+                       int max_levels, radc_glrlm_method method, radc_glrlm *out,
+                       char *err, size_t errlen)
+{
+    return radc_glrlm_compute_counted(volume, nx, ny, nz, ng, max_levels, method, out, NULL,
+                                      err, errlen);
 }

@@ -45,4 +45,14 @@ int radc_glrlm_compute(const int *volume, size_t nx, size_t ny, size_t nz, int n
                        int max_levels, radc_glrlm_method method, radc_glrlm *out,
                        char *err, size_t errlen);
 
+/*
+ * As radc_glrlm_compute. If 'left_out' is not NULL, each of its fields receives the
+ * number of matrices whose value of that feature was undefined and therefore not
+ * part of the mean.
+ */
+int radc_glrlm_compute_counted(const int *volume, size_t nx, size_t ny, size_t nz, int ng,
+                       int max_levels, radc_glrlm_method method, radc_glrlm *out,
+    radc_glrlm *left_out,
+                       char *err, size_t errlen);
+
 #endif

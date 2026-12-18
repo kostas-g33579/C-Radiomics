@@ -133,6 +133,7 @@ stderr, one line each, when it applies:
 | `radc: skipped <family>: <reason>` | That family failed; the others are written. |
 | `radc: morans_i and gearys_c are nan:` | The ROI is above `--max-pair-voxels`. |
 | `radc: the mesh vertices do not span a volume:` | Convex hull features and diameter are `nan`. Not expected for a non-empty mask. |
+| `radc: <family>: <feature> left out of the mean for N undefined values` | That feature was undefined for N of the matrices averaged; the mean is over the rest, `nan` if none. |
 | `radc: <family> is nan:` | No voxel of the ROI has a neighbour. |
 | `radc: the ROI spans one slice:` | GLCM and GLRLM of a single slice. |
 | `radc: <message>` then `Try 'radc --help'.` | Wrong usage; nothing was computed. |

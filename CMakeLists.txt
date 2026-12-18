@@ -126,7 +126,7 @@ set(golden_digital_phantom_data ${PHANTOM})
 set(golden_digital_phantom_options --bin-number 6)
 set(golden_ct_config_a_data ${CT})
 set(golden_ct_config_a_options --round-intensities --reseg-min -500 --reseg-max 400
-    --bin-size 25 --bin-min -500 --max-pair-voxels 200000)
+    --bin-size 25 --bin-min -500 --max-pair-voxels 200000 --texture all)
 foreach(golden digital_phantom ct_config_a)
   add_test(NAME golden_${golden}
     COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_golden.py
