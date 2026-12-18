@@ -42,7 +42,9 @@ Source: IBSI 2 reference manual (arXiv:2006.05470), section 4.3, equation 4.2.
   equation 4.2 is kept in the library (`radc_filter_log_direct`) and the unit tests
   require the two to agree within rounding.
 
-Passes the phase 1 maps 2.a, 2.b and 2.c and the phase 2 values 3.A and 3.B.
+Passes the phase 1 maps 2.a, 2.b and 2.c and the phase 2 values 3.A and 3.B. In the
+IBSI 2 validation data, teams differ on whether the truncated kernel is shifted to sum
+to zero; radc does not shift it (docs/validation.md).
 
 ### Laws kernels (JTXT)
 

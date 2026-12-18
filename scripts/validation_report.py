@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Apply the M9 pass rules (docs/PLAN.md) to the radc and team results.
 
-usage: validation_report.py [data folder] [--periodic] [--csv FILE] [--figure FILE]
+usage: validation_report.py [data folder] [--periodic] [--floor R] [--csv FILE] [--figure FILE]
 
 radc is added to the nine teams as a tenth member. --periodic takes the secondary
-Simoncelli columns (docs/validation.md) for filters 8 and 9. --csv writes one summary
+Simoncelli columns (docs/validation.md) for filters 8 and 9. --floor R is the post hoc
+analysis, not a pass rule: differences below R of the value count as none, so the MAD
+of rule c is at least R times the median, and a rule a failure is dropped if radc's
+median relative difference from the team median is below R. --csv writes one summary
 line per feature; it holds no team values. --figure needs matplotlib.
 """
 import argparse
@@ -39,7 +42,7 @@ def category(low):
     return np.where(np.isfinite(low), np.digitize(np.nan_to_num(low), [0.5, 0.75, 0.9]), -1)
 
 
-def assess(teams, radc):
+def assess(teams, radc, floor=0.0):
     """The quantities of rules a, b and c, each [modality, filter, feature]."""
     ten = np.concatenate([teams, radc[None]])
     nine_low, ten_low = lower_bounds(teams), lower_bounds(ten)
@@ -58,7 +61,7 @@ def assess(teams, radc):
         warnings.simplefilter("ignore", RuntimeWarning)
         median = np.nanmedian(teams, axis=0)
         mad = np.nanmedian(np.abs(teams - median), axis=0)
-        mad = np.maximum(mad, np.maximum(1e-6 * np.abs(median), 1e-12))
+        mad = np.maximum(mad, np.maximum(max(1e-6, floor) * np.abs(median), 1e-12))
         z = (radc - median) / mad
         relative = np.abs(radc - median) / np.maximum(np.abs(median), 1e-12)
         have = np.isfinite(z)
@@ -66,6 +69,8 @@ def assess(teams, radc):
         fraction = np.where(patients, (np.abs(np.where(have, z, 0)) > 3).sum(axis=0) /
                             np.maximum(patients, 1), np.nan)
         difference = np.nanmedian(np.where(have, relative, np.nan), axis=0)
+    if floor:
+        a_fail &= ~(difference < floor)
     return {"teams": present.sum(axis=0), "nine": nine_low, "ten": ten_low,
             "radc_effect": radc_effect, "lowest_team_effect": lowest, "a_fail": a_fail,
             "b_worse": b_worse, "flagged_fraction": fraction, "c_flag": fraction > 0.5,
@@ -76,12 +81,13 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("data", nargs="?", default="data")
     parser.add_argument("--periodic", action="store_true")
+    parser.add_argument("--floor", type=float, default=0.0)
     parser.add_argument("--csv")
     parser.add_argument("--figure")
     arguments = parser.parse_args()
     teams = load_teams(os.path.join(arguments.data, "ibsi_2_data_analysis"))
     radc = load_radc(arguments.data, arguments.periodic)
-    r = assess(teams, radc)
+    r = assess(teams, radc, arguments.floor)
 
     assessed = np.isfinite(r["ten"])
     print("radc values missing: %d of %d" % ((~np.isfinite(radc)).sum(), radc.size))

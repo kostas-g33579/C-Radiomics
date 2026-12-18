@@ -84,12 +84,61 @@ Per filter (main result). "Teams" is how many of the nine have a value that coun
 Per-feature numbers: validation/features.csv and validation/features_periodic.csv.
 They hold ICC bounds and summaries, no team values.
 
+## After the results (post hoc)
+
+Nothing in this section changes the result above.
+
+### LoG: what separates the two groups
+
+`scripts/validation_log_diagnostic.py`, patient 1, one setting changed at a time:
+
+- **Padding** (zero, nearest, periodic, mirror): no effect.
+- **Filtering before interpolation:** far from every team.
+- **Truncation:** the mean moves towards the larger group as d grows (d = 5 or 6), since
+  the sum of the sampled kernel tends to 0; no d matches it.
+- **Kernel sum:** this is the difference. Shifting the truncated kernel so that it sums
+  to zero reproduces UdeS on MR and CT to about six digits. Normalising the Gaussian
+  factor and then shifting reproduces King's College London to about six digits, and
+  CERR, Cardiff and the Veneto Institute to the digits they give. radc (the sampled
+  equation 4.2) reproduces NCT Dresden; USZ agrees with a normalised Gaussian without
+  the shift. On PET, King's College London and UdeS differ a little from these variants.
+
+The manual defines no correction; it says to check that the kernel sums to
+approximately 0. The radc code is unchanged.
+
+### Rules a and c with a floor
+
+Lesson: the rules had a floor of 1e-6 of the value for the teams' spread and none for
+rule a, so differences in the last digits were counted. **Future pass rules need a
+floor, fixed in advance.** With differences below 1e-4 of the value counted as none
+(rule c: MAD at least 1e-4 of the median; rule a: a failure dropped if radc's median
+relative difference from the team median is below 1e-4):
+
+| Rule | Fixed rules | With the floor | Fixed, periodic Simoncelli | Floor, periodic Simoncelli |
+|---|---|---|---|---|
+| a | 36 | 21 | 19 | 4 |
+| b (no floor) | 1 | 1 | 1 | 1 |
+| c | 137 | 124 | 50 | 37 |
+
+With the floor, the remaining failures are Simoncelli (mirror) and LoG; with periodic
+Simoncelli, 36 of the 37 c flags are LoG, and 4 a failures are all Simoncelli.
+
+### Simoncelli mirror padding: decision deferred
+
+No change in 0.4.x. The padding rule will not be changed on the evidence of this data,
+which would be fitting to it. The decision waits for independent evidence: the code of
+an open-source team implementation (for example MIRP), or an answer from IBSI. If
+periodic behaviour is added later, it will be an explicit option (for example
+`--fourier-padding periodic`); the meaning of `--boundary mirror` will not change.
+
 ## Reproducing this
 
     scripts/fetch_validation_data.sh
     python3 scripts/validation_icc.py data
     python3 scripts/validation_run.py build/radc --jobs 2     # about half an hour
     python3 scripts/validation_report.py data --csv features.csv
+    python3 scripts/validation_report.py data --floor 0.0001              # post hoc
+    python3 scripts/validation_log_diagnostic.py build/radc               # post hoc
 
 Needs NumPy and SciPy (matplotlib for `--figure`). The largest images need about 5 GB
 of memory per job.
