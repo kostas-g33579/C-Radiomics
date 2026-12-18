@@ -35,8 +35,8 @@ def main():
     data = rng.uniform(-1000, 1000, (7, 6, 5)).astype(np.float32)
     mask = np.zeros(data.shape, np.uint8)
     mask[2:5, 1:4, 1:4] = 1
-    sform = affine(0.3, (0.8, 1.2, 2.5), (-90.0, 12.0, 40.0))
-    qform = affine(-0.2, (0.8, 1.2, 2.5), (5.0, -7.0, 3.0))
+    sform = affine(0.3, (1.2, 1.2, 2.5), (-90.0, 12.0, 40.0))
+    qform = affine(-0.2, (1.2, 1.2, 2.5), (5.0, -7.0, 3.0))
 
     with tempfile.TemporaryDirectory() as folder:
         def path(name):
@@ -50,15 +50,23 @@ def main():
             nib.save(image, path(name))
         source = nib.load(path("image.nii"))
 
-        def write(out, *options):
+        def write(out, *options, dims="2d"):
             run = subprocess.run(
                 [radc, path("image.nii"), path("mask.nii"), "--filter", "mean",
-                 "--mean-support", "1", "--filter-dims", "3d", "--boundary", "zero",
+                 "--mean-support", "1", "--filter-dims", dims, "--boundary", "zero",
                  "--family", "intensity_statistics", "--write-response", path(out), *options],
                 capture_output=True, text=True)
             if run.returncode != 0:
                 sys.exit("radc failed: " + run.stderr)
             return nib.load(path(out))
+
+        # Thick slices cannot be filtered in 3D.
+        run = subprocess.run(
+            [radc, path("image.nii"), path("mask.nii"), "--filter", "mean",
+             "--mean-support", "1", "--filter-dims", "3d", "--boundary", "zero",
+             "--family", "intensity_statistics"], capture_output=True, text=True)
+        if run.returncode != 1 or "isotropic voxels, or use --filter-dims 2d" not in run.stderr:
+            failed.append("3d on thick slices: " + run.stderr)
 
         for out, options, dtype in (("a.nii", (), np.float32),
                                     ("b.nii.gz", ("--response-type", "float64"), np.float64)):
@@ -80,7 +88,7 @@ def main():
                     failed.append("%s: %s" % (out, field))
 
         # After interpolation both grids must stay centred on the same point.
-        result = write("c.nii", "--interpolate-3d", "0.5", "--interpolation", "linear")
+        result = write("c.nii", "--interpolate-3d", "0.5", "--interpolation", "linear", dims="3d")
         for get in ("get_qform", "get_sform"):
             old = getattr(source.header, get)() @ np.append((np.array(data.shape) - 1) / 2, 1)
             new = getattr(result.header, get)() @ np.append((np.array(result.shape) - 1) / 2, 1)

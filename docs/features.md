@@ -12,6 +12,14 @@ states, and tie rules that are easy to confuse.
   intensities of the unfiltered image. Subsequently, features are computed from the
   filtered image and the applicable ROI masks." The intensity-volume histogram then takes its range from the
   filtered ROI, not from the re-segmentation bounds.
+- **Voxel spacing:** `--filter-dims 3d` needs equal spacing on all three axes and
+  `2d` equal in-plane spacing (relative tolerance 1e-5). This is our rule. IBSI 2
+  (arXiv:2006.05470) recommends it without requiring it: section 4.9 says "we
+  recommend performing filtering after resampling the image to uniform voxel
+  spacing", and Figure 1.1 puts interpolation to isometric voxels before filtering.
+  A kernel counts in voxels, so on other grids its reach in mm differs by axis; for
+  the LoG, the second derivative per voxel and per mm then differ, and IBSI's tests
+  check neither.
 - No filter setting has a default.
 
 ### Mean filter (S60F)
@@ -30,12 +38,6 @@ Source: IBSI 2 reference manual (arXiv:2006.05470), section 4.3, equation 4.2.
   example to make it sum to zero; it only notes, as an implementation check, that
   the kernel sums to approximately 0. A constant image therefore gives a response
   near, not exactly, zero, more so for a small `--log-cutoff`.
-- Unequal spacing is our choice, since the manual writes one sigma in voxels: each
-  axis takes its own sigma in voxels, both in the Gaussian and in its second
-  derivative, which is taken per voxel. With equal spacing this is equation 4.2
-  exactly. It is not the Laplacian per mm, which would weight the axes differently.
-  IBSI's LoG tests all have equal spacing along the filtered axes, so they do not
-  tell the two apart.
 - Computed as a sum of one separable convolution per axis. A dense convolution with
   equation 4.2 is kept in the library (`radc_filter_log_direct`) and the unit tests
   require the two to agree within rounding.

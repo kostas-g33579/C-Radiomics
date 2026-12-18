@@ -435,10 +435,10 @@ static void test_write(void)
 
 static void test_log_filter(void)
 {
-    /* Separable against dense: uneven spacing, kernels longer than the image. */
+    /* Separable against dense, with kernels longer than the image. */
     enum { N = 7 * 5 * 4 };
     double v[N];
-    radc_image img = {7, 5, 4, {1.0, 1.6, 2.5}, v, {0}}, fast, direct;
+    radc_image img = {7, 5, 4, {1.6, 1.6, 1.6}, v, {0}}, fast, direct;
     uint32_t seed = 1;
     char err[256];
     size_t size[3], size_direct[3];
@@ -453,8 +453,8 @@ static void test_log_filter(void)
                                   err, sizeof err) == 0);
             CHECK(radc_filter_log_direct(&img, 2.0, 4.0, in_plane, (radc_padding)p,
                                          &direct, size_direct, err, sizeof err) == 0);
-            /* 1 + 2 floor(4 * 2.0 / spacing + 0.5) per axis, 1 along z in 2D. */
-            CHECK(size[0] == 17 && size[1] == 11 && size[2] == (in_plane ? 1u : 7u));
+            /* 1 + 2 floor(4 * 2.0 / 1.6 + 0.5) per axis, 1 along z in 2D. */
+            CHECK(size[0] == 11 && size[1] == 11 && size[2] == (in_plane ? 1u : 11u));
             CHECK(memcmp(size, size_direct, sizeof size) == 0);
             double largest = 0.0, difference = 0.0;
             for (int i = 0; fast.data && direct.data && i < N; i++) {
@@ -470,6 +470,19 @@ static void test_log_filter(void)
 
     CHECK(radc_filter_log(&img, 0.0, 4.0, 0, RADC_PAD_ZERO, &fast, NULL, err,
                           sizeof err) == -1);
+    /* Thick slices: 2D only. Unequal in-plane spacing: not at all. */
+    img.spacing[2] = 4.0;
+    CHECK(radc_filter_log(&img, 2.0, 4.0, 0, RADC_PAD_ZERO, &fast, NULL, err,
+                          sizeof err) == -1 && strstr(err, "isotropic") &&
+          strstr(err, "--filter-dims 2d"));
+    CHECK(radc_filter_mean(&img, 3, 0, RADC_PAD_ZERO, &fast, err, sizeof err) == -1);
+    CHECK(radc_filter_mean(&img, 3, 1, RADC_PAD_ZERO, &fast, err, sizeof err) == 0);
+    radc_image_free(&fast);
+    img.spacing[1] = 1.6 * (1 + 1e-6);
+    CHECK(radc_filter_mean(&img, 3, 1, RADC_PAD_ZERO, &fast, err, sizeof err) == 0);
+    radc_image_free(&fast);
+    img.spacing[1] = 1.7;
+    CHECK(radc_filter_mean(&img, 3, 1, RADC_PAD_ZERO, &fast, err, sizeof err) == -1);
     img.spacing[1] = 0.0;
     CHECK(radc_filter_log(&img, 2.0, 4.0, 0, RADC_PAD_ZERO, &fast, NULL, err,
                           sizeof err) == -1);

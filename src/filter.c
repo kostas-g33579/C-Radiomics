@@ -56,6 +56,33 @@ static void convolve_axis(double *data, const size_t dim[3], int axis, const dou
     }
 }
 
+/*
+ * A kernel counts in voxels, so the filtered axes must have the same spacing. This is
+ * a rule of this library, not of IBSI; see docs/features.md.
+ */
+static int check_spacing(const radc_image *in, int in_plane, char *err, size_t errlen)
+{
+    int axes = in_plane ? 2 : 3;
+    double low = fabs(in->spacing[0]), high = low;
+    for (int a = 0; a < axes; a++) {
+        double s = fabs(in->spacing[a]);
+        if (!(s > 0.0) || !isfinite(s))
+            return radc_fail(err, errlen, "the image has no valid voxel spacing");
+        low = s < low ? s : low;
+        high = s > high ? s : high;
+    }
+    if (high - low <= 1e-5 * high)
+        return 0;
+    if (in_plane)
+        return radc_fail(err, errlen, "2D filtering needs equal in-plane voxel spacing, "
+                         "here %.7g x %.7g mm: interpolate to isotropic voxels "
+                         "(--interpolate-2d)", in->spacing[0], in->spacing[1]);
+    return radc_fail(err, errlen, "3D filtering needs equal voxel spacing on all three "
+                     "axes, here %.7g x %.7g x %.7g mm: interpolate to isotropic voxels, "
+                     "or use --filter-dims 2d", in->spacing[0], in->spacing[1],
+                     in->spacing[2]);
+}
+
 /* A copy of 'in' to filter in place. */
 static int copy_image(const radc_image *in, radc_image *out)
 {
@@ -72,6 +99,8 @@ int radc_filter_mean(const radc_image *in, int support, int in_plane,
                      radc_padding padding, radc_image *out, char *err, size_t errlen)
 {
     memset(out, 0, sizeof *out);
+    if (check_spacing(in, in_plane, err, errlen) != 0)
+        return -1;
     /* The largest support a NIfTI side could use. */
     if (support < 1 || support > INT16_MAX || support % 2 == 0)
         return radc_fail(err, errlen, "mean filter: the support must be an odd number");
@@ -106,14 +135,14 @@ static int log_axes(const radc_image *in, double sigma, double cutoff, int in_pl
 {
     if (!(sigma > 0.0) || !isfinite(sigma) || !(cutoff > 0.0) || !isfinite(cutoff))
         return radc_fail(err, errlen, "LoG: sigma and cutoff must be above 0");
+    if (check_spacing(in, in_plane, err, errlen) != 0)
+        return -1;
     for (int a = 0; a < 3; a++) {
         voxels[a] = 0.0;
         half[a] = 0;
         if (a == 2 && in_plane)
             continue;
         double spacing = fabs(in->spacing[a]);
-        if (!(spacing > 0.0) || !isfinite(spacing))
-            return radc_fail(err, errlen, "LoG: the image has no valid voxel spacing");
         voxels[a] = sigma / spacing;
         double width = floor(cutoff * voxels[a] + 0.5);
         if (!(width <= MAX_HALF))

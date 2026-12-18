@@ -12,6 +12,11 @@ typedef enum {
 } radc_padding;
 
 /*
+ * Every filter needs equal voxel spacing (relative tolerance 1e-5) on the axes it
+ * works on, x and y if 'in_plane' and all three otherwise.
+ */
+
+/*
  * Mean filter (S60F) over 'support' voxels per axis, odd; in the x-y plane only if
  * 'in_plane'. 'out' gets the size, spacing and geometry of 'in' and is freed by the
  * caller with radc_image_free.

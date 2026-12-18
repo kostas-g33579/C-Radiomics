@@ -26,7 +26,7 @@ twice, the last value is used.
 | `--mean-support` | odd integer M | none | Voxels per axis of the mean filter. |
 | `--log-sigma` | number above 0 | none | LoG scale in mm. |
 | `--log-cutoff` | number above 0 | none | LoG kernel truncation, in multiples of sigma. |
-| `--filter-dims` | `2d` or `3d` | none | Filter within each slice, or in 3D. |
+| `--filter-dims` | `2d` or `3d` | none | Filter within each slice, or in 3D. `3d` needs equal spacing on all three axes, `2d` equal in-plane spacing (relative tolerance 1e-5); otherwise interpolate. |
 | `--boundary` | `zero`, `nearest`, `periodic`, `mirror` | none | Padding beyond the image border; `mirror` includes the border voxel. |
 | `--write-response` | path | none | Save the filtered image as NIfTI-1 (`.nii` or `.nii.gz`), on the grid the filter ran on: see below. |
 | `--response-type` | `float32` or `float64` | `float32` | Voxel type of that file. |
