@@ -150,6 +150,10 @@ filters, and no map tests 2D.
 
 ### Fourier-domain padding (Simoncelli and Riesz)
 
+In the IBSI 2 validation data this rule put radc's Simoncelli features (mirror setting)
+outside the teams, while periodic padding agreed closely with one of them
+(docs/validation.md).
+
 - `periodic`: no padding.
 - `zero`, `nearest`, `mirror`: each filtered axis of n voxels is padded by n / 2 on
   both sides with that mode, filtered on the frequency grid of the padded size, and

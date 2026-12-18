@@ -123,6 +123,14 @@ archive and its SHA-256 checksum:
   need that system's C library (glibc 2.35) or a newer one, and zlib.
 - `lib/libradc.a` with `include/` is for C programs; link with `-lradc -lz -lm`.
 
+## IBSI 2 validation phase
+
+Our comparison with the nine teams of the IBSI 2 validation study (51 patients, CT, PET
+and MR): adding radc leaves the number of reproducible features about the same (459 of
+486; 458 for the teams alone), but radc **did not pass all the rules we set in advance**,
+mainly through its mirror padding of the Simoncelli filter and a LoG variant on which
+the teams themselves are split. Details: [docs/validation.md](https://github.com/kostas-g33579/C-Radiomics/blob/main/docs/validation.md).
+
 ## Build (Linux / WSL2)
 
     sudo apt install build-essential cmake ninja-build zlib1g-dev python3

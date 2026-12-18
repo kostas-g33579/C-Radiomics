@@ -280,10 +280,12 @@ Tasks, in this order:
       with a lower 95% bound above 0.75. Take the ICC form (ICC(2,1) or ICC(2,k)) and
       the handling of missing teams from their code or paper; do not copy the code. If
       the count is not reproduced, stop and report.
-- [ ] Settings check: one patient per modality against the team median. If a
+- [x] Settings check: one patient per modality against the team median. If a
       difference is systematic, find the teams' settings and document them; do not
       tune.
-- [ ] Run all 51 patients x 3 modalities; publish only our summary tables and figures.
+- [x] Run all 51 patients x 3 modalities; publish only our summary tables and figures.
+      Result 2026-12-19 (docs/validation.md): radc does not pass all three rules
+      (a 36, b 1, c 137 features).
 
 Pass rules, fixed before the results (2026-12-19):
 - a. Leave one out, per feature, among ten members (radc and the nine teams): the
