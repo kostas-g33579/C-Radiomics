@@ -427,15 +427,15 @@ int radc_settings_check(const radc_settings *o, char *err, size_t errlen)
     int filtering = o->filter != NULL;
     if (filtering && strcmp(o->filter, "mean") != 0)
         return radc_fail(err, errlen, "unknown filter %s", o->filter);
-    if (filtering && (o->filter_support == 0 || !o->filter_dims || !o->boundary))
-        return radc_fail(err, errlen, "--filter mean needs --filter-support, --filter-dims "
+    if (filtering && (o->mean_support == 0 || !o->filter_dims || !o->boundary))
+        return radc_fail(err, errlen, "--filter mean needs --mean-support, --filter-dims "
                                       "and --boundary");
-    if (!filtering && (o->filter_support != 0 || o->filter_dims || o->boundary ||
+    if (!filtering && (o->mean_support != 0 || o->filter_dims || o->boundary ||
                        o->response_path || o->response_float64))
-        return radc_fail(err, errlen, "--filter-support, --filter-dims, --boundary, "
+        return radc_fail(err, errlen, "--mean-support, --filter-dims, --boundary, "
                                       "--write-response and --response-type need --filter");
-    if (filtering && (o->filter_support < 1 || o->filter_support % 2 == 0))
-        return radc_fail(err, errlen, "--filter-support must be an odd number");
+    if (filtering && (o->mean_support < 1 || o->mean_support % 2 == 0))
+        return radc_fail(err, errlen, "--mean-support must be an odd number");
     if (filtering && strcmp(o->filter_dims, "2d") != 0 && strcmp(o->filter_dims, "3d") != 0)
         return radc_fail(err, errlen, "--filter-dims must be 2d or 3d");
     if (filtering && padding_of(o->boundary) < 0)
@@ -653,10 +653,10 @@ static int filter(const radc_settings *o, const radc_image *img, radc_image *res
                   notes *log, char *err, size_t errlen)
 {
     int in_plane = strcmp(o->filter_dims, "2d") == 0;
-    if (radc_filter_mean(img, o->filter_support, in_plane,
+    if (radc_filter_mean(img, o->mean_support, in_plane,
                          (radc_padding)padding_of(o->boundary), response, err, errlen) != 0)
         return -1;
-    note(log, "radc: filter: mean, support %d, %s, %s padding\n", o->filter_support,
+    note(log, "radc: filter: mean, support %d, %s, %s padding\n", o->mean_support,
          in_plane ? "2D" : "3D", o->boundary);
     if (o->response_path &&
         radc_image_write(o->response_path, response, o->response_float64, err, errlen) != 0)

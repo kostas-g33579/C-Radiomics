@@ -42,8 +42,9 @@ static const char HELP[] =
 "  --reseg-sigma K       drop voxels more than K standard deviations from the mean\n"
 "\n"
 "  image filter, at most one; the features are then those of the filtered image:\n"
-"  --filter NAME         mean; needs the three options below\n"
-"  --filter-support M    voxels per axis, an odd number\n"
+"  --filter NAME         mean; needs --filter-dims, --boundary and its own options,\n"
+"                        which start with its name (mean: the next line)\n"
+"  --mean-support M      mean filter: voxels per axis, an odd number\n"
 "  --filter-dims D       2d (within slices) or 3d\n"
 "  --boundary B          padding: zero, nearest, periodic or mirror\n"
 "  --write-response F    save the filtered image as NIfTI-1 (.nii or .nii.gz)\n"
@@ -112,6 +113,41 @@ static int parse_count(double number, int *out)
     return 0;
 }
 
+/* The filters that have, or will have, options of their own. */
+static const char *const FILTERS[] = {"mean", "log", "laws", "gabor", "wavelet",
+                                      "simoncelli", "riesz"};
+#define N_FILTERS (sizeof FILTERS / sizeof FILTERS[0])
+
+static int is_filter_name(const char *name)
+{
+    for (size_t k = 0; k < N_FILTERS; k++)
+        if (strcmp(name, FILTERS[k]) == 0)
+            return 1;
+    return 0;
+}
+
+/* The filter whose name the option starts with ("--log-sigma" -> "log"), or NULL. */
+static const char *filter_of(const char *option)
+{
+    if (strncmp(option, "--", 2) != 0)
+        return NULL;
+    for (size_t k = 0; k < N_FILTERS; k++) {
+        size_t n = strlen(FILTERS[k]);
+        if (strncmp(option + 2, FILTERS[k], n) == 0 && option[2 + n] == '-')
+            return FILTERS[k];
+    }
+    return NULL;
+}
+
+/* The value of --filter, wherever it stands, or NULL. */
+static const char *chosen_filter(int argc, char **argv)
+{
+    for (int i = 3; i + 1 < argc; i++)
+        if (strcmp(argv[i], "--filter") == 0)
+            return argv[i + 1];
+    return NULL;
+}
+
 static int parse_options(int argc, char **argv, options *o, char *err, size_t errlen)
 {
     if (argc < 3) {
@@ -123,6 +159,20 @@ static int parse_options(int argc, char **argv, options *o, char *err, size_t er
     for (int i = 3; i < argc; i++) {
         const char *name = argv[i];
         double number;
+        const char *owner = filter_of(name);
+        if (owner) {
+            /* --<filter>-... belongs to that filter only. */
+            const char *chosen = chosen_filter(argc, argv);
+            if (!chosen) {
+                snprintf(err, errlen, "%s needs --filter %s", name, owner);
+                return -1;
+            }
+            /* An unknown filter name is reported as such, further down. */
+            if (strcmp(chosen, owner) != 0 && is_filter_name(chosen)) {
+                snprintf(err, errlen, "%s does not belong to --filter %s", name, chosen);
+                return -1;
+            }
+        }
         if (strcmp(name, "--bin-min-roi") == 0) {
             o->settings.roi_minimum = 1;
             continue;
@@ -138,7 +188,7 @@ static int parse_options(int argc, char **argv, options *o, char *err, size_t er
             strcmp(name, "--reseg-sigma") != 0 && strcmp(name, "--interpolate-3d") != 0 &&
             strcmp(name, "--interpolate-2d") != 0 && strcmp(name, "--interpolation") != 0 &&
             strcmp(name, "--ivh-bin-size") != 0 && strcmp(name, "--ivh-bin-number") != 0 &&
-            strcmp(name, "--filter") != 0 && strcmp(name, "--filter-support") != 0 &&
+            strcmp(name, "--filter") != 0 && strcmp(name, "--mean-support") != 0 &&
             strcmp(name, "--filter-dims") != 0 && strcmp(name, "--boundary") != 0 &&
             strcmp(name, "--write-response") != 0 && strcmp(name, "--response-type") != 0) {
             snprintf(err, errlen, "unknown option %s", name);
@@ -214,8 +264,8 @@ static int parse_options(int argc, char **argv, options *o, char *err, size_t er
             valid = (o->settings.spacing = number) > 0;
         } else if (valid && strcmp(name, "--reseg-sigma") == 0) {
             valid = (o->settings.reseg_sigma = number) > 0;
-        } else if (valid && strcmp(name, "--filter-support") == 0)
-            valid = parse_count(number, &o->settings.filter_support) == 0;
+        } else if (valid && strcmp(name, "--mean-support") == 0)
+            valid = parse_count(number, &o->settings.mean_support) == 0;
         else if (valid && strcmp(name, "--ivh-bin-number") == 0) {
             valid = parse_count(number, &o->settings.ivh_bins) == 0;
         } else if (valid && strcmp(name, "--ivh-bin-size") == 0) {

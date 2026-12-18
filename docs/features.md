@@ -7,7 +7,10 @@ states, and tie rules that are easy to confuse.
 
 - The whole image is filtered, after interpolation and before anything is cropped.
 - Re-segmentation masks come from the unfiltered intensities; the features use the
-  filtered ones. The intensity-volume histogram then takes its range from the
+  filtered ones. Source: IBSI 2 reference manual (arXiv:2006.05470), section 1.1 and
+  Figure 1.1: the intensity mask "is optionally re-segmented based on image
+  intensities of the unfiltered image. Subsequently, features are computed from the
+  filtered image and the applicable ROI masks." The intensity-volume histogram then takes its range from the
   filtered ROI, not from the re-segmentation bounds.
 - No filter setting has a default.
 

@@ -82,7 +82,7 @@ def _load():
 
 
 def compute(image, mask, spacing, *, family=None, texture=None, filter=None,
-            filter_support=None, filter_dims=None, boundary=None, bin_number=None, bin_size=None,
+            mean_support=None, filter_dims=None, boundary=None, bin_number=None, bin_size=None,
             bin_min=None, bin_min_roi=False, ivh_bin_size=None, ivh_bin_number=None,
             round_intensities=False, reseg_min=None,
             reseg_max=None, reseg_sigma=None, interpolate_3d=None, interpolate_2d=None,
@@ -106,7 +106,7 @@ def compute(image, mask, spacing, *, family=None, texture=None, filter=None,
     if interpolate_2d is not None and interpolate_3d is not None:
         raise RadcError("interpolate_2d and interpolate_3d exclude each other")
     for name, count in (("bin_number", bin_number), ("ivh_bin_number", ivh_bin_number),
-                        ("filter_support", filter_support),
+                        ("mean_support", mean_support),
                         ("max_levels", max_levels)):
         if count is not None and not 1 <= count <= 1 << 24:
             raise RadcError(name + " is out of range")
@@ -131,7 +131,7 @@ def compute(image, mask, spacing, *, family=None, texture=None, filter=None,
     in_plane = interpolate_2d is not None
     status = _load().radc_features(
         image, mask, *image.shape, *map(float, spacing),
-        string(family), string(texture), string(filter), filter_support or 0,
+        string(family), string(texture), string(filter), mean_support or 0,
         string(filter_dims), string(boundary), bin_number or 0, number(bin_size), number(bin_min),
         bool(bin_min_roi), number(ivh_bin_size), ivh_bin_number or 0,
         bool(round_intensities), number(reseg_min), number(reseg_max),

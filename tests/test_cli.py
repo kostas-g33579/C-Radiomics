@@ -192,7 +192,7 @@ def main():
     options = ("--help", "--family", "--round-intensities", "--reseg-min", "--reseg-max",
                "--bin-number", "--bin-size", "--bin-min", "--bin-min-roi", "--max-levels",
                "--max-pair-voxels", "--reseg-sigma", "--interpolate-3d",
-               "--interpolate-2d", "--interpolation", "--ivh-bin-size", "--ivh-bin-number", "--texture", "--filter", "--filter-support",
+               "--interpolate-2d", "--interpolation", "--ivh-bin-size", "--ivh-bin-number", "--texture", "--filter", "--mean-support",
                "--filter-dims", "--boundary", "--write-response", "--response-type")
     labels = {line.split(",")[0]
               for line in run("--bin-number", "6").stdout.splitlines()[1:]}
@@ -240,21 +240,26 @@ def main():
     check("bad texture", run("--texture", "4d").returncode == 2)
 
     # A filter has no defaults and only one is taken.
-    whole = ("--filter", "mean", "--filter-support", "3", "--filter-dims", "3d",
+    whole = ("--filter", "mean", "--mean-support", "3", "--filter-dims", "3d",
              "--boundary", "mirror")
     r = run(*whole, "--family", "intensity_statistics")
     check("filter", r.returncode == 0
           and "radc: filter: mean, support 3, 3D, mirror padding" in r.stderr
           and "intensity_statistics,mean,Q4LE,2.148648649" not in r.stdout)
     for options, message in (
-            (whole[:2], "needs --filter-support, --filter-dims and --boundary"),
-            (whole[:6], "needs --filter-support, --filter-dims and --boundary"),
+            (whole[:2], "needs --mean-support, --filter-dims and --boundary"),
+            (whole[:6], "needs --mean-support, --filter-dims and --boundary"),
             (whole + ("--filter", "mean"), "only one --filter per run"),
             (("--filter", "median") + whole[2:], "unknown filter median"),
-            (whole[:3] + ("4",) + whole[4:], "--filter-support must be an odd number"),
+            (whole[:3] + ("4",) + whole[4:], "--mean-support must be an odd number"),
             (whole[:5] + ("4d",) + whole[6:], "--filter-dims must be 2d or 3d"),
             (whole[:7] + ("wrap",), "--boundary must be"),
             (("--boundary", "zero"), "need --filter"),
+            (("--mean-support", "3"), "--mean-support needs --filter mean"),
+            (("--log-sigma", "2"), "--log-sigma needs --filter log"),
+            (whole + ("--log-sigma", "2"), "--log-sigma does not belong to --filter mean"),
+            (whole + ("--gabor-lambda", "2"), "--gabor-lambda does not belong to --filter mean"),
+            (whole + ("--mean-sigma", "2"), "unknown option --mean-sigma"),
             (("--write-response", "x.nii"), "need --filter"),
             (whole + ("--response-type", "float64"), "--response-type needs --write-response"),
             (whole + ("--response-type", "int16"), "is not a valid value")):

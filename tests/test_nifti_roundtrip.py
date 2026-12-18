@@ -53,7 +53,7 @@ def main():
         def write(out, *options):
             run = subprocess.run(
                 [radc, path("image.nii"), path("mask.nii"), "--filter", "mean",
-                 "--filter-support", "1", "--filter-dims", "3d", "--boundary", "zero",
+                 "--mean-support", "1", "--filter-dims", "3d", "--boundary", "zero",
                  "--family", "intensity_statistics", "--write-response", path(out), *options],
                 capture_output=True, text=True)
             if run.returncode != 0:

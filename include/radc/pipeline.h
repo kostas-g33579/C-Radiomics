@@ -21,7 +21,7 @@ typedef struct {
     int in_plane;                /* interpolate x and y only */
     const char *interpolation;   /* "linear", "cubic-spline" or NULL */
     const char *filter;          /* image filter, "mean", or NULL */
-    int filter_support;          /* voxels per axis of the mean filter, 0 if not given */
+    int mean_support;            /* voxels per axis of the mean filter, 0 if not given */
     const char *filter_dims;     /* "2d" or "3d" */
     const char *boundary;        /* "zero", "nearest", "periodic" or "mirror" */
     const char *response_path;   /* where to write the filtered image, or NULL */

@@ -22,11 +22,11 @@ twice, the last value is used.
 |---|---|---|---|
 | `-h`, `--help` | none | | Print the help and exit with status 0. |
 | `--family` | a family name | all | Write this family only. |
-| `--filter` | `mean` | none | Filter the image; the features are those of the filtered image (IBSI 2). At most one per run. Needs the next three. |
-| `--filter-support` | odd integer M | none | Voxels per axis of the mean filter. |
+| `--filter` | `mean` | none | Filter the image; the features are those of the filtered image (IBSI 2). At most one per run. Needs the next three. Parameters: see below. |
+| `--mean-support` | odd integer M | none | Voxels per axis of the mean filter. |
 | `--filter-dims` | `2d` or `3d` | none | Filter within each slice, or in 3D. |
 | `--boundary` | `zero`, `nearest`, `periodic`, `mirror` | none | Padding beyond the image border; `mirror` includes the border voxel. |
-| `--write-response` | path | none | Save the filtered image, whole, as NIfTI-1 (`.nii` or `.nii.gz`) with the geometry of the input (after interpolation, if any). |
+| `--write-response` | path | none | Save the filtered image as NIfTI-1 (`.nii` or `.nii.gz`), on the grid the filter ran on: see below. |
 | `--response-type` | `float32` or `float64` | `float32` | Voxel type of that file. |
 | `--texture` | `3d`, `2d`, `2.5d` or `all` | `3d` | Which texture aggregation to compute. 2D works slice by slice (planes of constant z) and averages; 2.5D merges the matrices of the slices. A family named with `--family` is computed whatever this says. |
 | `--round-intensities` | none | off | Round intensities to integers, halves away from zero, on loading and again after interpolation. IBSI asks for it for its CT phantom. |
@@ -56,6 +56,55 @@ the results; `radc` writes them to stderr.
 `--max-levels` catches configuration errors such as a bin size that is too small. It
 is not a memory safeguard: the GLCM matrix takes N x N x 8 bytes (128 MiB at 4096,
 2 GiB at 16384).
+
+## The grid of `--write-response`
+
+The file is on the **interpolated grid** if `--interpolate-2d` or `--interpolate-3d`
+is given, and on the **original grid** otherwise. It is the whole filtered image: not
+cropped to the ROI and not masked by re-segmentation. Its qform and sform place that
+grid in the same space as the input.
+
+## IBSI 2 filters and their parameters
+
+From the IBSI 2 reference manual, arXiv:2006.05470: chapter 4 (definitions), section
+5.2 (parameters) and table 6.1 (tests). **Only the mean filter exists today.** The
+other option names are planned and may change until their filter is built.
+
+Shared by the filters:
+
+| Parameter (IBSI code) | Option | Allowed values | Unit |
+|---|---|---|---|
+| Filter application (4AGS) | `--filter-dims` | `2d` (within the axial plane), `3d` | |
+| Boundary condition (GBYQ) | `--boundary` | `zero`, `nearest`, `periodic`, `mirror`; the manual also allows any constant, which is not offered | |
+| Pseudo-rotational invariance (O1AQ), planned | `--rotation-invariant` | flag; Laws, Gabor, separable wavelets | |
+| Response map pooling (SVKW), planned | `--pooling` | `average`, `max`, `min`; with the flag above | |
+
+Per filter:
+
+| Filter (IBSI code) | Parameter (IBSI code) | Option | Allowed values | Unit |
+|---|---|---|---|---|
+| mean (S60F) | support M (YNOF) | `--mean-support` | odd integer, 1 or more (the manual restricts M to odd values) | voxels |
+| LoG (L6PA) | scale sigma (41LN) | `--log-sigma` (planned) | above 0 | mm |
+| | filter size cutoff d (WGPM) | `--log-cutoff` (planned) | above 0, commonly 4; kernel size M = 1 + 2 floor(d sigma + 0.5) | multiples of sigma |
+| Laws (JTXT) | kernels, one per axis (B5BZ, 6HRH, LJ4T, 2WPV, MK5Z, RXA1, 4ENO, 3A1W) | `--laws-kernels` (planned), for example `E5L5S5` | L3, L5, E3, E5, S3, S5, W5, R5 | |
+| | energy map (PQSD) and distance delta (I176) | `--laws-energy` (planned) | integer, 0 or more | voxels |
+| Gabor (Q88H) | scale sigma (41LN) | `--gabor-sigma` (planned) | above 0 | mm |
+| | wavelength lambda (S4N6) | `--gabor-lambda` (planned) | above 0 | mm |
+| | ellipticity gamma (GDR5) | `--gabor-gamma` (planned) | above 0 | |
+| | orientation theta (FQER) | `--gabor-theta` (planned) | angle | radians |
+| | response map (5P3T) | `--gabor-response` (planned) | `modulus`, `angle`, `real`, `imaginary` | |
+| | orientation step (XTGK) | `--gabor-theta-step` (planned) | above 0, with `--rotation-invariant` | radians |
+| | average over the three orthogonal planes (tests of table 6.1) | `--gabor-orthogonal-planes` (planned) | flag, 3D only | |
+| Separable wavelets (25BO) | family (BPXS) | `--wavelet-family` (planned) | `haar`, `db2`, `db3`, `coif1` (those of the IBSI tests) | |
+| | filter combination (UK1F) | `--wavelet-subband` (planned) | L and H, one per axis, for example `LH` or `LLH` | |
+| | decomposition level (GCEK) | `--wavelet-level` (planned) | integer, 1 or more | |
+| | decimation (PH3R, CVCQ) | none | undecimated only | |
+| Simoncelli (LODD, PRT7) | decomposition level (GCEK) | `--simoncelli-level` (planned) | integer, 1 or more | |
+| Riesz (AYRS), optional | order l (OC48) | `--riesz-order` (planned), for example `1,0,0` | one integer of 0 or more per axis | |
+| | steering (1SD3) and window scale (41LN) | `--riesz-tensor-sigma` (planned) | above 0; steering when given | mm |
+
+Options of one filter start with its name. They are refused without `--filter`, and
+with any other filter.
 
 ## Order of processing
 
@@ -187,7 +236,7 @@ Moran's I and Geary's C):
 
 Mean filter over 5 x 5 x 5 voxels (IBSI 2 test 2.B also interpolates to 1 mm):
 
-    build/radc ct.nii.gz mask.nii.gz --filter mean --filter-support 5 \
+    build/radc ct.nii.gz mask.nii.gz --filter mean --mean-support 5 \
         --filter-dims 3d --boundary mirror --write-response filtered.nii.gz
 
 ## Helper scripts

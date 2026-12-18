@@ -152,8 +152,8 @@ set(ibsi2_b --round-intensities --interpolate-3d 1 --interpolation cubic-spline
     --reseg-min -1000 --reseg-max 400)
 set(ibsi2_1.A ${ibsi2_a})
 set(ibsi2_1.B ${ibsi2_b})
-set(ibsi2_2.A ${ibsi2_a} --filter mean --filter-support 5 --filter-dims 2d --boundary mirror)
-set(ibsi2_2.B ${ibsi2_b} --filter mean --filter-support 5 --filter-dims 3d --boundary mirror)
+set(ibsi2_2.A ${ibsi2_a} --filter mean --mean-support 5 --filter-dims 2d --boundary mirror)
+set(ibsi2_2.B ${ibsi2_b} --filter mean --mean-support 5 --filter-dims 3d --boundary mirror)
 foreach(id 1.A 1.B 2.A 2.B)
   add_test(NAME ibsi2_phase2_${id}
     COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_reference.py

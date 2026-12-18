@@ -22,7 +22,7 @@ except ImportError:
 
 
 def mean(padding, dims="3d"):
-    return ["--filter", "mean", "--filter-support", "15", "--filter-dims", dims,
+    return ["--filter", "mean", "--mean-support", "15", "--filter-dims", dims,
             "--boundary", padding]
 
 
