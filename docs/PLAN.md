@@ -19,7 +19,7 @@ In scope (v1):
 - Tests against the IBSI 1 digital phantom.
 
 Out of scope (v1):
-- Image filters (IBSI 2) until M8; the Riesz transform stays deferred.
+- Image filters (IBSI 2) until M8.
 - Features without IBSI reference values (oriented bounding box, minimum volume
   ellipsoid, area under the intensity-volume curve).
 - DICOM input. NIfTI only.
@@ -215,26 +215,35 @@ Sources and licences (found 2026-12-17, to be confirmed in the first task):
 - IBSI 2 CT phantom: theibsi/data_sets, ibsi_2_ct_radiomics_phantom, CC BY-NC 3.0
   (non-commercial).
 
-Tasks, in this order:
+Decisions (2026-12-18):
+- Filters have no defaults: filter, its parameters and the padding mode are all
+  required. One filter per CLI run.
+- --write-response saves the filtered image as NIfTI-1 with the geometry of the
+  input; float32 by default, float64 on request.
+- A filter is done when all its phase 1 response maps PASS and all phase 2 reference
+  values that exist PASS (a missing value is not a failure).
+- Phase 1 match criterion, from the manual (section 7.1): every voxel differs from
+  the reference map by at most 1% of that map's intensity range.
+
+Tasks, in this order, one filter family per commit:
 - [ ] Record the sources and licences above (tests/reference/SOURCE.md,
       THIRD_PARTY_NOTICES.md) and extend the fetch script.
+- [ ] NIfTI writer and --write-response, with a round-trip test (our reader and
+      nibabel).
 - [ ] Mean filter.
 - [ ] Laplacian of Gaussian.
 - [ ] Separable wavelets, including decomposed.
 - [ ] Laws kernels.
-- [ ] Gabor. If it is done in the frequency domain, do the FFT step first.
+- [ ] Gabor (defined in image space, so before the FFT step).
 - [ ] FFT step. No GPL code (no FFTW): a BSD or MIT FFT (check the licence files of
       KissFFT and pocketfft) or our own radix-2. Record the choice and licence in
       THIRD_PARTY_NOTICES.md. Test forward and inverse against NumPy on random 3D
       arrays, including sizes that are not powers of 2. Document the padding rule.
-- [ ] Non-separable wavelets (Simoncelli). Before coding, confirm in
-      arXiv:2006.05470 that they are defined in the frequency domain.
-- Riesz transform: deferred, because there are no IBSI 2 reference values for it.
-  Add it later only as experimental, behind its own flag.
-
-A filter is done when: its phase 1 response maps PASS (every voxel within 1% of the
-intensity range of the reference map). Phase 2 feature values are recorded, not
-required.
+- [ ] Non-separable wavelets (Simoncelli), in the frequency domain as the manual
+      implements them.
+- [ ] Riesz transform, optional and last: phase 1 maps exist for 9.a, 9.b.1 and
+      10.b.1, and there are no phase 2 values. Done when those three maps PASS.
+      README label: "phase 1 verified only".
 
 ### M9. Validation
 - [ ] Fetch theibsi/data_sets, ibsi_validation (CC BY 3.0); cite as its README says.
