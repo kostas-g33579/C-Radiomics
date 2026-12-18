@@ -153,6 +153,8 @@ int radc_interpolate(const radc_image *in, const double spacing[3],
     for (int a = 0; a < 3; a++)
         out->spacing[a] = spacing[a];
     out->data = data;
+    out->geometry = in->geometry;
+    radc_geometry_regrid(&out->geometry, in->spacing, first, step);
     return 0;
 }
 

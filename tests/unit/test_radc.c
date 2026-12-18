@@ -136,10 +136,10 @@ static void test_reader(void)
 static void test_roi(void)
 {
     double a[] = {1, 2, 3}, m[] = {1, 0, 0.6}, zero[] = {0, 0, 0};
-    radc_image img = {3, 1, 1, {1, 1, 1}, a};
-    radc_image mask = {3, 1, 1, {1, 1, 1}, m};
-    radc_image empty = {3, 1, 1, {1, 1, 1}, zero};
-    radc_image other = {1, 3, 1, {1, 1, 1}, m};
+    radc_image img = {3, 1, 1, {1, 1, 1}, a, {0}};
+    radc_image mask = {3, 1, 1, {1, 1, 1}, m, {0}};
+    radc_image empty = {3, 1, 1, {1, 1, 1}, zero, {0}};
+    radc_image other = {1, 3, 1, {1, 1, 1}, m, {0}};
     double *values;
     size_t n;
     char err[256];
@@ -154,8 +154,8 @@ static void test_roi(void)
 static void test_resegment(void)
 {
     double a[] = {-501, -500, 400, 401}, m[] = {1, 1, 1, 1};
-    radc_image img = {4, 1, 1, {1, 1, 1}, a};
-    radc_image mask = {4, 1, 1, {1, 1, 1}, m};
+    radc_image img = {4, 1, 1, {1, 1, 1}, a, {0}};
+    radc_image mask = {4, 1, 1, {1, 1, 1}, m, {0}};
     radc_image out;
     char err[256];
 
@@ -171,7 +171,7 @@ static void test_resegment(void)
     CHECK(radc_resegment(&img, &mask, 1, 0, &out, err, sizeof err) == -1);
 
     double half[] = {-2.5, -2.4, 2.4, 2.5};
-    radc_image r = {4, 1, 1, {1, 1, 1}, half};
+    radc_image r = {4, 1, 1, {1, 1, 1}, half, {0}};
     radc_image_round(&r);
     CHECK(half[0] == -3 && half[1] == -2 && half[2] == 2 && half[3] == 3);
 }
@@ -179,7 +179,7 @@ static void test_resegment(void)
 static void test_interpolate(void)
 {
     double a[] = {0, 10, 20, 30};
-    radc_image img = {4, 1, 1, {3, 1, 1}, a}, out;
+    radc_image img = {4, 1, 1, {3, 1, 1}, a, {0}}, out;
     const double spacing[3] = {2, 1, 1};
     char err[256];
 
@@ -197,7 +197,7 @@ static void test_interpolate(void)
     radc_image_free(&out);
 
     double m[] = {0.49, 0.5, 0.4999999999999, 0.7};
-    radc_image mask = {4, 1, 1, {1, 1, 1}, m};
+    radc_image mask = {4, 1, 1, {1, 1, 1}, m, {0}};
     radc_mask_threshold(&mask);
     CHECK(m[0] == 0 && m[1] == 1 && m[2] == 1 && m[3] == 1);
 
@@ -236,7 +236,7 @@ static void test_crop(void)
     for (int i = 0; i < 24; i++)
         v[i] = i;
     m[12 + 4 + 1] = m[12 + 8 + 2] = 1;
-    radc_image img = {4, 3, 2, {1, 1, 1}, v}, mask = {4, 3, 2, {1, 1, 1}, m};
+    radc_image img = {4, 3, 2, {1, 1, 1}, v, {0}}, mask = {4, 3, 2, {1, 1, 1}, m, {0}};
     const size_t none_kept[3] = {0, 0, 0}, wide[3] = {9, 0, 0};
     radc_image_crop(&img, &mask, none_kept);
     CHECK(img.nx == 2 && img.ny == 2 && img.nz == 1 && mask.nx == 2);
@@ -244,13 +244,13 @@ static void test_crop(void)
     CHECK(m[0] == 1 && m[1] == 0 && m[2] == 0 && m[3] == 1);
 
     double none[24] = {0};
-    radc_image whole = {4, 3, 2, {1, 1, 1}, v}, empty = {4, 3, 2, {1, 1, 1}, none};
+    radc_image whole = {4, 3, 2, {1, 1, 1}, v, {0}}, empty = {4, 3, 2, {1, 1, 1}, none, {0}};
     radc_image_crop(&whole, &empty, none_kept);
     CHECK(whole.nx == 4 && empty.nz == 2);
 
     /* A margin wider than the image stops at its border. */
     double v2[] = {0, 1, 2, 3}, m2[] = {0, 1, 0, 0};
-    radc_image img2 = {4, 1, 1, {1, 1, 1}, v2}, mask2 = {4, 1, 1, {1, 1, 1}, m2};
+    radc_image img2 = {4, 1, 1, {1, 1, 1}, v2, {0}}, mask2 = {4, 1, 1, {1, 1, 1}, m2, {0}};
     radc_image_crop(&img2, &mask2, wide);
     CHECK(img2.nx == 4 && m2[1] == 1);
 }
@@ -261,7 +261,7 @@ static void test_local(void)
        neighbours (4 mm) and no diagonal one in the same plane beyond 5.7 mm. */
     double v[] = {9, 1, 1, 1, 5};
     double m[] = {0, 1, 1, 1, 0};
-    radc_image img = {5, 1, 1, {4, 4, 4}, v}, mask = {5, 1, 1, {4, 4, 4}, m};
+    radc_image img = {5, 1, 1, {4, 4, 4}, v, {0}}, mask = {5, 1, 1, {4, 4, 4}, m, {0}};
     radc_local f;
     char err[256];
 
@@ -394,6 +394,42 @@ static void test_undefined_values(void)
     CHECK(radc_ngtdm_compute_by(busy, 3, 1, 2, 2, 2, RADC_SLICES_AVERAGED, &t, &t_left, err,
                                 sizeof err) == 0);
     CHECK(near(t.busyness, 1) && t_left.busyness == 1 && t_left.contrast == 0);
+}
+
+/* What is written can be read back, with the same geometry. */
+static void test_write(void)
+{
+    double v[] = {-1.5, 0, 1.0 / 3.0, 4, 5, 6};
+    radc_image img = {3, 2, 1, {0.5, 2, 3}, v, {0}}, back;
+    img.geometry = (radc_geometry){.qform_code = 1, .sform_code = 2, .units = 2, .qfac = -1,
+                                   .quatern = {0, 0, 0.5}, .qoffset = {1, 2, 3},
+                                   .srow = {{0.5, 0, 0, 1}, {0, 2, 0, 2}, {0, 0, 3, 3}}};
+    char err[256];
+
+    for (int zipped = 0; zipped < 2; zipped++)
+        for (int f64 = 0; f64 < 2; f64++) {
+            const char *path = zipped ? "w.nii.gz" : "w.nii";
+            CHECK(radc_image_write(path, &img, f64, err, sizeof err) == 0);
+            CHECK(radc_image_read(path, &back, err, sizeof err) == 0);
+            if (!back.data)
+                continue;
+            CHECK(back.nx == 3 && back.ny == 2 && back.nz == 1 && back.spacing[2] == 3);
+            CHECK(back.data[2] == (f64 ? v[2] : (double)(float)v[2]) && back.data[0] == -1.5);
+            CHECK(back.geometry.qform_code == 1 && back.geometry.sform_code == 2);
+            CHECK(back.geometry.units == 2 && back.geometry.qfac == -1);
+            CHECK(back.geometry.quatern[2] == 0.5 && back.geometry.qoffset[1] == 2);
+            CHECK(back.geometry.srow[1][1] == 2 && back.geometry.srow[2][3] == 3);
+            radc_image_free(&back);
+            remove(path);
+        }
+    CHECK(radc_image_write("no/such/folder.nii", &img, 0, err, sizeof err) == -1);
+
+    /* New voxel 0 lies at old voxel (2, 0, 1), with half the step along x. */
+    radc_geometry g = {.qfac = 1, .srow = {{4, 0, 0, 10}, {0, 4, 0, 0}, {0, 0, 4, 0}}};
+    const double spacing[3] = {4, 4, 4}, first[3] = {2, 0, 1}, step[3] = {0.5, 1, 1};
+    radc_geometry_regrid(&g, spacing, first, step);
+    CHECK(g.srow[0][3] == 18 && g.srow[0][0] == 2 && g.srow[2][3] == 4);
+    CHECK(g.qoffset[0] == 8 && g.qoffset[2] == 4);
 }
 
 static void test_discretise(void)
@@ -705,8 +741,8 @@ static void test_morphology(void)
     radc_morphology f;
     char err[256];
     double value[] = {10}, one[] = {1};
-    radc_image img = {1, 1, 1, {2, 2, 2}, value};
-    radc_image mask = {1, 1, 1, {2, 2, 2}, one};
+    radc_image img = {1, 1, 1, {2, 2, 2}, value, {0}};
+    radc_image mask = {1, 1, 1, {2, 2, 2}, one, {0}};
 
     /* One voxel of side 2 meshes into an octahedron of half-diagonal 1. */
     CHECK(radc_morphology_compute(&img, &mask, &mask, 100, &f, err, sizeof err) == 0);
@@ -720,8 +756,8 @@ static void test_morphology(void)
 
     /* A 2x1x1 row, anisotropic: centres 3 apart, values 1 and 3. */
     double row[] = {1, 3}, both[] = {1, 1};
-    radc_image img2 = {2, 1, 1, {3, 1, 1}, row};
-    radc_image mask2 = {2, 1, 1, {3, 1, 1}, both};
+    radc_image img2 = {2, 1, 1, {3, 1, 1}, row, {0}};
+    radc_image mask2 = {2, 1, 1, {3, 1, 1}, both, {0}};
     CHECK(radc_morphology_compute(&img2, &mask2, &mask2, 100, &f, err, sizeof err) == 0);
     /* Sample variance of -1.5 and 1.5 is 4.5. */
     CHECK(near(f.major_axis_length, 4 * sqrt(4.5)) && near(f.centre_of_mass_shift, 0.75));
@@ -803,6 +839,7 @@ int main(void)
     test_ivh();
     test_slices();
     test_undefined_values();
+    test_write();
     test_discretise();
     test_bin_edges();
     test_histogram();

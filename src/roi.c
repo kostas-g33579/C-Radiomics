@@ -113,6 +113,10 @@ void radc_image_crop(radc_image *img, radc_image *mask, const size_t margin[3])
         high[a] = dim[a] - 1 - high[a] > margin[a] ? high[a] + margin[a] : dim[a] - 1;
         size[a] = high[a] - low[a] + 1;
     }
+    const double first[3] = {(double)low[0], (double)low[1], (double)low[2]};
+    const double step[3] = {1, 1, 1};
+    radc_geometry_regrid(&img->geometry, img->spacing, first, step);
+    radc_geometry_regrid(&mask->geometry, mask->spacing, first, step);
     keep_box(img, low, size);
     keep_box(mask, low, size);
 }

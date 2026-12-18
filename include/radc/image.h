@@ -3,14 +3,39 @@
 
 #include <stddef.h>
 
+/* Where the voxels lie, as the NIfTI-1 header states it. All zero if unknown. */
+typedef struct {
+    int qform_code, sform_code;
+    int units;             /* xyzt_units */
+    double qfac;           /* pixdim[0] */
+    double quatern[3];     /* quatern_b, c, d */
+    double qoffset[3];
+    double srow[3][4];     /* sform: world = srow * (i, j, k, 1) */
+} radc_geometry;
+
 typedef struct {
     size_t nx, ny, nz;
     double spacing[3]; /* voxel size along x, y, z as stored in pixdim */
     double *data;      /* nx * ny * nz values, x fastest */
+    radc_geometry geometry;
 } radc_image;
 
 /* Reads a single-file NIfTI-1 image (.nii or .nii.gz) and applies its scaling. */
 int radc_image_read(const char *path, radc_image *img, char *err, size_t errlen);
+
+/*
+ * Writes 'img' as a single-file NIfTI-1, gzipped if 'path' ends in ".gz", as float32
+ * or, if 'float64', as double. Spacing and geometry are written unchanged.
+ */
+int radc_image_write(const char *path, const radc_image *img, int float64,
+                     char *err, size_t errlen);
+
+/*
+ * Updates the geometry after a change of grid: new voxel (i, j, k) lies at old voxel
+ * (first[0] + i * step[0], ...). 'spacing' is the old voxel size.
+ */
+void radc_geometry_regrid(radc_geometry *g, const double spacing[3],
+                          const double first[3], const double step[3]);
 
 /* Frees the voxel data and zeroes the struct. */
 void radc_image_free(radc_image *img);

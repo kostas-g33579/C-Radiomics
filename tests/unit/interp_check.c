@@ -16,7 +16,7 @@ int main(int argc, char **argv)
         fputs("usage: interp_check linear|cubic-spline nx ny nz sx sy sz\n", stderr);
         return 2;
     }
-    radc_image in = {0, 0, 0, {1, 1, 1}, NULL}, out;
+    radc_image in = {0, 0, 0, {1, 1, 1}, NULL, {0}}, out;
     in.nx = (size_t)atol(argv[2]);
     in.ny = (size_t)atol(argv[3]);
     in.nz = (size_t)atol(argv[4]);
