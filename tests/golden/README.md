@@ -11,7 +11,7 @@ order of rows fails.
 
 The values are the output of this library, not IBSI references. The CT file is derived
 from the IBSI CT phantom (CC BY-NC 3.0, non-commercial) and is not covered by the
-MIT licence; see THIRD_PARTY_NOTICES.md.
+licence of the code; see THIRD_PARTY_NOTICES.md.
 
 ## Rule for changes
 

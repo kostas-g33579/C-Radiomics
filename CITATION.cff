@@ -7,9 +7,9 @@ authors:
   - family-names: "Plomaritis"
     given-names: "Konstantinos"
     orcid: "https://orcid.org/0009-0002-2711-4334"
-version: "0.2.0"
+version: "0.3.0"
 date-released: "2026-12-18"
-license: MIT
+license: AGPL-3.0-or-later
 repository-code: "https://github.com/kostas-g33579/C-Radiomics"
 keywords:
   - radiomics

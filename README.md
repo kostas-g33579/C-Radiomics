@@ -7,7 +7,8 @@ the IBSI reference values.
 Status: every IBSI 1 feature that has a reference value is implemented, in every
 aggregation method, and passes, and so do the IBSI 2 filter references. See
 [IBSI 1 coverage](#ibsi-1-coverage) and [IBSI 2 coverage](#ibsi-2-coverage).
-License: MIT for the code. The CT phantom reference values and golden file are for
+License: GNU Affero General Public License, version 3 or later (LICENSE), for the
+code; see [License](#license). The CT phantom reference values and golden file are for
 non-commercial use only (CC BY-NC 3.0); see THIRD_PARTY_NOTICES.md.
 
 ## IBSI 1 coverage
@@ -61,6 +62,20 @@ Limits, detailed in docs/features.md:
   alone it is verified only through 10.b.1.
 - Riesz filter steering is not offered. As above, this is our own test, not a
   certification.
+
+## License
+
+Copyright (C) 2026 Konstantinos Plomaritis
+
+This program is free software: you can redistribute it and/or modify it under the
+terms of the GNU Affero General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later version.
+It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR
+PURPOSE. See the [license text](LICENSE).
+
+Versions up to 0.2.0 were released under the MIT license, and stay available under it.
+Third-party code and data keep their own licenses: THIRD_PARTY_NOTICES.md.
 
 ## Build (Linux / WSL2)
 

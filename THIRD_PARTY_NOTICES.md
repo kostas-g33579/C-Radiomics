@@ -1,6 +1,7 @@
 # Third party notices
 
-C_Radiomics is under the MIT licence (LICENSE), except for the material below.
+C_Radiomics is under the GNU Affero General Public License, version 3 or later
+(LICENSE), except for the material below.
 
 ## PyRadiomics: marching cubes corner and edge definitions
 
@@ -74,12 +75,12 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## IBSI test data: not covered by the MIT licence
+## IBSI test data: not covered by the licence of the code
 
 No image is stored in this repository; `scripts/fetch_ibsi_data.sh` downloads them
 from https://github.com/theibsi/data_sets.
 
-These files are **not** under the MIT licence of the code:
+These files are **not** under the licence of the code:
 
 - `tests/reference/ibsi1_config_a.csv` to `ibsi1_config_e.csv`: IBSI reference
   values for the IBSI 1 CT radiomics phantom.

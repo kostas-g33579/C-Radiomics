@@ -277,7 +277,8 @@ Tasks, in this order, one filter family per commit:
 
 ## 9. Open decisions
 
-- License: decided, MIT for the code (data stays CC BY 4.0, not committed).
+- License: AGPL-3.0-or-later for the code from 0.3.0 (decided 2026-12-18; MIT up to
+  0.2.0). Data stays under its own licences, not committed.
 - Project name: decided, C_Radiomics.
 - Python binding method: decided, ctypes (standard library, no build step for the
   wrapper). CMake builds libradc.so; one flat C function (include/radc/bindings.h)

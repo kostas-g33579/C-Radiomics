@@ -1,7 +1,7 @@
 # Reference values: source
 
 The `ibsi1_config_*.csv` files belong to the CT phantom (CC BY-NC 3.0,
-non-commercial) and are not covered by the MIT licence; see THIRD_PARTY_NOTICES.md.
+non-commercial) and are not covered by the licence of the code; see THIRD_PARTY_NOTICES.md.
 
 - Values: IBSI reference manual, chapter "Image features", data set "dig. phantom".
   https://ibsi.readthedocs.io/en/latest/03_Image_features.html
