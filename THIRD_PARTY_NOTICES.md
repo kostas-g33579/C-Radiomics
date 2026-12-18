@@ -155,6 +155,31 @@ version, commit 81d171a6d5562e3aaa2c73489b70f564c633ff81
     (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
     SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+## Release archive: zlib and the C library
+
+`bin/radc` in the release archive is linked statically and therefore contains code of:
+
+- **GNU C Library** (https://www.gnu.org/software/libc/), LGPL-2.1-or-later, as packaged
+  by Ubuntu 22.04. The complete source of C_Radiomics is public, so the program can be
+  rebuilt against a changed C library.
+- **zlib** (http://zlib.net/), Copyright (C) 1995-2017 Jean-loup Gailly and Mark Adler:
+
+      This software is provided 'as-is', without any express or implied
+      warranty.  In no event will the authors be held liable for any damages
+      arising from the use of this software.
+
+      Permission is granted to anyone to use this software for any purpose,
+      including commercial applications, and to alter it and redistribute it
+      freely, subject to the following restrictions:
+
+      1. The origin of this software must not be misrepresented; you must not
+         claim that you wrote the original software. If you use this software
+         in a product, an acknowledgment in the product documentation would be
+         appreciated but is not required.
+      2. Altered source versions must be plainly marked as such, and must not be
+         misrepresented as being the original software.
+      3. This notice may not be removed or altered from any source distribution.
+
 ## IBSI 2 test data
 
 Downloaded by the fetch script, not stored here:

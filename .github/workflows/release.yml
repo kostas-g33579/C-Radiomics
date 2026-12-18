@@ -1,0 +1,92 @@
+name: Release files
+
+# Builds the Linux archive, tests it, and attaches it to a published release. A push
+# that changes how the archive is made, or a manual run, does the same without
+# attaching anything.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/release.yml, scripts/package.sh]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build zlib1g-dev python3-numpy python3-scipy python3-nibabel
+      - name: Check that the release tag matches the version
+        if: github.event_name == 'release'
+        run: grep -q "VERSION ${GITHUB_REF_NAME#v} " CMakeLists.txt
+      - name: Download IBSI test data
+        run: scripts/fetch_ibsi_data.sh
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja
+          cmake --build build
+      - name: Package
+        run: scripts/package.sh build dist
+      - name: Test the packaged program and libraries
+        run: ctest --test-dir build -j4 --output-on-failure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: dist/*
+
+  # Alpine has another C library and no zlib: the program must need neither.
+  clean-system:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download IBSI test data
+        run: scripts/fetch_ibsi_data.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: dist
+      - name: Unpack
+        run: |
+          cd dist
+          sha256sum -c ./*.sha256
+          tar -xzf ./*.tar.gz
+      - name: Reproduce the golden outputs on Alpine
+        run: |
+          program=$(ls -d "$PWD"/dist/c-radiomics-*/bin/radc)
+          printf '#!/bin/sh\nexec docker run --rm --network none -v %s:%s -w %s alpine:3 %s "$@"\n' \
+            "$PWD" "$PWD" "$PWD" "$program" > radc-on-alpine
+          chmod +x radc-on-alpine
+          docker pull -q alpine:3
+          data=$PWD/data
+          phantom=$data/ibsi_1_digital_phantom
+          ct=$data/ibsi_1_ct_radiomics_phantom
+          python3 tests/test_golden.py ./radc-on-alpine tests/golden/digital_phantom.csv \
+            "$phantom/image/phantom.nii.gz" "$phantom/mask/mask.nii.gz" -- --bin-number 6
+          python3 tests/test_golden.py ./radc-on-alpine tests/golden/ct_config_a.csv \
+            "$ct/image/phantom.nii.gz" "$ct/mask/mask.nii.gz" -- --round-intensities \
+            --reseg-min -500 --reseg-max 400 --bin-size 25 --bin-min -500 \
+            --max-pair-voxels 200000 --texture all
+
+  attach:
+    needs: clean-system
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: dist
+      - name: Attach the files to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --clobber

@@ -79,6 +79,20 @@ PURPOSE. See the [license text](LICENSE).
 Versions up to 0.2.0 were released under the MIT license, and stay available under it.
 Third-party code and data keep their own licenses: THIRD_PARTY_NOTICES.md.
 
+## Download (Linux x86_64)
+
+Each [release](https://github.com/kostas-g33579/C-Radiomics/releases) from 0.3.1 has an
+archive and its SHA-256 checksum:
+
+    sha256sum -c c-radiomics-0.3.1-linux-x86_64.tar.gz.sha256
+    tar -xzf c-radiomics-0.3.1-linux-x86_64.tar.gz
+    c-radiomics-0.3.1-linux-x86_64/bin/radc --help
+
+- `bin/radc` is linked statically and needs nothing installed.
+- `lib/libradc.so` and `python/radc.py` (needs NumPy) are built on Ubuntu 22.04 and
+  need that system's C library (glibc 2.35) or a newer one, and zlib.
+- `lib/libradc.a` with `include/` is for C programs; link with `-lradc -lz -lm`.
+
 ## Build (Linux / WSL2)
 
     sudo apt install build-essential cmake ninja-build zlib1g-dev python3

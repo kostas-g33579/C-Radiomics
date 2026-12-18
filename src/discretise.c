@@ -24,7 +24,7 @@ static int value_range(const double *values, size_t n, double *min, double *max,
 int radc_discretise_fbn(const double *values, size_t n, int bins,
                         int *levels, int *ng, char *err, size_t errlen)
 {
-    double min, max;
+    double min = 0.0, max = 0.0; /* set by value_range; GCC 11 cannot tell */
     if (bins < 1 || bins > RADC_MAX_LEVELS)
         return radc_fail(err, errlen, "discretise: invalid number of bins %d", bins);
     if (value_range(values, n, &min, &max, err, errlen) != 0)
@@ -47,7 +47,7 @@ int radc_discretise_fbn(const double *values, size_t n, int bins,
 int radc_discretise_fbs(const double *values, size_t n, double width, double minimum,
                         int *levels, int *ng, char *err, size_t errlen)
 {
-    double min, max;
+    double min = 0.0, max = 0.0; /* set by value_range; GCC 11 cannot tell */
     if (!(width > 0.0) || !isfinite(width))
         return radc_fail(err, errlen, "discretise: bin size must be positive");
     if (value_range(values, n, &min, &max, err, errlen) != 0)
