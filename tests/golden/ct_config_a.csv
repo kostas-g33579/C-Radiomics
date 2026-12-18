@@ -42,6 +42,8 @@ morphology,area_density_convex_hull,7T7F,1.183370659
 morphology,integrated_intensity,99N0,4805682.113
 morphology,morans_i,N365,0.03223651969
 morphology,gearys_c,NPT7,0.8625170619
+local_intensity,local_intensity_peak,VJGA,-277.1407625
+local_intensity,global_intensity_peak,0F91,188.7272727
 intensity_histogram,mean,X6K6,21.05684317
 intensity_histogram,variance,CH89,22.82384833
 intensity_histogram,skewness,88K1,-2.457914792

@@ -201,3 +201,5 @@ morphology,area_density_convex_hull,7T7F,1.03,0.01,strong
 morphology,integrated_intensity,99N0,1200,10,moderate
 morphology,morans_i,N365,0.0397,0.0003,strong
 morphology,gearys_c,NPT7,0.974,0.006,strong
+local_intensity,local_intensity_peak,VJGA,2.6,0,strong
+local_intensity,global_intensity_peak,0F91,3.1,0,strong

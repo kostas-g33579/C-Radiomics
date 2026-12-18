@@ -90,8 +90,9 @@ def main():
                                          "reseg_max": 4.0, "reseg_sigma": 3.0}):
         plain = radc.compute(image, mask, spacing, **settings)
         padded = radc.compute(junk, np.pad(mask, pad), spacing, **settings)
-        if ([text(f.value) for f in padded.features] != [text(f.value) for f in plain.features]
-                or padded.notes != plain.notes):
+        def inside(result):
+            return [text(f.value) for f in result.features if f.family != "local_intensity"]
+        if inside(padded) != inside(plain) or padded.notes != plain.notes:
             failed.append("padding changes the result: %r" % settings)
 
     merged = radc.compute(image, mask, spacing, bin_number=6, family="glcm_3d_merged/IAZD")

@@ -34,11 +34,12 @@ int radc_outlier_bounds(const radc_image *img, const radc_image *mask, double si
                         double *min, double *max, char *err, size_t errlen);
 
 /*
- * Cuts both, in place, to the bounding box of the voxels with mask > 0.5. No feature
- * depends on voxels outside it: every family treats them like the image border.
- * Nothing changes if the sizes differ or the mask is empty.
+ * Cuts both, in place, to the bounding box of the voxels with mask > 0.5, widened by
+ * 'margin' voxels per axis as far as the image reaches. Only the local intensity
+ * features look beyond the box; the margin is theirs. Nothing changes if the sizes
+ * differ or the mask is empty.
  */
-void radc_image_crop(radc_image *img, radc_image *mask);
+void radc_image_crop(radc_image *img, radc_image *mask, const size_t margin[3]);
 
 /* Collects the image values where mask > 0.5. The caller frees *values. */
 int radc_roi_extract(const radc_image *img, const radc_image *mask,

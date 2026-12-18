@@ -201,3 +201,5 @@ ngldm_3d,grey_level_variance,1PFV,21.7,0.4,strong
 ngldm_3d,dependence_count_variance,DNX2,63.9,1.3,strong
 ngldm_3d,dependence_count_entropy,FCBV,6.98,0.01,strong
 ngldm_3d,dependence_count_energy,CAS9,0.0113,0.0002,strong
+local_intensity,local_intensity_peak,VJGA,201,10,strong
+local_intensity,global_intensity_peak,0F91,201,5,moderate

@@ -51,3 +51,8 @@ non-commercial) and are not covered by the MIT licence; see THIRD_PARTY_NOTICES.
 - Not included: configuration C, compactness 1 (SKGS). The web page shows a dash
   instead of a value (consensus "moderate"). The arXiv PDF appears to list 0.0326,
   but its table gives no clear tolerance.
+
+## Local intensity
+
+- 2 features per data set, digital phantom and configurations A to E, from the
+  "Image features" page on 2026-12-18. All 12 pass.

@@ -195,6 +195,19 @@ parameter alpha 0. Other distances and alpha values are not offered.
   non-empty ROI.
 - N_g does not change the values. `--max-levels` applies.
 
+## Local intensity
+
+Family `local_intensity`: the mean intensity in a sphere of 1 cm3 (radius 6.2 mm),
+around the brightest ROI voxel (VJGA) and at its highest over all ROI voxels (0F91).
+
+- A voxel belongs to the sphere if its centre is within the radius.
+- Neighbours outside the ROI count, as the manual says. Distances use the spacing,
+  after interpolation if any.
+- At the image border only the voxels inside the image are averaged. The manual does
+  not say; the digital phantom references (2.6 and 3.1) pass this way.
+- Voxels without a finite value are left out of the mean.
+- The crop to the ROI keeps a margin of one sphere radius for this family.
+
 ## Morphology
 
 Family `morphology`, the 25 features that have IBSI reference values. The oriented

@@ -86,7 +86,7 @@ static void keep_box(radc_image *img, const size_t low[3], const size_t size[3])
     img->nz = size[2];
 }
 
-void radc_image_crop(radc_image *img, radc_image *mask)
+void radc_image_crop(radc_image *img, radc_image *mask, const size_t margin[3])
 {
     if (img->nx != mask->nx || img->ny != mask->ny || img->nz != mask->nz)
         return;
@@ -106,8 +106,13 @@ void radc_image_crop(radc_image *img, radc_image *mask)
     }
     if (!found)
         return;
-    const size_t size[3] = {high[0] - low[0] + 1, high[1] - low[1] + 1,
-                            high[2] - low[2] + 1};
+    const size_t dim[3] = {mask->nx, mask->ny, mask->nz};
+    size_t size[3];
+    for (int a = 0; a < 3; a++) {
+        low[a] = low[a] > margin[a] ? low[a] - margin[a] : 0;
+        high[a] = dim[a] - 1 - high[a] > margin[a] ? high[a] + margin[a] : dim[a] - 1;
+        size[a] = high[a] - low[a] + 1;
+    }
     keep_box(img, low, size);
     keep_box(mask, low, size);
 }

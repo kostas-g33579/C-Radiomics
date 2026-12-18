@@ -11,6 +11,7 @@
 #include "radc/image.h"
 #include "radc/intensity.h"
 #include "radc/interpolate.h"
+#include "radc/local.h"
 #include "radc/morphology.h"
 #include "radc/ngldm.h"
 #include "radc/ngtdm.h"
@@ -235,15 +236,54 @@ static void test_crop(void)
         v[i] = i;
     m[12 + 4 + 1] = m[12 + 8 + 2] = 1;
     radc_image img = {4, 3, 2, {1, 1, 1}, v}, mask = {4, 3, 2, {1, 1, 1}, m};
-    radc_image_crop(&img, &mask);
+    const size_t none_kept[3] = {0, 0, 0}, wide[3] = {9, 0, 0};
+    radc_image_crop(&img, &mask, none_kept);
     CHECK(img.nx == 2 && img.ny == 2 && img.nz == 1 && mask.nx == 2);
     CHECK(v[0] == 17 && v[1] == 18 && v[2] == 21 && v[3] == 22);
     CHECK(m[0] == 1 && m[1] == 0 && m[2] == 0 && m[3] == 1);
 
     double none[24] = {0};
     radc_image whole = {4, 3, 2, {1, 1, 1}, v}, empty = {4, 3, 2, {1, 1, 1}, none};
-    radc_image_crop(&whole, &empty);
+    radc_image_crop(&whole, &empty, none_kept);
     CHECK(whole.nx == 4 && empty.nz == 2);
+
+    /* A margin wider than the image stops at its border. */
+    double v2[] = {0, 1, 2, 3}, m2[] = {0, 1, 0, 0};
+    radc_image img2 = {4, 1, 1, {1, 1, 1}, v2}, mask2 = {4, 1, 1, {1, 1, 1}, m2};
+    radc_image_crop(&img2, &mask2, wide);
+    CHECK(img2.nx == 4 && m2[1] == 1);
+}
+
+static void test_local(void)
+{
+    /* Voxels of 4 mm: the sphere (radius 6.2 mm) holds the centre, its 6 face
+       neighbours (4 mm) and no diagonal one in the same plane beyond 5.7 mm. */
+    double v[] = {9, 1, 1, 1, 5};
+    double m[] = {0, 1, 1, 1, 0};
+    radc_image img = {5, 1, 1, {4, 4, 4}, v}, mask = {5, 1, 1, {4, 4, 4}, m};
+    radc_local f;
+    char err[256];
+
+    /* The ROI is voxels 1..3, all 1: the ties are settled by the highest mean,
+       and voxels outside the ROI (9 and 5) take part in it. */
+    CHECK(radc_local_compute(&img, &mask, &f, err, sizeof err) == 0);
+    CHECK(near(f.local_intensity_peak, 11.0 / 3.0));
+    CHECK(near(f.global_intensity_peak, 11.0 / 3.0));
+
+    v[2] = 2; /* one brightest voxel: its own neighbourhood only */
+    CHECK(radc_local_compute(&img, &mask, &f, err, sizeof err) == 0);
+    CHECK(near(f.local_intensity_peak, 4.0 / 3.0));
+    CHECK(near(f.global_intensity_peak, 4.0)); /* around voxel 1: 9, 1, 2 */
+
+    v[0] = NAN; /* left out of the mean, not spread over it */
+    CHECK(radc_local_compute(&img, &mask, &f, err, sizeof err) == 0);
+    CHECK(near(f.global_intensity_peak, 8.0 / 3.0));
+
+    size_t reach[3];
+    radc_local_reach(img.spacing, reach);
+    CHECK(reach[0] == 1 && reach[1] == 1 && reach[2] == 1);
+    img.spacing[0] = 0;
+    CHECK(radc_local_compute(&img, &mask, &f, err, sizeof err) == -1);
 }
 
 static void test_discretise(void)
@@ -649,6 +689,7 @@ int main(void)
     test_interpolate();
     test_bindings();
     test_crop();
+    test_local();
     test_discretise();
     test_bin_edges();
     test_histogram();

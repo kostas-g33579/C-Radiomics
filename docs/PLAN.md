@@ -187,7 +187,7 @@ Done when: a table and a figure in README.
 ### M7. IBSI 1 completion
 Status of every IBSI 1 family and aggregation method (IBSI codes in brackets):
 - [x] Morphology, 3D: the 25 features with reference values.
-- [ ] Local intensity: local and global intensity peak.
+- [x] Local intensity: local and global intensity peak.
 - [x] Intensity statistics, 3D.
 - [x] Intensity histogram, 3D.
 - [ ] Intensity-volume histogram (5 features).

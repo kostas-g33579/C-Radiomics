@@ -11,6 +11,7 @@
 #include "radc/histogram.h"
 #include "radc/intensity.h"
 #include "radc/interpolate.h"
+#include "radc/local.h"
 #include "radc/morphology.h"
 #include "radc/ngldm.h"
 #include "radc/ngtdm.h"
@@ -25,6 +26,7 @@
 
 #define STATISTICS "intensity_statistics"
 #define MORPHOLOGY "morphology"
+#define LOCAL "local_intensity"
 #define HISTOGRAM "intensity_histogram"
 #define GLCM_AVERAGED "glcm_3d_averaged"
 #define GLCM_MERGED "glcm_3d_merged"
@@ -135,6 +137,12 @@ static void add_morphology(radc_table *t, const radc_morphology *f)
     ROW(MORPHOLOGY, integrated_intensity, "99N0");
     ROW(MORPHOLOGY, morans_i, "N365");
     ROW(MORPHOLOGY, gearys_c, "NPT7");
+}
+
+static void add_local(radc_table *t, const radc_local *f)
+{
+    ROW(LOCAL, local_intensity_peak, "VJGA");
+    ROW(LOCAL, global_intensity_peak, "0F91");
 }
 
 static void add_histogram(radc_table *t, const radc_histogram *f)
@@ -292,7 +300,7 @@ static int names_family(const char *name, const char *family)
 int radc_is_family(const char *name)
 {
     static const char *const families[] = {
-        STATISTICS, MORPHOLOGY, HISTOGRAM, GLCM_AVERAGED, GLCM_MERGED, GLRLM_AVERAGED,
+        STATISTICS, MORPHOLOGY, LOCAL, HISTOGRAM, GLCM_AVERAGED, GLCM_MERGED, GLRLM_AVERAGED,
         GLRLM_MERGED, GLSZM, GLDZM, NGTDM, NGLDM
     };
     for (size_t k = 0; k < sizeof families / sizeof families[0]; k++)
@@ -351,7 +359,8 @@ int radc_settings_check(const radc_settings *o, char *err, size_t errlen)
     else if (fbs && !set_minimum && !o->roi_minimum)
         problem = "--bin-size needs --bin-min M or --bin-min-roi";
     else if (o->family && strcmp(o->family, STATISTICS) != 0 &&
-             strcmp(o->family, MORPHOLOGY) != 0 && !o->bins && !fbs)
+             strcmp(o->family, MORPHOLOGY) != 0 && strcmp(o->family, LOCAL) != 0 &&
+             !o->bins && !fbs)
         problem = "this family needs --bin-number or --bin-size";
     if (problem) {
         return radc_fail(err, errlen, "%s", problem);
@@ -389,6 +398,8 @@ typedef struct {
     radc_intensity statistics;
     radc_morphology morphology;
     int has_morphology;
+    radc_local local;
+    int has_local;
     radc_histogram histogram;
     radc_glcm averaged, merged;
     radc_glrlm run_averaged, run_merged;
@@ -623,8 +634,10 @@ int radc_run(radc_image *img, radc_image *mask, const radc_settings *o,
     int binned = o->bins || !isnan(o->width);
     int want_statistics = selected(o, STATISTICS);
     int want_morphology = selected(o, MORPHOLOGY);
+    int want_local = selected(o, LOCAL);
     int want_binned = binned && !(o->family && (strcmp(o->family, STATISTICS) == 0 ||
-                                               strcmp(o->family, MORPHOLOGY) == 0));
+                                               strcmp(o->family, MORPHOLOGY) == 0 ||
+                                               strcmp(o->family, LOCAL) == 0));
 
     int resegment = !isnan(o->reseg_min) || !isnan(o->reseg_max) || !isnan(o->reseg_sigma);
     double lowest = -INFINITY, highest = INFINITY; /* re-segmentation range used */
@@ -642,8 +655,11 @@ int radc_run(radc_image *img, radc_image *mask, const radc_settings *o,
     if (loaded && !isnan(o->spacing))
         loaded = interpolate(o, img, mask, &r.log, err, errlen) == 0;
     /* After interpolation, whose grid depends on the size of the whole image. */
-    if (loaded)
-        radc_image_crop(img, mask);
+    if (loaded) {
+        size_t margin[3];
+        radc_local_reach(img->spacing, margin);
+        radc_image_crop(img, mask, margin);
+    }
     /* Several re-segmentation methods combine as the intersection (IBSI IF9H). */
     if (loaded && !isnan(o->reseg_sigma))
         loaded = radc_outlier_bounds(img, mask, o->reseg_sigma, &lowest, &highest,
@@ -681,6 +697,15 @@ int radc_run(radc_image *img, radc_image *mask, const radc_settings *o,
                 r.skipped = 1;
             }
         }
+        if (want_local) {
+            char reason[256] = "";
+            if (radc_local_compute(img, roi, &r.local, reason, sizeof reason) == 0) {
+                r.has_local = 1;
+            } else {
+                note(&r.log, "radc: skipped " LOCAL ": %s\n", reason);
+                r.skipped = 1;
+            }
+        }
         if (o->round)
             note(&r.log, "radc: intensities rounded to integers\n");
         if (resegment) {
@@ -701,6 +726,8 @@ int radc_run(radc_image *img, radc_image *mask, const radc_settings *o,
             add_statistics(table, &r.statistics);
         if (r.has_morphology)
             add_morphology(table, &r.morphology);
+        if (r.has_local)
+            add_local(table, &r.local);
         if (want_binned && selected(o, HISTOGRAM))
             add_histogram(table, &r.histogram);
         if (r.has_averaged)

@@ -22,7 +22,7 @@ def main():
     def csv_only(out):
         lines = out.splitlines()
         return (lines[:1] == ["family,feature,code,value"]
-                and all(line.startswith(("intensity_", "morphology,", "glcm_", "glrlm_", "glszm_", "gldzm_", "ngtdm_", "ngldm_")) for line in lines[1:]))
+                and all(line.startswith(("intensity_", "morphology,", "local_intensity,", "glcm_", "glrlm_", "glszm_", "gldzm_", "ngtdm_", "ngldm_")) for line in lines[1:]))
 
     r = run()
     check("no bin option", r.returncode == 0 and csv_only(r.stdout)
@@ -179,7 +179,7 @@ def main():
         check("documented label " + label, "/" not in label or label in reference)
     check("wrong code", run("--bin-number", "6", "--family", "glcm_3d_merged/ITBB").returncode == 2)
     families = {label.split("/")[0] for label in labels}
-    check("family count", len(families) == 11)
+    check("family count", len(families) == 12)
     for name in (*options, *sorted(families)):
         check("documented: " + name, name in shown.stdout and name in reference)
     for name in set(re.findall(r"--[a-z][a-z0-9-]*", shown.stdout)):

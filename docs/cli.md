@@ -67,6 +67,7 @@ repeated. A mask voxel is inside if its interpolated value is at least 0.5.
 |---|---|---|---|
 | `intensity_statistics` | no | 18 | intensity |
 | `morphology` | no | 25 | shape: morphological; values: intensity |
+| `local_intensity` | no | 2 | intensity (centres); neighbourhoods also use voxels outside it |
 | `intensity_histogram` | yes | 23 | intensity |
 | `glcm_3d_averaged/ITBB` | yes | 25 | intensity |
 | `glcm_3d_merged/IAZD` | yes | 25 | intensity |

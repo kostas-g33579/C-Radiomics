@@ -51,7 +51,7 @@ static const char HELP[] =
 "                        grows with the square of the count (default 20000)\n"
 "\n"
 "families without a bin option:\n"
-"  intensity_statistics  morphology\n"
+"  intensity_statistics  morphology          local_intensity\n"
 "families that need --bin-number or --bin-size:\n"
 "  intensity_histogram   glcm_3d_averaged    glcm_3d_merged\n"
 "  glrlm_3d_averaged     glrlm_3d_merged     glszm_3d\n"

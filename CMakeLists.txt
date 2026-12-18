@@ -25,6 +25,7 @@ set(RADC_SOURCES
   src/histogram.c
   src/intensity.c
   src/interpolate.c
+  src/local.c
   src/ngldm.c
   src/ngtdm.c
   src/nifti_io.c

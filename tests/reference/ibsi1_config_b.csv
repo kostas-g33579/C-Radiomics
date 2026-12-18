@@ -65,3 +65,5 @@ intensity_histogram,maximum_histogram_gradient,12CE,3220,50,strong
 intensity_histogram,maximum_histogram_gradient_intensity,8E6O,19,0.3,strong
 intensity_histogram,minimum_histogram_gradient,VQB3,-3020,50,strong
 intensity_histogram,minimum_histogram_gradient_intensity,RHQZ,22,0.3,strong
+local_intensity,local_intensity_peak,VJGA,178,10,moderate
+local_intensity,global_intensity_peak,0F91,178,5,moderate
