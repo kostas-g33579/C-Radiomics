@@ -18,7 +18,7 @@ def main():
     def other(err):
         """stderr without the intensity-volume histogram settings line."""
         return "".join(line for line in err.splitlines(True)
-                       if not line.startswith("radc: intensity-volume histogram:"))
+                       if not line.startswith(("radc: intensity-volume histogram:", "radc: IVH:")))
 
     def check(name, ok):
         if not ok:
@@ -191,7 +191,7 @@ def main():
         check("unexpected option in help: " + name, name in options)
 
     # The intensity-volume histogram: discrete by default, or binned as asked.
-    for options, setting in (((), "discrete intensities, step 1, range 1 to 6"),
+    for options, setting in (((), "IVH: no discretisation, integer intensities used directly, range 1 to 6"),
                              (("--ivh-bin-size", "2"), "fixed bin size 2, range 2 to 6"),
                              (("--ivh-bin-number", "1000"), "fixed bin number 1000, range 1 to 1000")):
         r = run("--family", "intensity_volume_histogram", *options)

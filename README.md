@@ -66,6 +66,10 @@ Local intensity is computed without any option, and so is the intensity-volume
 histogram for integer intensities; for other values give `--ivh-bin-size` or
 `--ivh-bin-number`.
 
+**For MRI and other arbitrary units, set `--ivh-bin-number` (IBSI suggests 1000) or
+`--ivh-bin-size` on purpose.** MRI files often hold integers, and without an option
+those are used directly, as if they were calibrated values.
+
 `--bin-size` needs a lower bound: `--bin-min M`, a set value (IBSI strongly
 recommends one, for example -500 HU for CT or 0 SUV for PET), or `--bin-min-roi`,
 the lowest intensity in the ROI. The settings used are written to stderr; report

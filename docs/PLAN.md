@@ -201,6 +201,8 @@ Order: local intensity, intensity-volume histogram, 2D, 2.5D. Reference rows fir
 one family per commit. Test against the digital phantom and configurations A to E
 (the 2D and 2.5D values are those of A and B).
 Result (2026-12-18): all 1803 reference values of the feature chapter pass.
+Note: the 2D and 2.5D methods of all six texture families went into one commit, not
+one per family. From M8, keep one family per commit.
 Done when: every family and method with reference values PASS.
 
 ### M8. IBSI 2 convolutional filters

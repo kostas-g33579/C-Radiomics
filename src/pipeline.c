@@ -581,10 +581,12 @@ static void ivh(const radc_settings *o, const double *values, size_t n, results 
     if (o->ivh_bins)
         note(&r->log, "radc: intensity-volume histogram: fixed bin number %d, "
                       "range %.10g to %.10g\n", o->ivh_bins, g.low, g.high);
+    else if (!isnan(o->ivh_width))
+        note(&r->log, "radc: intensity-volume histogram: fixed bin size %.10g, "
+                      "range %.10g to %.10g\n", g.step, g.low, g.high);
     else
-        note(&r->log, "radc: intensity-volume histogram: %s %.10g, range %.10g to %.10g\n",
-             isnan(o->ivh_width) ? "discrete intensities, step" : "fixed bin size",
-             g.step, g.low, g.high);
+        note(&r->log, "radc: IVH: no discretisation, integer intensities used directly, "
+                      "range %.10g to %.10g\n", g.low, g.high);
 }
 
 /* Resamples image and mask (IBSI VTM2) and reports the new grid. */

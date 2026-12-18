@@ -123,7 +123,8 @@ stderr, one line each, when it applies:
 | Line starts with | Meaning |
 |---|---|
 | `radc: discretisation:` | Method and settings used. With `--reseg-max` and a bin size, also the bin of the ROI maximum and of the bound. |
-| `radc: intensity-volume histogram:` | Discretisation and intensity range used for that family. |
+| `radc: IVH:` | Intensity-volume histogram without discretisation (integer intensities), and its intensity range. |
+| `radc: intensity-volume histogram:` | The `--ivh-` discretisation and intensity range used. |
 | `radc: skipped intensity_volume_histogram:` | Non-integer intensities and no `--ivh-` option. Exit status 0 unless the family was asked for by name. |
 | `radc: intensities rounded` | `--round-intensities` was applied. |
 | `radc: interpolation:` | 2D or 3D, spacing, method and new grid size. |
