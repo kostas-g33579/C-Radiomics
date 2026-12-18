@@ -392,7 +392,7 @@ static int padding_of(const char *name)
 
 void radc_settings_default(radc_settings *o)
 {
-    *o = (radc_settings){.width = NAN, .minimum = NAN, .ivh_width = NAN, .max_levels = RADC_GLCM_MAX_LEVELS,
+    *o = (radc_settings){.width = NAN, .minimum = NAN, .ivh_width = NAN, .log_sigma = NAN, .log_cutoff = NAN, .max_levels = RADC_GLCM_MAX_LEVELS,
                          .max_pair_voxels = RADC_MAX_PAIR_VOXELS,
                          .reseg_min = NAN, .reseg_max = NAN,
                          .reseg_sigma = NAN, .spacing = NAN};
@@ -425,17 +425,31 @@ int radc_settings_check(const radc_settings *o, char *err, size_t errlen)
     int set_minimum = !isnan(o->minimum);
     const char *problem = NULL;
     int filtering = o->filter != NULL;
-    if (filtering && strcmp(o->filter, "mean") != 0)
+    int mean = filtering && strcmp(o->filter, "mean") == 0;
+    int log_filter = filtering && strcmp(o->filter, "log") == 0;
+    if (filtering && !mean && !log_filter)
         return radc_fail(err, errlen, "unknown filter %s", o->filter);
-    if (filtering && (o->mean_support == 0 || !o->filter_dims || !o->boundary))
+    if (mean && (o->mean_support == 0 || !o->filter_dims || !o->boundary))
         return radc_fail(err, errlen, "--filter mean needs --mean-support, --filter-dims "
                                       "and --boundary");
-    if (!filtering && (o->mean_support != 0 || o->filter_dims || o->boundary ||
+    if (log_filter && (isnan(o->log_sigma) || isnan(o->log_cutoff) || !o->filter_dims ||
+                       !o->boundary))
+        return radc_fail(err, errlen, "--filter log needs --log-sigma, --log-cutoff, "
+                                      "--filter-dims and --boundary");
+    if (!filtering && (o->mean_support != 0 || !isnan(o->log_sigma) ||
+                       !isnan(o->log_cutoff) || o->filter_dims || o->boundary ||
                        o->response_path || o->response_float64))
-        return radc_fail(err, errlen, "--mean-support, --filter-dims, --boundary, "
-                                      "--write-response and --response-type need --filter");
-    if (filtering && (o->mean_support < 1 || o->mean_support % 2 == 0))
+        return radc_fail(err, errlen, "filter options, --write-response and --response-type "
+                                      "need --filter");
+    if (!mean && o->mean_support != 0)
+        return radc_fail(err, errlen, "--mean-support belongs to --filter mean");
+    if (!log_filter && (!isnan(o->log_sigma) || !isnan(o->log_cutoff)))
+        return radc_fail(err, errlen, "--log-sigma and --log-cutoff belong to --filter log");
+    if (mean && (o->mean_support < 1 || o->mean_support % 2 == 0))
         return radc_fail(err, errlen, "--mean-support must be an odd number");
+    if (log_filter && !(o->log_sigma > 0 && isfinite(o->log_sigma) && o->log_cutoff > 0 &&
+                        isfinite(o->log_cutoff)))
+        return radc_fail(err, errlen, "--log-sigma and --log-cutoff must be above 0");
     if (filtering && strcmp(o->filter_dims, "2d") != 0 && strcmp(o->filter_dims, "3d") != 0)
         return radc_fail(err, errlen, "--filter-dims must be 2d or 3d");
     if (filtering && padding_of(o->boundary) < 0)
@@ -653,11 +667,23 @@ static int filter(const radc_settings *o, const radc_image *img, radc_image *res
                   notes *log, char *err, size_t errlen)
 {
     int in_plane = strcmp(o->filter_dims, "2d") == 0;
-    if (radc_filter_mean(img, o->mean_support, in_plane,
-                         (radc_padding)padding_of(o->boundary), response, err, errlen) != 0)
-        return -1;
-    note(log, "radc: filter: mean, support %d, %s, %s padding\n", o->mean_support,
-         in_plane ? "2D" : "3D", o->boundary);
+    radc_padding padding = (radc_padding)padding_of(o->boundary);
+    const char *dims = in_plane ? "2D" : "3D";
+    if (strcmp(o->filter, "mean") == 0) {
+        if (radc_filter_mean(img, o->mean_support, in_plane, padding, response, err,
+                             errlen) != 0)
+            return -1;
+        note(log, "radc: filter: mean, support %d, %s, %s padding\n", o->mean_support,
+             dims, o->boundary);
+    } else {
+        size_t size[3];
+        if (radc_filter_log(img, o->log_sigma, o->log_cutoff, in_plane, padding,
+                                   response, size, err, errlen) != 0)
+            return -1;
+        note(log, "radc: filter: LoG, sigma %.10g mm, cutoff %.10g, kernel %zu x %zu x %zu "
+                  "voxels, %s, %s padding\n", o->log_sigma, o->log_cutoff, size[0], size[1],
+             size[2], dims, o->boundary);
+    }
     if (o->response_path &&
         radc_image_write(o->response_path, response, o->response_float64, err, errlen) != 0)
         return -1;

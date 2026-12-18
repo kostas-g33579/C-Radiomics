@@ -22,8 +22,10 @@ twice, the last value is used.
 |---|---|---|---|
 | `-h`, `--help` | none | | Print the help and exit with status 0. |
 | `--family` | a family name | all | Write this family only. |
-| `--filter` | `mean` | none | Filter the image; the features are those of the filtered image (IBSI 2). At most one per run. Needs the next three. Parameters: see below. |
+| `--filter` | `mean` or `log` | none | Filter the image; the features are those of the filtered image (IBSI 2). At most one per run. Needs the next three. Parameters: see below. |
 | `--mean-support` | odd integer M | none | Voxels per axis of the mean filter. |
+| `--log-sigma` | number above 0 | none | LoG scale in mm. |
+| `--log-cutoff` | number above 0 | none | LoG kernel truncation, in multiples of sigma. |
 | `--filter-dims` | `2d` or `3d` | none | Filter within each slice, or in 3D. |
 | `--boundary` | `zero`, `nearest`, `periodic`, `mirror` | none | Padding beyond the image border; `mirror` includes the border voxel. |
 | `--write-response` | path | none | Save the filtered image as NIfTI-1 (`.nii` or `.nii.gz`), on the grid the filter ran on: see below. |
@@ -67,8 +69,8 @@ grid in the same space as the input.
 ## IBSI 2 filters and their parameters
 
 From the IBSI 2 reference manual, arXiv:2006.05470: chapter 4 (definitions), section
-5.2 (parameters) and table 6.1 (tests). **Only the mean filter exists today.** The
-other option names are planned and may change until their filter is built.
+5.2 (parameters) and table 6.1 (tests). **Mean and LoG exist today.** The
+options marked "planned" and may change until their filter is built.
 
 Shared by the filters:
 
@@ -84,8 +86,8 @@ Per filter:
 | Filter (IBSI code) | Parameter (IBSI code) | Option | Allowed values | Unit |
 |---|---|---|---|---|
 | mean (S60F) | support M (YNOF) | `--mean-support` | odd integer, 1 or more (the manual restricts M to odd values) | voxels |
-| LoG (L6PA) | scale sigma (41LN) | `--log-sigma` (planned) | above 0 | mm |
-| | filter size cutoff d (WGPM) | `--log-cutoff` (planned) | above 0, commonly 4; kernel size M = 1 + 2 floor(d sigma + 0.5) | multiples of sigma |
+| LoG (L6PA) | scale sigma (41LN) | `--log-sigma` | above 0 | mm |
+| | filter size cutoff d (WGPM) | `--log-cutoff` | above 0, commonly 4; kernel size M = 1 + 2 floor(d sigma + 0.5) | multiples of sigma |
 | Laws (JTXT) | kernels, one per axis (B5BZ, 6HRH, LJ4T, 2WPV, MK5Z, RXA1, 4ENO, 3A1W) | `--laws-kernels` (planned), for example `E5L5S5` | L3, L5, E3, E5, S3, S5, W5, R5 | |
 | | energy map (PQSD) and distance delta (I176) | `--laws-energy` (planned) | integer, 0 or more | voxels |
 | Gabor (Q88H) | scale sigma (41LN) | `--gabor-sigma` (planned) | above 0 | mm |
@@ -238,6 +240,12 @@ Mean filter over 5 x 5 x 5 voxels (IBSI 2 test 2.B also interpolates to 1 mm):
 
     build/radc ct.nii.gz mask.nii.gz --filter mean --mean-support 5 \
         --filter-dims 3d --boundary mirror --write-response filtered.nii.gz
+
+Laplacian of Gaussian, sigma 1.5 mm, on a 1 mm grid (IBSI 2 test 3.B):
+
+    build/radc ct.nii.gz mask.nii.gz --interpolate-3d 1 --interpolation cubic-spline \
+        --round-intensities --reseg-min -1000 --reseg-max 400 --filter log \
+        --log-sigma 1.5 --log-cutoff 4 --filter-dims 3d --boundary mirror
 
 ## Helper scripts
 

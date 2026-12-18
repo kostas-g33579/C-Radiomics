@@ -232,7 +232,8 @@ Tasks, in this order, one filter family per commit:
       nibabel).
 - [x] Mean filter: 5 of 5 phase 1 maps, phase 2 values 2.A and 2.B (and 1.A, 1.B
       without a filter, which test the preparation).
-- [ ] Laplacian of Gaussian.
+- [x] Laplacian of Gaussian: 3 of 3 phase 1 maps, phase 2 values 3.A and 3.B; dense
+      reference and separable version.
 - [ ] Separable wavelets, including decomposed.
 - [ ] Laws kernels.
 - [ ] Gabor (defined in image space, so before the FFT step).

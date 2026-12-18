@@ -40,7 +40,7 @@ line options in [cli.md](cli.md):
 |---|---|---|
 | `family` | `--family` | all |
 | `texture` | `--texture` | 3d |
-| `filter`, `mean_support`, `filter_dims`, `boundary` | `--filter`, `--mean-support`, `--filter-dims`, `--boundary` | None |
+| `filter`, `mean_support`, `log_sigma`, `log_cutoff`, `filter_dims`, `boundary` | `--filter`, `--mean-support`, `--log-sigma`, `--log-cutoff`, `--filter-dims`, `--boundary` | None |
 | `round_intensities` | `--round-intensities` | False |
 | `interpolate_3d`, `interpolate_2d` | `--interpolate-3d`, `--interpolate-2d` | None |
 | `interpolation` | `--interpolation` | None |

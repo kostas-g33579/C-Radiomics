@@ -19,4 +19,24 @@ typedef enum {
 int radc_filter_mean(const radc_image *in, int support, int in_plane,
                      radc_padding padding, radc_image *out, char *err, size_t errlen);
 
+/*
+ * Laplacian of Gaussian (L6PA), IBSI 2 equation 4.2. 'sigma' is in mm and converted
+ * to voxels per axis with that axis's spacing; 'cutoff' is d, the truncation in
+ * multiples of sigma: the kernel has 1 + 2 floor(d sigma + 0.5) voxels along an axis.
+ * In 2D ('in_plane') the two-dimensional formula is applied within each slice.
+ * 'size', if not NULL, receives the kernel size per axis (1 along z in 2D). The
+ * truncated kernel is not rescaled: the manual defines no normalisation.
+ */
+int radc_filter_log(const radc_image *in, double sigma, double cutoff, int in_plane,
+                    radc_padding padding, radc_image *out, size_t size[3],
+                    char *err, size_t errlen);
+
+/*
+ * The same filter as one dense convolution, straight from equation 4.2. Much slower;
+ * it is the reference that radc_filter_log is tested against.
+ */
+int radc_filter_log_direct(const radc_image *in, double sigma, double cutoff,
+                           int in_plane, radc_padding padding, radc_image *out,
+                           size_t size[3], char *err, size_t errlen);
+
 #endif

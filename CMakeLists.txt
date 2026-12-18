@@ -141,6 +141,10 @@ add_test(NAME ibsi2_mean_phase1
   COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_response.py
     $<TARGET_FILE:radc_cli> ${CMAKE_SOURCE_DIR}/data mean)
 set_tests_properties(ibsi2_mean_phase1 PROPERTIES SKIP_RETURN_CODE 77)
+add_test(NAME ibsi2_log_phase1
+  COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_response.py
+    $<TARGET_FILE:radc_cli> ${CMAKE_SOURCE_DIR}/data log)
+set_tests_properties(ibsi2_log_phase1 PROPERTIES SKIP_RETURN_CODE 77)
 # The written image read back with nibabel; skipped where it is not installed.
 add_test(NAME nifti_nibabel
   COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_nifti_roundtrip.py
@@ -154,7 +158,11 @@ set(ibsi2_1.A ${ibsi2_a})
 set(ibsi2_1.B ${ibsi2_b})
 set(ibsi2_2.A ${ibsi2_a} --filter mean --mean-support 5 --filter-dims 2d --boundary mirror)
 set(ibsi2_2.B ${ibsi2_b} --filter mean --mean-support 5 --filter-dims 3d --boundary mirror)
-foreach(id 1.A 1.B 2.A 2.B)
+set(ibsi2_3.A ${ibsi2_a} --filter log --log-sigma 1.5 --log-cutoff 4 --filter-dims 2d
+    --boundary mirror)
+set(ibsi2_3.B ${ibsi2_b} --filter log --log-sigma 1.5 --log-cutoff 4 --filter-dims 3d
+    --boundary mirror)
+foreach(id 1.A 1.B 2.A 2.B 3.A 3.B)
   add_test(NAME ibsi2_phase2_${id}
     COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_reference.py
       --radc $<TARGET_FILE:radc_cli>

@@ -216,7 +216,7 @@ static void test_bindings(void)
     char err[256] = "", log[RADC_LOG_SIZE];
 
 #define FEATURES(capacity, bins, log_size)                                            \
-    radc_features(image, mask, 4, 1, 1, 1, 1, 1, "intensity_histogram", NULL, NULL, 0, NULL, NULL, bins, NAN,    \
+    radc_features(image, mask, 4, 1, 1, 1, 1, 1, "intensity_histogram", NULL, NULL, 0, NAN, NAN, NULL, NULL, bins, NAN,    \
                   NAN, 0, NAN, 0, 0, NAN, NAN, NAN, NAN, 0, NULL, 0, -1, capacity, values,    \
                   families, names, codes, &count, &partial, log, log_size, err,       \
                   sizeof err)
@@ -431,6 +431,48 @@ static void test_write(void)
     radc_geometry_regrid(&g, spacing, first, step);
     CHECK(g.srow[0][3] == 18 && g.srow[0][0] == 2 && g.srow[2][3] == 4);
     CHECK(g.qoffset[0] == 8 && g.qoffset[2] == 4);
+}
+
+static void test_log_filter(void)
+{
+    /* Separable against dense: uneven spacing, kernels longer than the image. */
+    enum { N = 7 * 5 * 4 };
+    double v[N];
+    radc_image img = {7, 5, 4, {1.0, 1.6, 2.5}, v, {0}}, fast, direct;
+    uint32_t seed = 1;
+    char err[256];
+    size_t size[3], size_direct[3];
+    for (int i = 0; i < N; i++) {
+        seed = seed * 1664525u + 1013904223u;
+        v[i] = (seed >> 8) % 2000 - 1000.0;
+    }
+
+    for (int p = RADC_PAD_ZERO; p <= RADC_PAD_MIRROR; p++)
+        for (int in_plane = 0; in_plane < 2; in_plane++) {
+            CHECK(radc_filter_log(&img, 2.0, 4.0, in_plane, (radc_padding)p, &fast, size,
+                                  err, sizeof err) == 0);
+            CHECK(radc_filter_log_direct(&img, 2.0, 4.0, in_plane, (radc_padding)p,
+                                         &direct, size_direct, err, sizeof err) == 0);
+            /* 1 + 2 floor(4 * 2.0 / spacing + 0.5) per axis, 1 along z in 2D. */
+            CHECK(size[0] == 17 && size[1] == 11 && size[2] == (in_plane ? 1u : 7u));
+            CHECK(memcmp(size, size_direct, sizeof size) == 0);
+            double largest = 0.0, difference = 0.0;
+            for (int i = 0; fast.data && direct.data && i < N; i++) {
+                if (fabs(direct.data[i]) > largest)
+                    largest = fabs(direct.data[i]);
+                if (fabs(fast.data[i] - direct.data[i]) > difference)
+                    difference = fabs(fast.data[i] - direct.data[i]);
+            }
+            CHECK(largest > 1.0 && difference < 1e-12 * largest);
+            radc_image_free(&fast);
+            radc_image_free(&direct);
+        }
+
+    CHECK(radc_filter_log(&img, 0.0, 4.0, 0, RADC_PAD_ZERO, &fast, NULL, err,
+                          sizeof err) == -1);
+    img.spacing[1] = 0.0;
+    CHECK(radc_filter_log(&img, 2.0, 4.0, 0, RADC_PAD_ZERO, &fast, NULL, err,
+                          sizeof err) == -1);
 }
 
 static void test_mean_filter(void)
@@ -871,6 +913,7 @@ int main(void)
     test_undefined_values();
     test_write();
     test_mean_filter();
+    test_log_filter();
     test_discretise();
     test_bin_edges();
     test_histogram();

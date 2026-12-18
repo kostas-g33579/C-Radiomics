@@ -26,6 +26,11 @@ def mean(padding, dims="3d"):
             "--boundary", padding]
 
 
+def log(sigma, padding, dims="3d"):
+    return ["--filter", "log", "--log-sigma", str(sigma), "--log-cutoff", "4",
+            "--filter-dims", dims, "--boundary", padding]
+
+
 # filter -> (test id of the IBSI 2 manual, digital phantom, radc options)
 TESTS = {
     "mean": [("1.a.1", "checkerboard", mean("zero")),
@@ -33,6 +38,9 @@ TESTS = {
              ("1.a.3", "checkerboard", mean("periodic")),
              ("1.a.4", "checkerboard", mean("mirror")),
              ("1.b.1", "impulse", mean("zero", "2d"))],
+    "log": [("2.a", "impulse", log(3.0, "zero")),
+            ("2.b", "checkerboard", log(5.0, "mirror")),
+            ("2.c", "checkerboard", log(5.0, "mirror", "2d"))],
 }
 
 

@@ -71,7 +71,7 @@ def _load():
         library.radc_features.restype = integer
         library.radc_features.argtypes = [
             _VOLUME, _VOLUME, size, size, size, double, double, double,
-            text, text, text, integer, text, text, integer, double, double, integer, double,
+            text, text, text, integer, double, double, text, text, integer, double, double, integer, double,
             integer, integer,
             double, double, double,
             double, integer, text, integer, ctypes.c_longlong,
@@ -82,7 +82,7 @@ def _load():
 
 
 def compute(image, mask, spacing, *, family=None, texture=None, filter=None,
-            mean_support=None, filter_dims=None, boundary=None, bin_number=None, bin_size=None,
+            mean_support=None, log_sigma=None, log_cutoff=None, filter_dims=None, boundary=None, bin_number=None, bin_size=None,
             bin_min=None, bin_min_roi=False, ivh_bin_size=None, ivh_bin_number=None,
             round_intensities=False, reseg_min=None,
             reseg_max=None, reseg_sigma=None, interpolate_3d=None, interpolate_2d=None,
@@ -132,7 +132,7 @@ def compute(image, mask, spacing, *, family=None, texture=None, filter=None,
     status = _load().radc_features(
         image, mask, *image.shape, *map(float, spacing),
         string(family), string(texture), string(filter), mean_support or 0,
-        string(filter_dims), string(boundary), bin_number or 0, number(bin_size), number(bin_min),
+        number(log_sigma), number(log_cutoff), string(filter_dims), string(boundary), bin_number or 0, number(bin_size), number(bin_min),
         bool(bin_min_roi), number(ivh_bin_size), ivh_bin_number or 0,
         bool(round_intensities), number(reseg_min), number(reseg_max),
         number(reseg_sigma), number(interpolate_2d if in_plane else interpolate_3d),

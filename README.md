@@ -6,7 +6,7 @@ the IBSI reference values.
 
 Status: every IBSI 1 feature that has a reference value is implemented, in every
 aggregation method, and passes. See [IBSI 1 coverage](#ibsi-1-coverage). Of the IBSI
-2 filters, the mean filter is done (phase 1 and 2); the others are planned
+2 filters, mean and Laplacian of Gaussian are done (phase 1 and 2); the others are planned
 (docs/PLAN.md, M8).
 License: MIT for the code. The CT phantom reference values and golden file are for
 non-commercial use only (CC BY-NC 3.0); see THIRD_PARTY_NOTICES.md.
@@ -421,6 +421,19 @@ To rerun (BraTS data needed, see the licence of the challenge; not stored here):
 It needs PyRadiomics, SimpleITK, NumPy and Matplotlib, and `build/libradc.so`.
 Results: `bench/results/`. Data: Baid U. et al., arXiv:2107.02314 (glioma); LaBella D.
 et al., arXiv:2305.07642 (meningioma).
+
+## Filter timing
+
+Laplacian of Gaussian, sigma 1.5 mm, cutoff 4 (kernel 13 x 13 x 13 voxels), on the
+CT phantom interpolated to 1 mm (200 x 197 x 180 voxels), mirror padding. One thread,
+AMD Ryzen 7 7700, WSL2, release build. Filtering only, without reading or features.
+
+| Version | Time |
+|---|---|
+| Separable, used by `radc` | 0.35 s |
+| Dense 3D convolution, the test reference | 9.0 s |
+
+The largest voxel difference between them is 2.8e-12, on values up to 631.
 
 ## Data
 

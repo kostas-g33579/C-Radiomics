@@ -19,6 +19,29 @@ states, and tie rules that are easy to confuse.
 The average over M voxels per axis, M odd, computed axis by axis. Passes the five
 phase 1 maps (1.a.1 to 1.a.4, 1.b.1) and the phase 2 values 2.A and 2.B.
 
+### Laplacian of Gaussian (L6PA)
+
+Source: IBSI 2 reference manual (arXiv:2006.05470), section 4.3, equation 4.2.
+
+- sigma is given in mm and divided by the spacing of each axis, giving sigma in voxels.
+- The kernel has M = 1 + 2 floor(d sigma + 0.5) voxels per axis (d: `--log-cutoff`).
+- 2D is equation 4.2 with D = 2 in each slice.
+- The truncated kernel is used as sampled. The manual defines no rescaling, for
+  example to make it sum to zero; it only notes, as an implementation check, that
+  the kernel sums to approximately 0. A constant image therefore gives a response
+  near, not exactly, zero, more so for a small `--log-cutoff`.
+- Unequal spacing is our choice, since the manual writes one sigma in voxels: each
+  axis takes its own sigma in voxels, both in the Gaussian and in its second
+  derivative, which is taken per voxel. With equal spacing this is equation 4.2
+  exactly. It is not the Laplacian per mm, which would weight the axes differently.
+  IBSI's LoG tests all have equal spacing along the filtered axes, so they do not
+  tell the two apart.
+- Computed as a sum of one separable convolution per axis. A dense convolution with
+  equation 4.2 is kept in the library (`radc_filter_log_direct`) and the unit tests
+  require the two to agree within rounding.
+
+Passes the phase 1 maps 2.a, 2.b and 2.c and the phase 2 values 3.A and 3.B.
+
 ## Cropping
 
 After rounding and interpolation, image and mask are cut to the bounding box of the

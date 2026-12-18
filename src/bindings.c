@@ -27,7 +27,8 @@ static int copy_image(const double *data, size_t nx, size_t ny, size_t nz,
 int radc_features(const double *image, const double *mask,
                   size_t nx, size_t ny, size_t nz, double sx, double sy, double sz,
                   const char *family, const char *texture, const char *filter,
-                  int mean_support, const char *filter_dims, const char *boundary,
+                  int mean_support, double log_sigma, double log_cutoff,
+                  const char *filter_dims, const char *boundary,
                   int bin_number, double bin_size, double bin_min,
                   int bin_min_roi, double ivh_bin_size, int ivh_bin_number,
                   int round_intensities, double reseg_min,
@@ -55,6 +56,8 @@ int radc_features(const double *image, const double *mask,
     s.texture = texture;
     s.filter = filter;
     s.mean_support = mean_support;
+    s.log_sigma = log_sigma;
+    s.log_cutoff = log_cutoff;
     s.filter_dims = filter_dims;
     s.boundary = boundary;
     s.bins = bin_number;
