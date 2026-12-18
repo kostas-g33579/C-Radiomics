@@ -5,9 +5,8 @@ the Image Biomarker Standardisation Initiative (IBSI), with automatic tests agai
 the IBSI reference values.
 
 Status: every IBSI 1 feature that has a reference value is implemented, in every
-aggregation method, and passes. See [IBSI 1 coverage](#ibsi-1-coverage). Of the IBSI
-2 filters, mean, Laplacian of Gaussian, Laws, Gabor, separable wavelets and Simoncelli are done (phase 1 and 2); the Riesz transform is phase 1 verified only
-(docs/PLAN.md, M8).
+aggregation method, and passes, and so do the IBSI 2 filter references. See
+[IBSI 1 coverage](#ibsi-1-coverage) and [IBSI 2 coverage](#ibsi-2-coverage).
 License: MIT for the code. The CT phantom reference values and golden file are for
 non-commercial use only (CC BY-NC 3.0); see THIRD_PARTY_NOTICES.md.
 
@@ -36,7 +35,32 @@ What this does and does not say:
 - Features without a reference value are not implemented: oriented minimum bounding
   box, minimum volume enclosing ellipsoid, area under the intensity-volume curve.
 - One value is missing from the page (configuration C, compactness 1).
-- IBSI 2 (convolutional filters) is not part of this claim; see docs/PLAN.md, M8.
+- The convolutional filters of IBSI 2 are listed separately, below.
+
+## IBSI 2 coverage
+
+All 33 reference response maps of the digital phantoms (phase 1) and all 323
+reference feature values of the CT phantom (phase 2) pass:
+
+| Filter | Phase 1 maps | Phase 2 tests |
+|---|---|---|
+| none (preparation) | | 1.A, 1.B |
+| Mean | 5 | 2.A, 2.B |
+| Laplacian of Gaussian | 3 | 3.A, 3.B |
+| Laws kernels | 9 | 4.A, 4.B |
+| Gabor | 4 | 5.A, 5.B |
+| Separable wavelets | 6 | 6.A to 7.B |
+| Simoncelli | 3 | 8.A to 9.B |
+| Riesz transform: **phase 1 verified only** | 3 | none published |
+
+Limits, detailed in docs/features.md:
+
+- The Simoncelli frequency grid follows the reference maps, not the manual's text.
+  Map 8.a.1 passes with a larger difference than the others, for a reason not found.
+- Non-periodic padding of Fourier-domain filters is our own rule. For Simoncelli
+  alone it is verified only through 10.b.1.
+- Riesz filter steering is not offered. As above, this is our own test, not a
+  certification.
 
 ## Build (Linux / WSL2)
 

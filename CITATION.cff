@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "C_Radiomics"
+abstract: "A C11 library and command-line tool that calculates IBSI radiomics features and IBSI 2 convolutional filters, with automatic tests against the IBSI reference values."
+authors:
+  - family-names: "Plomaritis"
+    given-names: "Konstantinos"
+    orcid: "https://orcid.org/0009-0002-2711-4334"
+version: "0.2.0"
+date-released: "2026-12-18"
+license: MIT
+repository-code: "https://github.com/kostas-g33579/C-Radiomics"
+keywords:
+  - radiomics
+  - IBSI
+  - medical imaging
+  - image biomarkers

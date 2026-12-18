@@ -206,6 +206,7 @@ one per family. From M8, keep one family per commit.
 Done when: every family and method with reference values PASS.
 
 ### M8. IBSI 2 convolutional filters
+Done 2026-12-18; released as v0.2.0.
 Manual: arXiv:2006.05470. Paper: Whybra P. et al., Radiology 2024;310:e231319.
 
 Sources and licences (found 2026-12-17, to be confirmed in the first task):
