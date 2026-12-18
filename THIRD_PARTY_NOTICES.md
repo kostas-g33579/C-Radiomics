@@ -96,4 +96,16 @@ The digital phantom is licensed CC BY 4.0. `tests/reference/ibsi1_digital_phanto
 and `tests/golden/digital_phantom.csv` refer to it. Cite Zwanenburg A. et al., the
 IBSI reference manual, arXiv:1612.07003.
 
+## IBSI 2 test data
+
+Downloaded by the fetch script, not stored here:
+
+- Digital phantoms: theibsi/data_sets, `ibsi_2_digital_phantom`, CC BY 4.0.
+- Reference response maps and feature values:
+  https://github.com/theibsi/ibsi_2_reference_data, CC0-1.0.
+- CT phantom: the IBSI 1 CT phantom (CC BY-NC 3.0).
+
+Stored here: `tests/reference/ibsi2_phase2_*.csv`, converted from the CC0 reference
+values; they are measured on the CC BY-NC phantom.
+
 Anyone who distributes a binary built from this code must include this notice.

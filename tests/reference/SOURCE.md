@@ -68,3 +68,11 @@ non-commercial) and are not covered by the MIT licence; see THIRD_PARTY_NOTICES.
 - Digital phantom and configurations A and B, from the "Image features" page on
   2026-12-18, extracted by script. Each table is matched to a feature by position
   and accepted only if its 3D digital phantom value equals the verified one.
+
+## ibsi2_phase2_*.csv
+
+- IBSI 2 phase 2 feature values, converted from reference_values.csv of
+  https://github.com/theibsi/ibsi_2_reference_data (CC0-1.0) on 2026-12-18. The
+  names are those of radc; values and tolerances are unchanged. 1.A and 1.B are
+  the unfiltered tests, 2.A and 2.B the mean filter.
+- Response maps (phase 1) are downloaded, not stored here.

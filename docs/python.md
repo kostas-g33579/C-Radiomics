@@ -40,6 +40,7 @@ line options in [cli.md](cli.md):
 |---|---|---|
 | `family` | `--family` | all |
 | `texture` | `--texture` | 3d |
+| `filter`, `filter_support`, `filter_dims`, `boundary` | `--filter`, `--filter-support`, `--filter-dims`, `--boundary` | None |
 | `round_intensities` | `--round-intensities` | False |
 | `interpolate_3d`, `interpolate_2d` | `--interpolate-3d`, `--interpolate-2d` | None |
 | `interpolation` | `--interpolation` | None |
@@ -53,6 +54,9 @@ line options in [cli.md](cli.md):
 There is no default discretisation, as on the command line. Scaling of a NIfTI file
 (`scl_slope`, `scl_inter`) is the caller's job here; nibabel's `get_fdata` applies
 it.
+
+Writing the filtered image (`--write-response`) is available on the command line
+only.
 
 ## Result
 

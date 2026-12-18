@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""IBSI 2 phase 1: compare filtered digital phantoms with the reference response maps.
+
+usage: compare_response.py <radc program> <data folder> <filter>
+
+A test passes if every voxel differs from the reference map by at most 1% of that
+map's intensity range (IBSI 2 manual, section 7.1). Exit status 77 (skipped)
+without NumPy, 1 on any failure.
+"""
+import gzip
+import os
+import struct
+import subprocess
+import sys
+import tempfile
+
+try:
+    import numpy as np
+except ImportError:
+    print("NumPy is not installed: skipped")
+    sys.exit(77)
+
+
+def mean(padding, dims="3d"):
+    return ["--filter", "mean", "--filter-support", "15", "--filter-dims", dims,
+            "--boundary", padding]
+
+
+# filter -> (test id of the IBSI 2 manual, digital phantom, radc options)
+TESTS = {
+    "mean": [("1.a.1", "checkerboard", mean("zero")),
+             ("1.a.2", "checkerboard", mean("nearest")),
+             ("1.a.3", "checkerboard", mean("periodic")),
+             ("1.a.4", "checkerboard", mean("mirror")),
+             ("1.b.1", "impulse", mean("zero", "2d"))],
+}
+
+
+def read_nifti(path):
+    """Enough of NIfTI-1 for these files: little-endian, 3D."""
+    opener = gzip.open if path.endswith(".gz") else open
+    with opener(path, "rb") as f:
+        data = f.read()
+    shape = struct.unpack_from("<3h", data, 42)
+    kind = {2: "<u1", 4: "<i2", 8: "<i4", 16: "<f4", 64: "<f8", 256: "<i1", 512: "<u2"}
+    dtype = np.dtype(kind[struct.unpack_from("<h", data, 70)[0]])
+    offset = int(struct.unpack_from("<f", data, 108)[0])
+    slope, inter = struct.unpack_from("<2f", data, 112)
+    values = np.frombuffer(data, dtype, int(np.prod(shape)), offset).astype(np.float64)
+    if slope != 0 and np.isfinite(slope):
+        values = slope * values + inter
+    return values.reshape(shape, order="F")
+
+
+def main():
+    program, data, name = sys.argv[1:4]
+    phantoms = os.path.join(data, "ibsi_2_digital_phantom")
+    failed = 0
+    for test, phantom, options in TESTS[name]:
+        reference = read_nifti(os.path.join(
+            data, "ibsi_2_reference", "response_maps",
+            test.replace(".", "_") + "-ValidCRM.nii"))
+        with tempfile.TemporaryDirectory() as folder:
+            out = os.path.join(folder, "response.nii")
+            run = subprocess.run(
+                [program, os.path.join(phantoms, phantom, "image", phantom + ".nii.gz"),
+                 os.path.join(phantoms, phantom, "mask", "mask.nii.gz"),
+                 "--family", "intensity_statistics", *options,
+                 "--write-response", out, "--response-type", "float64"],
+                capture_output=True, text=True)
+            if run.returncode != 0:
+                print("%s FAIL: %s" % (test, run.stderr.strip()))
+                failed += 1
+                continue
+            response = read_nifti(out)
+        limit = 0.01 * (reference.max() - reference.min())
+        if response.shape != reference.shape:
+            print("%s FAIL: size %s, reference %s" % (test, response.shape, reference.shape))
+            failed += 1
+            continue
+        difference = np.abs(response - reference)
+        ok = difference.max() <= limit
+        failed += not ok
+        print("%s %-13s largest difference %.3g, allowed %.3g, voxels over %d: %s"
+              % (test, phantom, difference.max(), limit, (difference > limit).sum(),
+                 "PASS" if ok else "FAIL"))
+    print("%d of %d passed" % (len(TESTS[name]) - failed, len(TESTS[name])))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

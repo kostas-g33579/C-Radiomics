@@ -2,6 +2,7 @@
 #include "mesh.h"
 #include "radc/bindings.h"
 #include "radc/discretise.h"
+#include "radc/filter.h"
 #include "radc/pipeline.h"
 #include "radc/glcm.h"
 #include "radc/gldzm.h"
@@ -215,7 +216,7 @@ static void test_bindings(void)
     char err[256] = "", log[RADC_LOG_SIZE];
 
 #define FEATURES(capacity, bins, log_size)                                            \
-    radc_features(image, mask, 4, 1, 1, 1, 1, 1, "intensity_histogram", NULL, bins, NAN,    \
+    radc_features(image, mask, 4, 1, 1, 1, 1, 1, "intensity_histogram", NULL, NULL, 0, NULL, NULL, bins, NAN,    \
                   NAN, 0, NAN, 0, 0, NAN, NAN, NAN, NAN, 0, NULL, 0, -1, capacity, values,    \
                   families, names, codes, &count, &partial, log, log_size, err,       \
                   sizeof err)
@@ -430,6 +431,35 @@ static void test_write(void)
     radc_geometry_regrid(&g, spacing, first, step);
     CHECK(g.srow[0][3] == 18 && g.srow[0][0] == 2 && g.srow[2][3] == 4);
     CHECK(g.qoffset[0] == 8 && g.qoffset[2] == 4);
+}
+
+static void test_mean_filter(void)
+{
+    /* One row 1 2 3 4, support 3: the two ends show each padding. */
+    double v[] = {1, 2, 3, 4};
+    radc_image img = {4, 1, 1, {1, 1, 1}, v, {0}}, out;
+    const double first[] = {1.0, 4.0 / 3, 7.0 / 3, 4.0 / 3};
+    const double last[] = {7.0 / 3, 11.0 / 3, 8.0 / 3, 11.0 / 3};
+    char err[256];
+
+    for (int p = RADC_PAD_ZERO; p <= RADC_PAD_MIRROR; p++) {
+        CHECK(radc_filter_mean(&img, 3, 1, (radc_padding)p, &out, err, sizeof err) == 0);
+        if (!out.data)
+            continue;
+        /* y and z have length 1: in plane, y is padded too. */
+        double scale = p == RADC_PAD_ZERO ? 1.0 / 3 : 1.0;
+        CHECK(near(out.data[0], first[p] * scale) && near(out.data[3], last[p] * scale));
+        radc_image_free(&out);
+    }
+
+    /* A support longer than the image wraps and reflects as often as needed. */
+    CHECK(radc_filter_mean(&img, 9, 1, RADC_PAD_MIRROR, &out, err, sizeof err) == 0);
+    CHECK(out.data && near(out.data[0], (4 + 3 + 2 + 1 + 1 + 2 + 3 + 4 + 4) / 9.0));
+    radc_image_free(&out);
+    CHECK(radc_filter_mean(&img, 1, 0, RADC_PAD_ZERO, &out, err, sizeof err) == 0);
+    CHECK(out.data && out.data[2] == 3); /* support 1 changes nothing */
+    radc_image_free(&out);
+    CHECK(radc_filter_mean(&img, 4, 0, RADC_PAD_ZERO, &out, err, sizeof err) == -1);
 }
 
 static void test_discretise(void)
@@ -840,6 +870,7 @@ int main(void)
     test_slices();
     test_undefined_values();
     test_write();
+    test_mean_filter();
     test_discretise();
     test_bin_edges();
     test_histogram();

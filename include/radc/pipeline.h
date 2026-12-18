@@ -20,6 +20,12 @@ typedef struct {
     double spacing;              /* interpolation spacing in mm, or NaN */
     int in_plane;                /* interpolate x and y only */
     const char *interpolation;   /* "linear", "cubic-spline" or NULL */
+    const char *filter;          /* image filter, "mean", or NULL */
+    int filter_support;          /* voxels per axis of the mean filter, 0 if not given */
+    const char *filter_dims;     /* "2d" or "3d" */
+    const char *boundary;        /* "zero", "nearest", "periodic" or "mirror" */
+    const char *response_path;   /* where to write the filtered image, or NULL */
+    int response_float64;        /* write it as double instead of float32 */
 } radc_settings;
 
 /* Number of rows of all families together is below this. */
@@ -52,7 +58,9 @@ int radc_is_family(const char *name);
 
 /*
  * Prepares the ROI and computes the features. 'img' and 'mask' are changed by
- * rounding, interpolation and cropping to the ROI. Notes on the settings used and on anything skipped go
+ * rounding, interpolation, filtering and cropping to the ROI. With a filter, the
+ * features are those of the filtered image, while re-segmentation uses the
+ * unfiltered one (IBSI 2). Notes on the settings used and on anything skipped go
  * to 'log' as lines starting with "radc: ". '*partial' is set if a family or
  * feature was left out because of a failure or a limit.
  */

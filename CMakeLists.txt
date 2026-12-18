@@ -15,6 +15,7 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(RADC_SOURCES
   src/bindings.c
   src/discretise.c
+  src/filter.c
   src/glcm.c
   src/gldzm.c
   src/glrlm.c
@@ -134,6 +135,34 @@ foreach(golden digital_phantom ct_config_a)
       ${golden_${golden}_data}/image/phantom.nii.gz
       ${golden_${golden}_data}/mask/mask.nii.gz
       -- ${golden_${golden}_options})
+endforeach()
+# IBSI 2: phase 1 compares response maps, phase 2 features of the filtered CT phantom.
+add_test(NAME ibsi2_mean_phase1
+  COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_response.py
+    $<TARGET_FILE:radc_cli> ${CMAKE_SOURCE_DIR}/data mean)
+set_tests_properties(ibsi2_mean_phase1 PROPERTIES SKIP_RETURN_CODE 77)
+# The written image read back with nibabel; skipped where it is not installed.
+add_test(NAME nifti_nibabel
+  COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_nifti_roundtrip.py
+    $<TARGET_FILE:radc_cli>)
+set_tests_properties(nifti_nibabel PROPERTIES SKIP_RETURN_CODE 77)
+
+set(ibsi2_a --round-intensities --reseg-min -1000 --reseg-max 400)
+set(ibsi2_b --round-intensities --interpolate-3d 1 --interpolation cubic-spline
+    --reseg-min -1000 --reseg-max 400)
+set(ibsi2_1.A ${ibsi2_a})
+set(ibsi2_1.B ${ibsi2_b})
+set(ibsi2_2.A ${ibsi2_a} --filter mean --filter-support 5 --filter-dims 2d --boundary mirror)
+set(ibsi2_2.B ${ibsi2_b} --filter mean --filter-support 5 --filter-dims 3d --boundary mirror)
+foreach(id 1.A 1.B 2.A 2.B)
+  add_test(NAME ibsi2_phase2_${id}
+    COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_reference.py
+      --radc $<TARGET_FILE:radc_cli>
+      --image ${CT}/image/phantom.nii.gz
+      --mask ${CT}/mask/mask.nii.gz
+      --reference ${CMAKE_SOURCE_DIR}/tests/reference/ibsi2_phase2_${id}.csv
+      --family intensity_statistics
+      -- ${ibsi2_${id}})
 endforeach()
 add_test(NAME cli
   COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_cli.py

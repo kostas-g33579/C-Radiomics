@@ -226,11 +226,12 @@ Decisions (2026-12-18):
   the reference map by at most 1% of that map's intensity range.
 
 Tasks, in this order, one filter family per commit:
-- [ ] Record the sources and licences above (tests/reference/SOURCE.md,
+- [x] Record the sources and licences above (tests/reference/SOURCE.md,
       THIRD_PARTY_NOTICES.md) and extend the fetch script.
-- [ ] NIfTI writer and --write-response, with a round-trip test (our reader and
+- [x] NIfTI writer and --write-response, with a round-trip test (our reader and
       nibabel).
-- [ ] Mean filter.
+- [x] Mean filter: 5 of 5 phase 1 maps, phase 2 values 2.A and 2.B (and 1.A, 1.B
+      without a filter, which test the preparation).
 - [ ] Laplacian of Gaussian.
 - [ ] Separable wavelets, including decomposed.
 - [ ] Laws kernels.

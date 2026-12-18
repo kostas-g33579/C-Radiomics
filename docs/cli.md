@@ -22,6 +22,12 @@ twice, the last value is used.
 |---|---|---|---|
 | `-h`, `--help` | none | | Print the help and exit with status 0. |
 | `--family` | a family name | all | Write this family only. |
+| `--filter` | `mean` | none | Filter the image; the features are those of the filtered image (IBSI 2). At most one per run. Needs the next three. |
+| `--filter-support` | odd integer M | none | Voxels per axis of the mean filter. |
+| `--filter-dims` | `2d` or `3d` | none | Filter within each slice, or in 3D. |
+| `--boundary` | `zero`, `nearest`, `periodic`, `mirror` | none | Padding beyond the image border; `mirror` includes the border voxel. |
+| `--write-response` | path | none | Save the filtered image, whole, as NIfTI-1 (`.nii` or `.nii.gz`) with the geometry of the input (after interpolation, if any). |
+| `--response-type` | `float32` or `float64` | `float32` | Voxel type of that file. |
 | `--texture` | `3d`, `2d`, `2.5d` or `all` | `3d` | Which texture aggregation to compute. 2D works slice by slice (planes of constant z) and averages; 2.5D merges the matrices of the slices. A family named with `--family` is computed whatever this says. |
 | `--round-intensities` | none | off | Round intensities to integers, halves away from zero, on loading and again after interpolation. IBSI asks for it for its CT phantom. |
 | `--interpolate-3d` | number S above 0 | none | Resample to voxels of S x S x S mm. |
@@ -56,9 +62,11 @@ is not a memory safeguard: the GLCM matrix takes N x N x 8 bytes (128 MiB at 409
 1. Read image and mask.
 2. `--round-intensities`.
 3. `--interpolate-2d` or `--interpolate-3d`: image and mask, then rounding again.
-4. `--reseg-sigma`, `--reseg-min`, `--reseg-max`: give the intensity mask. The
-   morphological mask is not re-segmented.
-5. Discretise the intensity mask (histogram and texture families).
+4. `--filter`: the whole image is filtered, and written with `--write-response`.
+5. `--reseg-sigma`, `--reseg-min`, `--reseg-max`: give the intensity mask, from the
+   unfiltered intensities. The morphological mask is not re-segmented. Features then
+   use the filtered intensities.
+6. Discretise the intensity mask (histogram and texture families).
 
 Interpolation (IBSI): the new grid is centred on the old one and has
 ceil(n x old spacing / S) points per axis; beyond the image the edge voxels are
@@ -127,6 +135,7 @@ stderr, one line each, when it applies:
 | `radc: intensity-volume histogram:` | The `--ivh-` discretisation and intensity range used. |
 | `radc: skipped intensity_volume_histogram:` | Non-integer intensities and no `--ivh-` option. Exit status 0 unless the family was asked for by name. |
 | `radc: intensities rounded` | `--round-intensities` was applied. |
+| `radc: filter:` | The filter and its settings. |
 | `radc: interpolation:` | 2D or 3D, spacing, method and new grid size. |
 | `radc: re-segmentation:` | Range and number of voxels removed. |
 | `radc: skipped <families>: a bin option is necessary` | No bin option was given. |
@@ -176,11 +185,18 @@ Moran's I and Geary's C):
 | D | `--round-intensities --interpolate-3d 2 --interpolation linear --reseg-sigma 3 --bin-number 32` |
 | E | `--round-intensities --interpolate-3d 2 --interpolation cubic-spline --reseg-min -1000 --reseg-max 400 --reseg-sigma 3 --bin-number 32 --ivh-bin-number 1000` |
 
+Mean filter over 5 x 5 x 5 voxels (IBSI 2 test 2.B also interpolates to 1 mm):
+
+    build/radc ct.nii.gz mask.nii.gz --filter mean --filter-support 5 \
+        --filter-dims 3d --boundary mirror --write-response filtered.nii.gz
+
 ## Helper scripts
 
 | Command | Purpose |
 |---|---|
-| `scripts/fetch_ibsi_data.sh` | Download the IBSI 1 digital phantom (CC BY 4.0) and CT phantom (CC BY-NC 3.0, non-commercial) into `data/`. No arguments. |
+| `scripts/fetch_ibsi_data.sh` | Download the IBSI 1 and 2 test data (about 40 MB) into `data/`; licences in `THIRD_PARTY_NOTICES.md`. No arguments. |
+| `python3 tests/test_nifti_roundtrip.py <radc>` | Written images read back with nibabel: data and geometry. Needs `python3-nibabel`. |
+| `python3 tests/compare_response.py <radc> data <filter>` | IBSI 2 phase 1: filtered digital phantoms against the reference response maps. Needs NumPy. |
 | `python3 tests/compare_reference.py --help` | Compare a `radc` run with a reference CSV. Options for `radc` that it does not know itself go after `--`. |
 | `python3 tests/compare_hull.py <build>/hull_check data` | Convex hull against SciPy; needs `python3-scipy`. |
 | `python3 tests/compare_interpolation.py <build>/interp_check` | Interpolation against SciPy; needs `python3-scipy`. |

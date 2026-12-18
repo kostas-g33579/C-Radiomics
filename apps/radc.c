@@ -41,6 +41,14 @@ static const char HELP[] =
 "  --reseg-max B         drop voxels above B from the intensity mask\n"
 "  --reseg-sigma K       drop voxels more than K standard deviations from the mean\n"
 "\n"
+"  image filter, at most one; the features are then those of the filtered image:\n"
+"  --filter NAME         mean; needs the three options below\n"
+"  --filter-support M    voxels per axis, an odd number\n"
+"  --filter-dims D       2d (within slices) or 3d\n"
+"  --boundary B          padding: zero, nearest, periodic or mirror\n"
+"  --write-response F    save the filtered image as NIfTI-1 (.nii or .nii.gz)\n"
+"  --response-type T     float32 (default) or float64\n"
+"\n"
 "  discretisation, needed by the histogram and texture families; no default:\n"
 "  --bin-number N        fixed bin number: N bins from ROI minimum to maximum\n"
 "  --bin-size W          fixed bin size: bins of width W; needs one of the next two\n"
@@ -129,7 +137,10 @@ static int parse_options(int argc, char **argv, options *o, char *err, size_t er
             strcmp(name, "--max-levels") != 0 && strcmp(name, "--max-pair-voxels") != 0 &&
             strcmp(name, "--reseg-sigma") != 0 && strcmp(name, "--interpolate-3d") != 0 &&
             strcmp(name, "--interpolate-2d") != 0 && strcmp(name, "--interpolation") != 0 &&
-            strcmp(name, "--ivh-bin-size") != 0 && strcmp(name, "--ivh-bin-number") != 0) {
+            strcmp(name, "--ivh-bin-size") != 0 && strcmp(name, "--ivh-bin-number") != 0 &&
+            strcmp(name, "--filter") != 0 && strcmp(name, "--filter-support") != 0 &&
+            strcmp(name, "--filter-dims") != 0 && strcmp(name, "--boundary") != 0 &&
+            strcmp(name, "--write-response") != 0 && strcmp(name, "--response-type") != 0) {
             snprintf(err, errlen, "unknown option %s", name);
             return -1;
         }
@@ -155,6 +166,34 @@ static int parse_options(int argc, char **argv, options *o, char *err, size_t er
             o->settings.texture = value;
             continue;
         }
+        if (strcmp(name, "--filter") == 0) {
+            if (o->settings.filter) {
+                snprintf(err, errlen, "only one --filter per run");
+                return -1;
+            }
+            o->settings.filter = value;
+            continue;
+        }
+        if (strcmp(name, "--filter-dims") == 0) {
+            o->settings.filter_dims = value;
+            continue;
+        }
+        if (strcmp(name, "--boundary") == 0) {
+            o->settings.boundary = value;
+            continue;
+        }
+        if (strcmp(name, "--write-response") == 0) {
+            o->settings.response_path = value;
+            continue;
+        }
+        if (strcmp(name, "--response-type") == 0) {
+            if (strcmp(value, "float32") != 0 && strcmp(value, "float64") != 0) {
+                snprintf(err, errlen, "%s: '%s' is not a valid value", name, value);
+                return -1;
+            }
+            o->settings.response_float64 = strcmp(value, "float64") == 0;
+            continue;
+        }
         if (strcmp(name, "--interpolation") == 0) {
             if (strcmp(value, "linear") != 0 && strcmp(value, "cubic-spline") != 0) {
                 snprintf(err, errlen, "%s: '%s' is not a valid value", name, value);
@@ -175,7 +214,9 @@ static int parse_options(int argc, char **argv, options *o, char *err, size_t er
             valid = (o->settings.spacing = number) > 0;
         } else if (valid && strcmp(name, "--reseg-sigma") == 0) {
             valid = (o->settings.reseg_sigma = number) > 0;
-        } else if (valid && strcmp(name, "--ivh-bin-number") == 0) {
+        } else if (valid && strcmp(name, "--filter-support") == 0)
+            valid = parse_count(number, &o->settings.filter_support) == 0;
+        else if (valid && strcmp(name, "--ivh-bin-number") == 0) {
             valid = parse_count(number, &o->settings.ivh_bins) == 0;
         } else if (valid && strcmp(name, "--ivh-bin-size") == 0) {
             valid = (o->settings.ivh_width = number) > 0;

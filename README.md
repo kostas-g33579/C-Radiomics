@@ -5,8 +5,9 @@ the Image Biomarker Standardisation Initiative (IBSI), with automatic tests agai
 the IBSI reference values.
 
 Status: every IBSI 1 feature that has a reference value is implemented, in every
-aggregation method, and passes. See [IBSI 1 coverage](#ibsi-1-coverage). The IBSI 2
-filters are not implemented yet (docs/PLAN.md, M8).
+aggregation method, and passes. See [IBSI 1 coverage](#ibsi-1-coverage). Of the IBSI
+2 filters, the mean filter is done (phase 1 and 2); the others are planned
+(docs/PLAN.md, M8).
 License: MIT for the code. The CT phantom reference values and golden file are for
 non-commercial use only (CC BY-NC 3.0); see THIRD_PARTY_NOTICES.md.
 
@@ -35,12 +36,12 @@ What this does and does not say:
 - Features without a reference value are not implemented: oriented minimum bounding
   box, minimum volume enclosing ellipsoid, area under the intensity-volume curve.
 - One value is missing from the page (configuration C, compactness 1).
-- IBSI 2 (convolutional filters) is not covered.
+- IBSI 2 (convolutional filters) is not part of this claim; see docs/PLAN.md, M8.
 
 ## Build (Linux / WSL2)
 
     sudo apt install build-essential cmake ninja-build zlib1g-dev python3
-    sudo apt install python3-numpy python3-scipy    # optional: Python use and tests
+    sudo apt install python3-numpy python3-scipy python3-nibabel    # optional: Python use and tests
     cmake -S . -B build -G Ninja
     cmake --build build
     scripts/fetch_ibsi_data.sh

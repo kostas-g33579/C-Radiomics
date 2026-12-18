@@ -3,6 +3,19 @@
 Choices made where the implementation needs more than the IBSI reference manual
 states, and tie rules that are easy to confuse.
 
+## Image filters (IBSI 2)
+
+- The whole image is filtered, after interpolation and before anything is cropped.
+- Re-segmentation masks come from the unfiltered intensities; the features use the
+  filtered ones. The intensity-volume histogram then takes its range from the
+  filtered ROI, not from the re-segmentation bounds.
+- No filter setting has a default.
+
+### Mean filter (S60F)
+
+The average over M voxels per axis, M odd, computed axis by axis. Passes the five
+phase 1 maps (1.a.1 to 1.a.4, 1.b.1) and the phase 2 values 2.A and 2.B.
+
 ## Cropping
 
 After rounding and interpolation, image and mask are cut to the bounding box of the

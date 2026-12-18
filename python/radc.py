@@ -71,7 +71,8 @@ def _load():
         library.radc_features.restype = integer
         library.radc_features.argtypes = [
             _VOLUME, _VOLUME, size, size, size, double, double, double,
-            text, text, integer, double, double, integer, double, integer, integer,
+            text, text, text, integer, text, text, integer, double, double, integer, double,
+            integer, integer,
             double, double, double,
             double, integer, text, integer, ctypes.c_longlong,
             size, _VALUES, _STRINGS, _STRINGS, _STRINGS,
@@ -80,7 +81,8 @@ def _load():
     return _library
 
 
-def compute(image, mask, spacing, *, family=None, texture=None, bin_number=None, bin_size=None,
+def compute(image, mask, spacing, *, family=None, texture=None, filter=None,
+            filter_support=None, filter_dims=None, boundary=None, bin_number=None, bin_size=None,
             bin_min=None, bin_min_roi=False, ivh_bin_size=None, ivh_bin_number=None,
             round_intensities=False, reseg_min=None,
             reseg_max=None, reseg_sigma=None, interpolate_3d=None, interpolate_2d=None,
@@ -104,6 +106,7 @@ def compute(image, mask, spacing, *, family=None, texture=None, bin_number=None,
     if interpolate_2d is not None and interpolate_3d is not None:
         raise RadcError("interpolate_2d and interpolate_3d exclude each other")
     for name, count in (("bin_number", bin_number), ("ivh_bin_number", ivh_bin_number),
+                        ("filter_support", filter_support),
                         ("max_levels", max_levels)):
         if count is not None and not 1 <= count <= 1 << 24:
             raise RadcError(name + " is out of range")
@@ -128,7 +131,8 @@ def compute(image, mask, spacing, *, family=None, texture=None, bin_number=None,
     in_plane = interpolate_2d is not None
     status = _load().radc_features(
         image, mask, *image.shape, *map(float, spacing),
-        string(family), string(texture), bin_number or 0, number(bin_size), number(bin_min),
+        string(family), string(texture), string(filter), filter_support or 0,
+        string(filter_dims), string(boundary), bin_number or 0, number(bin_size), number(bin_min),
         bool(bin_min_roi), number(ivh_bin_size), ivh_bin_number or 0,
         bool(round_intensities), number(reseg_min), number(reseg_max),
         number(reseg_sigma), number(interpolate_2d if in_plane else interpolate_3d),

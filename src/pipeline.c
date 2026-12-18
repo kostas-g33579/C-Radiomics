@@ -4,6 +4,7 @@
  */
 #include "radc/pipeline.h"
 #include "radc/discretise.h"
+#include "radc/filter.h"
 #include "radc/glcm.h"
 #include "radc/gldzm.h"
 #include "radc/glrlm.h"
@@ -378,6 +379,17 @@ static int selected_texture(const radc_settings *o, const texture_family *t)
                      : (texture_bits(o->texture) & t->texture) != 0;
 }
 
+static const char *const PADDINGS[] = {"zero", "nearest", "periodic", "mirror"};
+
+/* Index of 'name' in PADDINGS, the order of radc_padding; -1 if unknown. */
+static int padding_of(const char *name)
+{
+    for (int k = 0; name && k < 4; k++)
+        if (strcmp(name, PADDINGS[k]) == 0)
+            return k;
+    return -1;
+}
+
 void radc_settings_default(radc_settings *o)
 {
     *o = (radc_settings){.width = NAN, .minimum = NAN, .ivh_width = NAN, .max_levels = RADC_GLCM_MAX_LEVELS,
@@ -412,6 +424,24 @@ int radc_settings_check(const radc_settings *o, char *err, size_t errlen)
     int fbs = !isnan(o->width);
     int set_minimum = !isnan(o->minimum);
     const char *problem = NULL;
+    int filtering = o->filter != NULL;
+    if (filtering && strcmp(o->filter, "mean") != 0)
+        return radc_fail(err, errlen, "unknown filter %s", o->filter);
+    if (filtering && (o->filter_support == 0 || !o->filter_dims || !o->boundary))
+        return radc_fail(err, errlen, "--filter mean needs --filter-support, --filter-dims "
+                                      "and --boundary");
+    if (!filtering && (o->filter_support != 0 || o->filter_dims || o->boundary ||
+                       o->response_path || o->response_float64))
+        return radc_fail(err, errlen, "--filter-support, --filter-dims, --boundary, "
+                                      "--write-response and --response-type need --filter");
+    if (filtering && (o->filter_support < 1 || o->filter_support % 2 == 0))
+        return radc_fail(err, errlen, "--filter-support must be an odd number");
+    if (filtering && strcmp(o->filter_dims, "2d") != 0 && strcmp(o->filter_dims, "3d") != 0)
+        return radc_fail(err, errlen, "--filter-dims must be 2d or 3d");
+    if (filtering && padding_of(o->boundary) < 0)
+        return radc_fail(err, errlen, "--boundary must be zero, nearest, periodic or mirror");
+    if (o->response_float64 && !o->response_path)
+        return radc_fail(err, errlen, "--response-type needs --write-response");
     if (o->ivh_bins && !isnan(o->ivh_width))
         problem = "--ivh-bin-number and --ivh-bin-size exclude each other";
     else if (!isnan(o->spacing) != (o->interpolation != NULL))
@@ -454,7 +484,7 @@ static void report_discretisation(const radc_settings *o, const double *values, 
         note(log, "radc: discretisation: fixed bin size %.10g, minimum %.10g (%s)",
                 o->width, lowest, o->roi_minimum ? "ROI minimum" : "user-set");
         /* With an upper re-segmentation bound, also show where it would fall. */
-        if (!isnan(o->reseg_max))
+        if (!isnan(o->reseg_max) && !o->filter)
             note(log, ", ROI maximum in bin %.0f, upper bound %.10g in bin %.0f",
                     floor((max - lowest) / o->width) + 1, o->reseg_max,
                     floor((o->reseg_max - lowest) / o->width) + 1);
@@ -590,10 +620,12 @@ static void ivh(const radc_settings *o, const double *values, size_t n, results 
     if (o->ivh_bins)
         status = radc_ivh_fbn(values, n, o->ivh_bins, &r->ivh, &g, reason, sizeof reason);
     else if (!isnan(o->ivh_width))
-        status = radc_ivh_fbs(values, n, o->ivh_width, o->reseg_min, o->reseg_max, &r->ivh,
-                              &g, reason, sizeof reason);
+        status = radc_ivh_fbs(values, n, o->ivh_width, o->filter ? NAN : o->reseg_min,
+                              o->filter ? NAN : o->reseg_max, &r->ivh, &g, reason,
+                              sizeof reason);
     else
-        status = radc_ivh_discrete(values, n, o->reseg_min, o->reseg_max, &r->ivh, &g,
+        status = radc_ivh_discrete(values, n, o->filter ? NAN : o->reseg_min,
+                                   o->filter ? NAN : o->reseg_max, &r->ivh, &g,
                                    reason, sizeof reason);
     if (status != 0) {
         note(&r->log, "radc: skipped " IVH ": %s\n", reason);
@@ -611,6 +643,25 @@ static void ivh(const radc_settings *o, const double *values, size_t n, results 
     else
         note(&r->log, "radc: IVH: no discretisation, integer intensities used directly, "
                       "range %.10g to %.10g\n", g.low, g.high);
+}
+
+/*
+ * Filters the whole image into 'response' (IBSI 2: before any cropping), writes it
+ * if asked, and reports the settings.
+ */
+static int filter(const radc_settings *o, const radc_image *img, radc_image *response,
+                  notes *log, char *err, size_t errlen)
+{
+    int in_plane = strcmp(o->filter_dims, "2d") == 0;
+    if (radc_filter_mean(img, o->filter_support, in_plane,
+                         (radc_padding)padding_of(o->boundary), response, err, errlen) != 0)
+        return -1;
+    note(log, "radc: filter: mean, support %d, %s, %s padding\n", o->filter_support,
+         in_plane ? "2D" : "3D", o->boundary);
+    if (o->response_path &&
+        radc_image_write(o->response_path, response, o->response_float64, err, errlen) != 0)
+        return -1;
+    return 0;
 }
 
 /* Resamples image and mask (IBSI VTM2) and reports the new grid. */
@@ -737,7 +788,7 @@ int radc_run(radc_image *img, radc_image *mask, const radc_settings *o,
 
     int resegment = !isnan(o->reseg_min) || !isnan(o->reseg_max) || !isnan(o->reseg_sigma);
     double lowest = -INFINITY, highest = INFINITY; /* re-segmentation range used */
-    radc_image kept = {0};
+    radc_image kept = {0}, response = {0};
     const radc_image *roi = mask; /* the intensity mask */
     results r = {.log = {log, loglen, 0}};
     double *values = NULL;
@@ -750,10 +801,32 @@ int radc_run(radc_image *img, radc_image *mask, const radc_settings *o,
         radc_image_round(img);
     if (loaded && !isnan(o->spacing))
         loaded = interpolate(o, img, mask, &r.log, err, errlen) == 0;
-    /* After interpolation, whose grid depends on the size of the whole image. */
+    if (loaded && o->filter) {
+        loaded = img->nx == mask->nx && img->ny == mask->ny && img->nz == mask->nz;
+        if (!loaded)
+            radc_fail(err, errlen, "image and mask differ in size");
+        else
+            loaded = filter(o, img, &response, &r.log, err, errlen) == 0;
+    }
+    /* After interpolation, whose grid depends on the size of the whole image, and
+       after filtering, which uses the surroundings of the ROI. */
     if (loaded) {
         size_t margin[3];
         radc_local_reach(img->spacing, margin);
+        if (o->filter) {
+            /* The filtered image is cut with the same box, by a copy of the mask. */
+            radc_image same = *mask;
+            size_t total = mask->nx * mask->ny * mask->nz;
+            same.data = malloc(total * sizeof *same.data);
+            loaded = same.data != NULL;
+            if (loaded) {
+                memcpy(same.data, mask->data, total * sizeof *same.data);
+                radc_image_crop(&response, &same, margin);
+                radc_image_free(&same);
+            } else {
+                radc_fail(err, errlen, "out of memory");
+            }
+        }
         radc_image_crop(img, mask, margin);
     }
     /* Several re-segmentation methods combine as the intersection (IBSI IF9H). */
@@ -766,6 +839,9 @@ int radc_run(radc_image *img, radc_image *mask, const radc_settings *o,
         loaded = radc_resegment(img, mask, lowest, highest, &kept, err, errlen) == 0;
         roi = &kept;
     }
+    /* Re-segmentation used the unfiltered intensities; features use the response. */
+    if (loaded && o->filter)
+        memcpy(img->data, response.data, img->nx * img->ny * img->nz * sizeof *img->data);
 
     /* Features are returned only if everything that must succeed did. */
     if (loaded &&
@@ -840,5 +916,6 @@ int radc_run(radc_image *img, radc_image *mask, const radc_settings *o,
 
     free(values);
     radc_image_free(&kept);
+    radc_image_free(&response);
     return status;
 }
