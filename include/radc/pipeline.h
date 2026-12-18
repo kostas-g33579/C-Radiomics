@@ -20,7 +20,8 @@ typedef struct {
     double spacing;              /* interpolation spacing in mm, or NaN */
     int in_plane;                /* interpolate x and y only */
     const char *interpolation;   /* "linear", "cubic-spline" or NULL */
-    const char *filter;          /* image filter, "mean", "log", "laws", "gabor", "wavelet" or NULL */
+    const char *filter;          /* image filter, "mean", "log", "laws", "gabor", "wavelet",
+                                    "simoncelli" or NULL */
     int mean_support;            /* voxels per axis of the mean filter, 0 if not given */
     double log_sigma;            /* LoG scale in mm, or NaN */
     double log_cutoff;           /* LoG truncation in multiples of sigma, or NaN */
@@ -34,6 +35,7 @@ typedef struct {
     double gabor_gamma;          /* Gabor spatial aspect ratio, or NaN */
     double gabor_theta;          /* one orientation in radians, or NaN */
     double gabor_theta_step;     /* step between pooled orientations, or NaN */
+    int simoncelli_level;        /* decomposition level, 0 if not given */
     int rotation_invariant;      /* pool over rotations or orientations */
     const char *pooling;         /* "average", "max" or "min" */
     const char *filter_dims;     /* "2d" or "3d" */

@@ -437,7 +437,8 @@ int radc_settings_check(const radc_settings *o, char *err, size_t errlen)
     int gabor_option = !isnan(o->gabor_sigma) || !isnan(o->gabor_lambda) ||
                        !isnan(o->gabor_gamma) || !isnan(o->gabor_theta) ||
                        !isnan(o->gabor_theta_step);
-    if (filtering && !mean && !log_filter && !wavelet && !laws && !gabor)
+    int simoncelli = filtering && strcmp(o->filter, "simoncelli") == 0;
+    if (filtering && !mean && !log_filter && !wavelet && !laws && !gabor && !simoncelli)
         return radc_fail(err, errlen, "unknown filter %s", o->filter);
     if (mean && (o->mean_support == 0 || !o->filter_dims || !o->boundary))
         return radc_fail(err, errlen, "--filter mean needs --mean-support, --filter-dims "
@@ -468,6 +469,16 @@ int radc_settings_check(const radc_settings *o, char *err, size_t errlen)
     if (!filtering && (wavelet_option || rotation_option || laws_option || gabor_option))
         return radc_fail(err, errlen, "gabor, laws, wavelet and rotation options need "
                                       "--filter");
+    if (simoncelli && (!o->simoncelli_level || !o->filter_dims || !o->boundary))
+        return radc_fail(err, errlen, "--filter simoncelli needs --simoncelli-level, "
+                                      "--filter-dims and --boundary");
+    if (simoncelli && strcmp(o->boundary, "periodic") != 0)
+        return radc_fail(err, errlen, "--filter simoncelli works in the Fourier domain, "
+                                      "which is periodic: use --boundary periodic");
+    if (!simoncelli && o->simoncelli_level)
+        return radc_fail(err, errlen, filtering ? "--simoncelli-level belongs to --filter "
+                                                  "simoncelli"
+                                                : "--simoncelli-level needs --filter");
     if (!gabor && gabor_option)
         return radc_fail(err, errlen, "--gabor-... options belong to --filter gabor");
     if (gabor && !isnan(o->gabor_theta_step)) {
@@ -776,6 +787,12 @@ static int filter(const radc_settings *o, const radc_image *img, radc_image *res
         note(log, "radc: filter: Gabor, sigma %.10g mm, lambda %.10g mm, gamma %.10g, %s, "
                   "%s, %s padding\n", g.sigma, g.lambda, g.gamma, turn,
              in_plane ? "2D" : "3 orthogonal planes", o->boundary);
+    } else if (strcmp(o->filter, "simoncelli") == 0) {
+        if (radc_filter_simoncelli(img, o->simoncelli_level, in_plane, response, err,
+                                   errlen) != 0)
+            return -1;
+        note(log, "radc: filter: Simoncelli, level %d, %s, %s padding\n",
+             o->simoncelli_level, dims, o->boundary);
     } else {
         size_t size[3];
         if (radc_filter_log(img, o->log_sigma, o->log_cutoff, in_plane, padding,

@@ -196,6 +196,7 @@ def main():
                "--wavelet-level", "--rotation-invariant", "--pooling",
                "--laws-kernels", "--laws-energy",
                "--gabor-sigma", "--gabor-lambda", "--gabor-gamma", "--gabor-theta", "--gabor-theta-step",
+               "--simoncelli-level",
                "--filter-dims", "--boundary", "--write-response", "--response-type")
     labels = {line.split(",")[0]
               for line in run("--bin-number", "6").stdout.splitlines()[1:]}
@@ -266,6 +267,9 @@ def main():
             (("--filter", "laws") + whole[4:], "--filter laws needs --laws-kernels"),
             (("--laws-energy", "7"), "--laws-energy needs --filter laws"),
             (("--gabor-sigma", "4"), "--gabor-sigma needs --filter gabor"),
+            (("--filter", "simoncelli") + whole[4:], "needs --simoncelli-level"),
+            (("--filter", "simoncelli", "--simoncelli-level", "1") + whole[4:], "use --boundary periodic"),
+            (whole + ("--simoncelli-level", "1"), "--simoncelli-level does not belong to --filter mean"),
             (whole + ("--gabor-theta", "1"), "--gabor-theta does not belong to --filter mean"),
             (("--filter", "gabor", "--gabor-sigma", "4") + whole[4:],
              "needs --gabor-sigma, --gabor-lambda, --gabor-gamma"),

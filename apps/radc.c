@@ -45,7 +45,7 @@ static const char HELP[] =
 /* The rest of the help: one literal may hold 4095 characters only. */
 static const char HELP_FILTERS[] =
 "  image filter, at most one; the features are then those of the filtered image:\n"
-"  --filter NAME         mean, log, laws, gabor or wavelet; needs --filter-dims,\n"
+"  --filter NAME         mean, log, laws, gabor, wavelet or simoncelli; needs --filter-dims,\n"
 "                        --boundary and the options that start with its name\n"
 "  --mean-support M      mean filter: voxels per axis, an odd number\n"
 "  --log-sigma S         LoG: scale in mm\n"
@@ -62,6 +62,7 @@ static const char HELP_FILTERS[] =
 "  --gabor-theta-step A  Gabor, pooled: step between orientations, such as pi/8\n"
 "  --rotation-invariant  gabor, laws, wavelet: pool all rotations; needs --pooling\n"
 "  --pooling P           average, max or min\n"
+"  --simoncelli-level J  Simoncelli: decomposition level, from 1; periodic only\n"
 "  --filter-dims D       2d (within slices) or 3d\n"
 "  --boundary B          padding: zero, nearest, periodic or mirror\n"
 "  --write-response F    save the filtered image as NIfTI-1 (.nii or .nii.gz)\n"
@@ -243,6 +244,7 @@ static int parse_options(int argc, char **argv, options *o, char *err, size_t er
             strcmp(name, "--gabor-sigma") != 0 && strcmp(name, "--gabor-lambda") != 0 &&
             strcmp(name, "--gabor-gamma") != 0 && strcmp(name, "--gabor-theta") != 0 &&
             strcmp(name, "--gabor-theta-step") != 0 &&
+            strcmp(name, "--simoncelli-level") != 0 &&
             strcmp(name, "--write-response") != 0 && strcmp(name, "--response-type") != 0) {
             snprintf(err, errlen, "unknown option %s", name);
             return -1;
@@ -360,6 +362,8 @@ static int parse_options(int argc, char **argv, options *o, char *err, size_t er
             valid = (o->settings.gabor_lambda = number) > 0;
         else if (valid && strcmp(name, "--gabor-gamma") == 0)
             valid = (o->settings.gabor_gamma = number) > 0;
+        else if (valid && strcmp(name, "--simoncelli-level") == 0)
+            valid = parse_count(number, &o->settings.simoncelli_level) == 0;
         else if (valid && strcmp(name, "--wavelet-level") == 0)
             valid = parse_count(number, &o->settings.wavelet_level) == 0;
         else if (valid && strcmp(name, "--mean-support") == 0)

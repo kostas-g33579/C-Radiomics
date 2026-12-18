@@ -22,7 +22,7 @@ twice, the last value is used.
 |---|---|---|---|
 | `-h`, `--help` | none | | Print the help and exit with status 0. |
 | `--family` | a family name | all | Write this family only. |
-| `--filter` | `mean`, `log`, `laws`, `gabor` or `wavelet` | none | Filter the image; the features are those of the filtered image (IBSI 2). At most one per run. Needs the next three. Parameters: see below. |
+| `--filter` | `mean`, `log`, `laws`, `gabor`, `wavelet` or `simoncelli` | none | Filter the image; the features are those of the filtered image (IBSI 2). At most one per run. Needs the next three. Parameters: see below. |
 | `--mean-support` | odd integer M | none | Voxels per axis of the mean filter. |
 | `--log-sigma` | number above 0 | none | LoG scale in mm. |
 | `--log-cutoff` | number above 0 | none | LoG kernel truncation, in multiples of sigma. |
@@ -35,6 +35,7 @@ twice, the last value is used.
 | `--gabor-gamma` | number above 0 | none | Gabor spatial aspect ratio. |
 | `--gabor-theta` | radians, such as `0.5`, `pi/3` | none | One orientation. |
 | `--gabor-theta-step` | radians, such as `pi/8` | none | With `--rotation-invariant` instead of `--gabor-theta`: orientations from 0 over a full turn. |
+| `--simoncelli-level` | 1 to 10 | none | Simoncelli decomposition level. Needs `--boundary periodic`. |
 | `--rotation-invariant` | flag | off | Laws, wavelet: apply every right-angle rotation of the filter; Gabor: step through the orientations. Needs `--pooling`. |
 | `--pooling` | `average`, `max`, `min` | none | How the rotated responses are combined. Needs `--rotation-invariant`. |
 | `--filter-dims` | `2d` or `3d` | none | Filter within each slice, or in 3D. `3d` needs equal spacing on all three axes, `2d` equal in-plane spacing (relative tolerance 1e-5); otherwise interpolate. |
@@ -80,7 +81,7 @@ grid in the same space as the input.
 ## IBSI 2 filters and their parameters
 
 From the IBSI 2 reference manual, arXiv:2006.05470: chapter 4 (definitions), section
-5.2 (parameters) and table 6.1 (tests). **Mean, LoG, Laws, Gabor and separable wavelets exist today.** The
+5.2 (parameters) and table 6.1 (tests). **All filters but Riesz exist today.** The
 options marked "planned" and may change until their filter is built.
 
 Shared by the filters:
@@ -112,7 +113,7 @@ Per filter:
 | | filter combination (UK1F) | `--wavelet-subband` | L and H, one per axis, for example `LH` or `LLH` | |
 | | decomposition level (GCEK) | `--wavelet-level` | integer, 1 or more | |
 | | decimation (PH3R, CVCQ) | none | undecimated only | |
-| Simoncelli (LODD, PRT7) | decomposition level (GCEK) | `--simoncelli-level` (planned) | integer, 1 or more | |
+| Simoncelli (LODD, PRT7) | decomposition level (GCEK) | `--simoncelli-level` | integer, 1 or more | |
 | Riesz (AYRS), optional | order l (OC48) | `--riesz-order` (planned), for example `1,0,0` | one integer of 0 or more per axis | |
 | | steering (1SD3) and window scale (41LN) | `--riesz-tensor-sigma` (planned) | above 0; steering when given | mm |
 

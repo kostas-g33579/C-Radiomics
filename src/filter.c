@@ -1,5 +1,6 @@
 /* Definitions: IBSI 2 reference manual, arXiv:2006.05470. */
 #include "radc/filter.h"
+#include "radc/fft.h"
 #include "error.h"
 #include "fft_convolve.h"
 #include "padding.h"
@@ -687,4 +688,66 @@ int radc_filter_gabor(const radc_image *in, const radc_gabor *g, int in_plane,
             return radc_fail(err, errlen, "gabor: out of memory");
         }
     return 0;
+}
+
+/*
+ * The coordinate of DFT index k on an axis of n voxels: n points from -pi to pi, both
+ * ends included, centred as the frequencies are. This is what the IBSI reference maps
+ * use; it is not 2 pi k / n (docs/features.md).
+ */
+static double frequency(size_t k, size_t n)
+{
+    return n < 2 ? 0.0 : PI * (2.0 * (double)((k + n / 2) % n) / (double)(n - 1) - 1.0);
+}
+
+int radc_filter_simoncelli(const radc_image *in, int level, int in_plane,
+                           radc_image *out, char *err, size_t errlen)
+{
+    memset(out, 0, sizeof *out);
+    if (level < 1 || level > MAX_LEVEL)
+        return radc_fail(err, errlen, "simoncelli: the level must be 1 to %d", MAX_LEVEL);
+    if (check_spacing(in, in_plane, err, errlen) != 0)
+        return -1;
+
+    /* In 2D the slices are transformed one at a time. */
+    size_t nz = in_plane ? 1 : in->nz, block = in->nx * in->ny * nz;
+    size_t total = in->nx * in->ny * in->nz;
+    double nyquist = PI / (double)(1L << (level - 1));
+    double *spectrum = malloc(2 * block * sizeof *spectrum);
+    if (!spectrum || copy_image(in, out) != 0) {
+        free(spectrum);
+        return radc_fail(err, errlen, "simoncelli: out of memory");
+    }
+
+    int status = 0;
+    for (size_t start = 0; status == 0 && start < total; start += block) {
+        for (size_t i = 0; i < block; i++) {
+            spectrum[2 * i] = in->data[start + i];
+            spectrum[2 * i + 1] = 0.0;
+        }
+        status = radc_fft3(spectrum, in->nx, in->ny, nz, 0, err, errlen);
+        if (status != 0)
+            break;
+        size_t i = 0;
+        for (size_t z = 0; z < nz; z++)
+            for (size_t y = 0; y < in->ny; y++)
+                for (size_t x = 0; x < in->nx; x++, i++) {
+                    double u = frequency(x, in->nx), v = frequency(y, in->ny);
+                    double w = in_plane ? 0.0 : frequency(z, nz);
+                    double r = sqrt(u * u + v * v + w * w), gain = 0.0;
+                    if (r >= nyquist / 4.0 && r <= nyquist)
+                        gain = cos(PI / 2.0 * log2(2.0 * r / nyquist));
+                    spectrum[2 * i] *= gain;
+                    spectrum[2 * i + 1] *= gain;
+                }
+        status = radc_fft3(spectrum, in->nx, in->ny, nz, 1, err, errlen);
+        /* The filter is real and even, so the imaginary part is rounding only. */
+        for (size_t k = 0; status == 0 && k < block; k++)
+            out->data[start + k] = spectrum[2 * k];
+    }
+
+    free(spectrum);
+    if (status != 0)
+        radc_image_free(out);
+    return status;
 }

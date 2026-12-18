@@ -157,6 +157,10 @@ add_test(NAME ibsi2_wavelet_phase1
   COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_response.py
     $<TARGET_FILE:radc_cli> ${CMAKE_SOURCE_DIR}/data wavelet)
 set_tests_properties(ibsi2_wavelet_phase1 PROPERTIES SKIP_RETURN_CODE 77)
+add_test(NAME ibsi2_simoncelli_phase1
+  COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_response.py
+    $<TARGET_FILE:radc_cli> ${CMAKE_SOURCE_DIR}/data simoncelli)
+set_tests_properties(ibsi2_simoncelli_phase1 PROPERTIES SKIP_RETURN_CODE 77)
 add_test(NAME ibsi2_gabor_phase1
   COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_response.py
     $<TARGET_FILE:radc_cli> ${CMAKE_SOURCE_DIR}/data gabor)
@@ -204,7 +208,15 @@ set(ibsi2_5.A ${ibsi2_a} --filter gabor --gabor-sigma 5 --gabor-lambda 2 --gabor
 set(ibsi2_5.B ${ibsi2_b} --filter gabor --gabor-sigma 5 --gabor-lambda 2 --gabor-gamma 1.5
     --rotation-invariant --gabor-theta-step pi/8 --pooling average --filter-dims 3d
     --boundary mirror)
-foreach(id 1.A 1.B 2.A 2.B 3.A 3.B 4.A 4.B 5.A 5.B 6.A 6.B 7.A 7.B)
+set(ibsi2_8.A ${ibsi2_a} --filter simoncelli --simoncelli-level 1 --filter-dims 2d
+    --boundary periodic)
+set(ibsi2_8.B ${ibsi2_b} --filter simoncelli --simoncelli-level 1 --filter-dims 3d
+    --boundary periodic)
+set(ibsi2_9.A ${ibsi2_a} --filter simoncelli --simoncelli-level 2 --filter-dims 2d
+    --boundary periodic)
+set(ibsi2_9.B ${ibsi2_b} --filter simoncelli --simoncelli-level 2 --filter-dims 3d
+    --boundary periodic)
+foreach(id 1.A 1.B 2.A 2.B 3.A 3.B 4.A 4.B 5.A 5.B 6.A 6.B 7.A 7.B 8.A 8.B 9.A 9.B)
   add_test(NAME ibsi2_phase2_${id}
     COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_reference.py
       --radc $<TARGET_FILE:radc_cli>

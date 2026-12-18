@@ -51,6 +51,11 @@ def gabor(sigma, lam, gamma, padding, dims="2d", theta=None, step=None):
                ["--rotation-invariant", "--gabor-theta-step", step, "--pooling", "average"]))
 
 
+def simoncelli(level):
+    return ["--filter", "simoncelli", "--simoncelli-level", str(level), "--filter-dims", "3d",
+            "--boundary", "periodic"]
+
+
 # filter -> (test id of the IBSI 2 manual, digital phantom, radc options)
 TESTS = {
     "mean": [("1.a.1", "checkerboard", mean("zero")),
@@ -74,6 +79,8 @@ TESTS = {
               ("4.a.2", "impulse", gabor(10, 4, 0.5, "zero", "3d", step="pi/4")),
               ("4.b.1", "sphere", gabor(20, 8, 2.5, "mirror", theta="5pi/4")),
               ("4.b.2", "sphere", gabor(20, 8, 2.5, "mirror", "3d", step="pi/8"))],
+    "simoncelli": [("8.a.%d" % level, "checkerboard", simoncelli(level))
+                   for level in (1, 2, 3)],
     "wavelet": [("5.a.1", "impulse", wavelet("db2", "LHL", 1, "zero")),
                 ("5.a.2", "impulse", wavelet("db2", "LHL", 1, "zero", True)),
                 ("6.a.1", "sphere", wavelet("coif1", "HHL", 1, "periodic")),

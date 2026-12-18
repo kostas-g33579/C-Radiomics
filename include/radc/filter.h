@@ -74,6 +74,15 @@ int radc_filter_laws(const radc_image *in, const char *kernels, int energy,
                      int in_plane, radc_padding padding, radc_pooling pooling,
                      radc_image *out, char *err, size_t errlen);
 
+/*
+ * Simoncelli non-separable wavelet (PRT7), band-pass map of decomposition level
+ * 'level' from 1: IBSI 2 equation 4.8 with the Nyquist frequency halved at every
+ * level after the first. Applied in the Fourier domain, so the boundary is periodic;
+ * within each axial slice if 'in_plane'.
+ */
+int radc_filter_simoncelli(const radc_image *in, int level, int in_plane,
+                           radc_image *out, char *err, size_t errlen);
+
 /* Settings of a Gabor filter (Q88H). */
 typedef struct {
     double sigma, lambda;  /* scale and wavelength in mm */

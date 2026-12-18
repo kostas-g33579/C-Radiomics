@@ -76,5 +76,5 @@ non-commercial) and are not covered by the MIT licence; see THIRD_PARTY_NOTICES.
   names are those of radc; values and tolerances are unchanged. 1.A and 1.B are
   the unfiltered tests, 2.A and 2.B the mean filter, 3.A and 3.B the LoG, 4.A and 4.B the Laws kernels,
   5.A and 5.B the Gabor filter,
-  6.A to 7.B the Daubechies 3 wavelet.
+  6.A to 7.B the Daubechies 3 wavelet, 8.A to 9.B Simoncelli.
 - Response maps (phase 1) are downloaded, not stored here.

@@ -218,7 +218,7 @@ static void test_bindings(void)
     char err[256] = "", log[RADC_LOG_SIZE];
 
 #define FEATURES(capacity, bins, log_size)                                            \
-    radc_features(image, mask, 4, 1, 1, 1, 1, 1, "intensity_histogram", NULL, NULL, 0, NAN, NAN, NULL, NULL, NULL, NULL, 0, 0, NULL, NULL, -1, NAN, NAN, NAN, NAN, NAN, bins, NAN,    \
+    radc_features(image, mask, 4, 1, 1, 1, 1, 1, "intensity_histogram", NULL, NULL, 0, NAN, NAN, NULL, NULL, NULL, NULL, 0, 0, NULL, NULL, -1, NAN, NAN, NAN, NAN, NAN, 0, bins, NAN,    \
                   NAN, 0, NAN, 0, 0, NAN, NAN, NAN, NAN, 0, NULL, 0, -1, capacity, values,    \
                   families, names, codes, &count, &partial, log, log_size, err,       \
                   sizeof err)
@@ -705,6 +705,37 @@ static void test_gabor_filter(void)
     CHECK(radc_filter_gabor(&img, &bad, 1, RADC_PAD_ZERO, &a, err, sizeof err) == -1);
 }
 
+static void test_simoncelli_filter(void)
+{
+    /* On 9 voxels the grid steps by pi / 4: two periods are half the Nyquist value. */
+    enum { S = 9, N = S * S * S };
+    double v[N], wave[S];
+    radc_image img = {S, S, S, {1, 1, 1}, v, {0}}, out;
+    char err[256];
+    for (int i = 0; i < S; i++)
+        wave[i] = cos(4.0 * acos(-1.0) * i / S);
+    for (int i = 0; i < N; i++)
+        v[i] = 5.0 + wave[i % S] + 10.0 * wave[i / (S * S)];
+
+    /* Level 1: the gain there is 1 and the constant goes. */
+    CHECK(radc_filter_simoncelli(&img, 1, 0, &out, err, sizeof err) == 0);
+    for (int i = 0; out.data && i < N; i += 37)
+        CHECK(near(out.data[i], v[i] - 5.0));
+    radc_image_free(&out);
+    /* In 2D the z wave is constant within a slice, and goes too. */
+    CHECK(radc_filter_simoncelli(&img, 1, 1, &out, err, sizeof err) == 0);
+    for (int i = 0; out.data && i < N; i += 37)
+        CHECK(near(out.data[i], wave[i % S]));
+    radc_image_free(&out);
+    /* Level 2: that frequency is the new Nyquist, where the gain is 0. */
+    CHECK(radc_filter_simoncelli(&img, 2, 0, &out, err, sizeof err) == 0);
+    for (int i = 0; out.data && i < N; i += 37)
+        CHECK(near(out.data[i], 0.0));
+    radc_image_free(&out);
+
+    CHECK(radc_filter_simoncelli(&img, 0, 0, &out, err, sizeof err) == -1);
+}
+
 static void test_mean_filter(void)
 {
     /* One row 1 2 3 4, support 3: the two ends show each padding. */
@@ -1148,6 +1179,7 @@ int main(void)
     test_wavelet_filter();
     test_laws_filter();
     test_gabor_filter();
+    test_simoncelli_filter();
     test_discretise();
     test_bin_edges();
     test_histogram();

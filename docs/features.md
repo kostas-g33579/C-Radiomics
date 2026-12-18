@@ -92,6 +92,27 @@ Source: IBSI 2 reference manual (arXiv:2006.05470), section 4.5, equations 4.3 a
 
 Passes the phase 1 maps 4.a.1 to 4.b.2 and the phase 2 values 5.A and 5.B.
 
+### Simoncelli wavelet (PRT7)
+
+Source: IBSI 2 reference manual (arXiv:2006.05470), section 4.6.4, equation 4.8.
+
+- The band-pass map (B map) of the asked level, computed in the Fourier domain.
+- **Frequency grid:** along an axis of N voxels, N points from -pi to pi with both
+  ends included (steps of 2 pi / (N - 1)), centred as the DFT frequencies are; the
+  radial norm over the axes enters equation 4.8. Section 4.6.4 describes steps of
+  2 pi / N, the DFT frequencies, but the reference maps 8.a.2 and 8.a.3 then fail;
+  with this grid they agree within 2e-5. One phase 2 value each of 8.A and 9.B also
+  fails on the DFT frequencies and passes on this grid. So we follow the references.
+- Map 8.a.1 (level 1) passes with a largest difference of 1.1, where 2.9 is allowed,
+  much more than the other maps. We have not found the reason.
+- The Nyquist value is pi at level 1 and halves at every further level. The text of
+  section 4.6.4 writes pi / 2^j for level j; its description (start from equation 4.8
+  and halve at every consecutive step) and the reference maps give pi / 2^(j-1).
+- A filter in the Fourier domain is periodic, so only `--boundary periodic` is
+  accepted. Other padding would need a padding width, which the manual does not give.
+
+Passes the phase 1 maps 8.a.1 to 8.a.3 and the phase 2 values 8.A to 9.B.
+
 ## FFT
 
 The transform is pocketfft's (`include/radc/fft.h`), for any size. Convolution

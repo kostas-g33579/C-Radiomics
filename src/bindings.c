@@ -36,6 +36,7 @@ int radc_features(const double *image, const double *mask,
                   const char *laws_kernels, int laws_energy,
                   double gabor_sigma, double gabor_lambda, double gabor_gamma,
                   double gabor_theta, double gabor_theta_step,
+                  int simoncelli_level,
                   int bin_number, double bin_size, double bin_min,
                   int bin_min_roi, double ivh_bin_size, int ivh_bin_number,
                   int round_intensities, double reseg_min,
@@ -78,6 +79,7 @@ int radc_features(const double *image, const double *mask,
     s.gabor_gamma = gabor_gamma;
     s.gabor_theta = gabor_theta;
     s.gabor_theta_step = gabor_theta_step;
+    s.simoncelli_level = simoncelli_level;
     s.boundary = boundary;
     s.bins = bin_number;
     s.width = bin_size;
