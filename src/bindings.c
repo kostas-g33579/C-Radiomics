@@ -31,6 +31,7 @@ int radc_features(const double *image, const double *mask,
                   const char *filter_dims, const char *boundary,
                   const char *wavelet_family, const char *wavelet_subband,
                   int wavelet_level, int rotation_invariant, const char *pooling,
+                  const char *laws_kernels, int laws_energy,
                   int bin_number, double bin_size, double bin_min,
                   int bin_min_roi, double ivh_bin_size, int ivh_bin_number,
                   int round_intensities, double reseg_min,
@@ -66,6 +67,8 @@ int radc_features(const double *image, const double *mask,
     s.wavelet_level = wavelet_level;
     s.rotation_invariant = rotation_invariant != 0;
     s.pooling = pooling;
+    s.laws_kernels = laws_kernels;
+    s.laws_energy = laws_energy;
     s.boundary = boundary;
     s.bins = bin_number;
     s.width = bin_size;

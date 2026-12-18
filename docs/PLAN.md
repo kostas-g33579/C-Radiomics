@@ -236,7 +236,7 @@ Tasks, in this order, one filter family per commit:
       reference and separable version.
 - [x] Separable wavelets, including decomposed: phase 1 maps 5.a.1 to 7.a.2, phase 2
       values 6.A to 7.B.
-- [ ] Laws kernels.
+- [x] Laws kernels: phase 1 maps 3.a.1 to 3.c.3, phase 2 values 4.A and 4.B.
 - [ ] Gabor (defined in image space, so before the FFT step).
 - [ ] FFT step. No GPL code (no FFTW): a BSD or MIT FFT (check the licence files of
       KissFFT and pocketfft) or our own radix-2. Record the choice and licence in

@@ -216,7 +216,7 @@ static void test_bindings(void)
     char err[256] = "", log[RADC_LOG_SIZE];
 
 #define FEATURES(capacity, bins, log_size)                                            \
-    radc_features(image, mask, 4, 1, 1, 1, 1, 1, "intensity_histogram", NULL, NULL, 0, NAN, NAN, NULL, NULL, NULL, NULL, 0, 0, NULL, bins, NAN,    \
+    radc_features(image, mask, 4, 1, 1, 1, 1, 1, "intensity_histogram", NULL, NULL, 0, NAN, NAN, NULL, NULL, NULL, NULL, 0, 0, NULL, NULL, -1, bins, NAN,    \
                   NAN, 0, NAN, 0, 0, NAN, NAN, NAN, NAN, 0, NULL, 0, -1, capacity, values,    \
                   families, names, codes, &count, &partial, log, log_size, err,       \
                   sizeof err)
@@ -550,6 +550,68 @@ static void test_wavelet_filter(void)
                               err, sizeof err) == -1);
     CHECK(radc_filter_wavelet(&img, "db2", "LLL", 0, 0, RADC_PAD_ZERO, RADC_POOL_NONE, &a,
                               err, sizeof err) == -1);
+}
+
+static void test_laws_filter(void)
+{
+    enum { S = 6, N = S * S * S };
+    double v[N], turned[N];
+    radc_image img = {S, S, S, {1, 1, 1}, v, {0}}, rot = img, a, b;
+    uint32_t seed = 11;
+    char err[256];
+    rot.data = turned;
+    for (int i = 0; i < N; i++) {
+        seed = seed * 1664525u + 1013904223u;
+        v[i] = (seed >> 8) % 2000 - 1000.0;
+    }
+    for (int z = 0; z < S; z++)
+        for (int y = 0; y < S; y++)
+            for (int x = 0; x < S; x++)
+                turned[(z * S + x) * S + (S - 1 - y)] = v[(z * S + y) * S + x];
+
+    /* Pooled over rotations, with and without energy: turning commutes. */
+    for (int energy = -1; energy <= 2; energy += 3)
+        for (int in_plane = 0; in_plane < 2; in_plane++) {
+            const char *kernels = in_plane ? "L5E3" : "E3W5R5";
+            CHECK(radc_filter_laws(&img, kernels, energy, in_plane, RADC_PAD_MIRROR,
+                                   RADC_POOL_MAX, &a, err, sizeof err) == 0);
+            CHECK(radc_filter_laws(&rot, kernels, energy, in_plane, RADC_PAD_MIRROR,
+                                   RADC_POOL_MAX, &b, err, sizeof err) == 0);
+            double difference = 0.0;
+            for (int z = 0; a.data && b.data && z < S; z++)
+                for (int y = 0; y < S; y++)
+                    for (int x = 0; x < S; x++)
+                        difference = fmax(difference,
+                                          fabs(a.data[(z * S + y) * S + x] -
+                                               b.data[(z * S + x) * S + (S - 1 - y)]));
+            CHECK(a.data && b.data && difference < 1e-9);
+            radc_image_free(&a);
+            radc_image_free(&b);
+        }
+
+    /* A constant: only Level kernels respond, L3 with a gain of 4 / sqrt(6). */
+    for (int i = 0; i < N; i++)
+        v[i] = -3.0;
+    CHECK(radc_filter_laws(&img, "L3L3", -1, 1, RADC_PAD_NEAREST, RADC_POOL_NONE, &a, err,
+                           sizeof err) == 0);
+    CHECK(a.data && near(a.data[0], -3.0 * 16.0 / 6.0));
+    radc_image_free(&a);
+    /* The energy image takes absolute values; distance 0 does nothing else. */
+    CHECK(radc_filter_laws(&img, "L3L3", 0, 1, RADC_PAD_NEAREST, RADC_POOL_NONE, &a, err,
+                           sizeof err) == 0);
+    CHECK(a.data && near(a.data[0], 3.0 * 16.0 / 6.0));
+    radc_image_free(&a);
+    CHECK(radc_filter_laws(&img, "S5W5R5", 7, 0, RADC_PAD_PERIODIC, RADC_POOL_NONE, &a,
+                           err, sizeof err) == 0);
+    CHECK(a.data && near(a.data[N - 1], 0.0));
+    radc_image_free(&a);
+
+    CHECK(radc_filter_laws(&img, "L5E5", -1, 0, RADC_PAD_ZERO, RADC_POOL_NONE, &a, err,
+                           sizeof err) == -1);
+    CHECK(radc_filter_laws(&img, "L5E4S5", -1, 0, RADC_PAD_ZERO, RADC_POOL_NONE, &a, err,
+                           sizeof err) == -1);
+    CHECK(radc_filter_laws(&img, "L5E5S5", 1001, 0, RADC_PAD_ZERO, RADC_POOL_NONE, &a,
+                           err, sizeof err) == -1);
 }
 
 static void test_mean_filter(void)
@@ -992,6 +1054,7 @@ int main(void)
     test_mean_filter();
     test_log_filter();
     test_wavelet_filter();
+    test_laws_filter();
     test_discretise();
     test_bin_edges();
     test_histogram();

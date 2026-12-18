@@ -71,7 +71,7 @@ def _load():
         library.radc_features.restype = integer
         library.radc_features.argtypes = [
             _VOLUME, _VOLUME, size, size, size, double, double, double,
-            text, text, text, integer, double, double, text, text, text, text, integer, integer, text, integer, double, double, integer, double,
+            text, text, text, integer, double, double, text, text, text, text, integer, integer, text, text, integer, integer, double, double, integer, double,
             integer, integer,
             double, double, double,
             double, integer, text, integer, ctypes.c_longlong,
@@ -84,7 +84,8 @@ def _load():
 def compute(image, mask, spacing, *, family=None, texture=None, filter=None,
             mean_support=None, log_sigma=None, log_cutoff=None, filter_dims=None, boundary=None,
             wavelet_family=None, wavelet_subband=None, wavelet_level=None,
-            rotation_invariant=False, pooling=None, bin_number=None, bin_size=None,
+            rotation_invariant=False, pooling=None,
+            laws_kernels=None, laws_energy=None, bin_number=None, bin_size=None,
             bin_min=None, bin_min_roi=False, ivh_bin_size=None, ivh_bin_number=None,
             round_intensities=False, reseg_min=None,
             reseg_max=None, reseg_sigma=None, interpolate_3d=None, interpolate_2d=None,
@@ -113,6 +114,8 @@ def compute(image, mask, spacing, *, family=None, texture=None, filter=None,
                         ("max_levels", max_levels)):
         if count is not None and not 1 <= count <= 1 << 24:
             raise RadcError(name + " is out of range")
+    if laws_energy is not None and not 0 <= laws_energy <= 1000:
+        raise RadcError("laws_energy is out of range")
     if max_pair_voxels is not None and max_pair_voxels < 0:
         raise RadcError("max_pair_voxels is out of range")
 
@@ -137,7 +140,8 @@ def compute(image, mask, spacing, *, family=None, texture=None, filter=None,
         string(family), string(texture), string(filter), mean_support or 0,
         number(log_sigma), number(log_cutoff), string(filter_dims), string(boundary),
         string(wavelet_family), string(wavelet_subband), wavelet_level or 0,
-        bool(rotation_invariant), string(pooling), bin_number or 0, number(bin_size), number(bin_min),
+        bool(rotation_invariant), string(pooling), string(laws_kernels),
+        -1 if laws_energy is None else laws_energy, bin_number or 0, number(bin_size), number(bin_min),
         bool(bin_min_roi), number(ivh_bin_size), ivh_bin_number or 0,
         bool(round_intensities), number(reseg_min), number(reseg_max),
         number(reseg_sigma), number(interpolate_2d if in_plane else interpolate_3d),

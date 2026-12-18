@@ -149,6 +149,10 @@ add_test(NAME ibsi2_wavelet_phase1
   COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_response.py
     $<TARGET_FILE:radc_cli> ${CMAKE_SOURCE_DIR}/data wavelet)
 set_tests_properties(ibsi2_wavelet_phase1 PROPERTIES SKIP_RETURN_CODE 77)
+add_test(NAME ibsi2_laws_phase1
+  COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_response.py
+    $<TARGET_FILE:radc_cli> ${CMAKE_SOURCE_DIR}/data laws)
+set_tests_properties(ibsi2_laws_phase1 PROPERTIES SKIP_RETURN_CODE 77)
 # The written image read back with nibabel; skipped where it is not installed.
 add_test(NAME nifti_nibabel
   COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/test_nifti_roundtrip.py
@@ -178,7 +182,11 @@ set(ibsi2_7.A ${ibsi2_a} --filter wavelet --wavelet-family db3 --wavelet-subband
 set(ibsi2_7.B ${ibsi2_b} --filter wavelet --wavelet-family db3 --wavelet-subband HHH
     --wavelet-level 2 --rotation-invariant --pooling average --filter-dims 3d
     --boundary mirror)
-foreach(id 1.A 1.B 2.A 2.B 3.A 3.B 6.A 6.B 7.A 7.B)
+set(ibsi2_4.A ${ibsi2_a} --filter laws --laws-kernels L5E5 --laws-energy 7
+    --rotation-invariant --pooling max --filter-dims 2d --boundary mirror)
+set(ibsi2_4.B ${ibsi2_b} --filter laws --laws-kernels L5E5E5 --laws-energy 7
+    --rotation-invariant --pooling max --filter-dims 3d --boundary mirror)
+foreach(id 1.A 1.B 2.A 2.B 3.A 3.B 4.A 4.B 6.A 6.B 7.A 7.B)
   add_test(NAME ibsi2_phase2_${id}
     COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/compare_reference.py
       --radc $<TARGET_FILE:radc_cli>

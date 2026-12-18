@@ -37,6 +37,13 @@ def wavelet(family, subband, level, padding, pooled=False):
             + (["--rotation-invariant", "--pooling", "average"] if pooled else []))
 
 
+def laws(kernels, padding, dims="3d", pooled=False, energy=None):
+    return (["--filter", "laws", "--laws-kernels", kernels, "--filter-dims", dims,
+             "--boundary", padding]
+            + (["--rotation-invariant", "--pooling", "max"] if pooled else [])
+            + (["--laws-energy", str(energy)] if energy is not None else []))
+
+
 # filter -> (test id of the IBSI 2 manual, digital phantom, radc options)
 TESTS = {
     "mean": [("1.a.1", "checkerboard", mean("zero")),
@@ -47,6 +54,15 @@ TESTS = {
     "log": [("2.a", "impulse", log(3.0, "zero")),
             ("2.b", "checkerboard", log(5.0, "mirror")),
             ("2.c", "checkerboard", log(5.0, "mirror", "2d"))],
+    "laws": [("3.a.1", "impulse", laws("E5L5S5", "zero", "3d")),
+             ("3.a.2", "impulse", laws("E5L5S5", "zero", "3d", pooled=True)),
+             ("3.a.3", "impulse", laws("E5L5S5", "zero", "3d", pooled=True, energy=7)),
+             ("3.b.1", "checkerboard", laws("E3W5R5", "mirror", "3d")),
+             ("3.b.2", "checkerboard", laws("E3W5R5", "mirror", "3d", pooled=True)),
+             ("3.b.3", "checkerboard", laws("E3W5R5", "mirror", "3d", pooled=True, energy=7)),
+             ("3.c.1", "checkerboard", laws("L5S5", "mirror", "2d")),
+             ("3.c.2", "checkerboard", laws("L5S5", "mirror", "2d", pooled=True)),
+             ("3.c.3", "checkerboard", laws("L5S5", "mirror", "2d", pooled=True, energy=7))],
     "wavelet": [("5.a.1", "impulse", wavelet("db2", "LHL", 1, "zero")),
                 ("5.a.2", "impulse", wavelet("db2", "LHL", 1, "zero", True)),
                 ("6.a.1", "sphere", wavelet("coif1", "HHL", 1, "periodic")),

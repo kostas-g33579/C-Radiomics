@@ -44,6 +44,19 @@ Source: IBSI 2 reference manual (arXiv:2006.05470), section 4.3, equation 4.2.
 
 Passes the phase 1 maps 2.a, 2.b and 2.c and the phase 2 values 3.A and 3.B.
 
+### Laws kernels (JTXT)
+
+Source: IBSI 2 reference manual (arXiv:2006.05470), section 4.4 and appendix A.
+
+- The kernels are the manual's normalised ones, applied by convolution; the letters
+  of `--laws-kernels` are for x, y and z in that order.
+- `--rotation-invariant` pools the right-angle rotations, as for wavelets.
+- `--laws-energy D` gives the texture energy image (PQSD): the mean of the absolute
+  response over the (2D+1) voxels per axis around each voxel, computed once, after
+  pooling, with the same padding as the filter itself.
+
+Passes the phase 1 maps 3.a.1 to 3.c.3 and the phase 2 values 4.A and 4.B.
+
 ### Separable wavelets (25BO)
 
 Source: IBSI 2 reference manual (arXiv:2006.05470), sections 4.6.2 and 4.6.3 and

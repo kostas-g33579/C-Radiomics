@@ -62,4 +62,16 @@ int radc_filter_wavelet(const radc_image *in, const char *family, const char *su
                         int level, int in_plane, radc_padding padding,
                         radc_pooling pooling, radc_image *out, char *err, size_t errlen);
 
+/*
+ * Laws kernels (JTXT). 'kernels' names one 1D kernel each for x, y and (3D only) z,
+ * such as "E5L5S5", out of L3 L5 E3 E5 S3 S5 W5 R5. With pooling, the response is
+ * pooled over the right-angle rotations, as for wavelets. If 'energy' is 0 or more,
+ * the result is the texture energy image: the mean of the absolute pooled response
+ * within that Chebyshev distance in voxels (PQSD), with the same padding. A
+ * negative 'energy' gives the response itself.
+ */
+int radc_filter_laws(const radc_image *in, const char *kernels, int energy,
+                     int in_plane, radc_padding padding, radc_pooling pooling,
+                     radc_image *out, char *err, size_t errlen);
+
 #endif

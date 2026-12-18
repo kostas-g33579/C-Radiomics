@@ -20,13 +20,15 @@ typedef struct {
     double spacing;              /* interpolation spacing in mm, or NaN */
     int in_plane;                /* interpolate x and y only */
     const char *interpolation;   /* "linear", "cubic-spline" or NULL */
-    const char *filter;          /* image filter, "mean", "log", "wavelet", or NULL */
+    const char *filter;          /* image filter, "mean", "log", "wavelet", "laws", or NULL */
     int mean_support;            /* voxels per axis of the mean filter, 0 if not given */
     double log_sigma;            /* LoG scale in mm, or NaN */
     double log_cutoff;           /* LoG truncation in multiples of sigma, or NaN */
     const char *wavelet_family;  /* "haar", "db2", "db3" or "coif1" */
     const char *wavelet_subband; /* L or H per filtered axis, such as "LHL" */
     int wavelet_level;           /* decomposition level, 0 if not given */
+    const char *laws_kernels;    /* one Laws kernel per filtered axis, such as "E5L5S5" */
+    int laws_energy;             /* energy map distance in voxels, or -1 for none */
     int rotation_invariant;      /* pool over right-angle rotations */
     const char *pooling;         /* "average", "max" or "min" */
     const char *filter_dims;     /* "2d" or "3d" */

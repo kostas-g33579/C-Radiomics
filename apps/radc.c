@@ -45,7 +45,7 @@ static const char HELP[] =
 /* The rest of the help: one literal may hold 4095 characters only. */
 static const char HELP_FILTERS[] =
 "  image filter, at most one; the features are then those of the filtered image:\n"
-"  --filter NAME         mean, log or wavelet; needs --filter-dims,\n"
+"  --filter NAME         mean, log, laws or wavelet; needs --filter-dims,\n"
 "                        --boundary and the options that start with its name\n"
 "  --mean-support M      mean filter: voxels per axis, an odd number\n"
 "  --log-sigma S         LoG: scale in mm\n"
@@ -53,7 +53,9 @@ static const char HELP_FILTERS[] =
 "  --wavelet-family W    haar, db2, db3 or coif1\n"
 "  --wavelet-subband S   L or H per filtered axis (x, y, z), such as LHL\n"
 "  --wavelet-level J     decomposition level, from 1\n"
-"  --rotation-invariant  wavelet: pool all right-angle rotations; needs --pooling\n"
+"  --laws-kernels K      one of L3 L5 E3 E5 S3 S5 W5 R5 per axis, such as E5L5S5\n"
+"  --laws-energy D       Laws: texture energy image, distance D in voxels\n"
+"  --rotation-invariant  laws, wavelet: pool all rotations; needs --pooling\n"
 "  --pooling P           average, max or min\n"
 "  --filter-dims D       2d (within slices) or 3d\n"
 "  --boundary B          padding: zero, nearest, periodic or mirror\n"
@@ -207,6 +209,7 @@ static int parse_options(int argc, char **argv, options *o, char *err, size_t er
             strcmp(name, "--filter-dims") != 0 && strcmp(name, "--boundary") != 0 &&
             strcmp(name, "--wavelet-family") != 0 && strcmp(name, "--wavelet-subband") != 0 &&
             strcmp(name, "--wavelet-level") != 0 && strcmp(name, "--pooling") != 0 &&
+            strcmp(name, "--laws-kernels") != 0 && strcmp(name, "--laws-energy") != 0 &&
             strcmp(name, "--write-response") != 0 && strcmp(name, "--response-type") != 0) {
             snprintf(err, errlen, "unknown option %s", name);
             return -1;
@@ -247,6 +250,10 @@ static int parse_options(int argc, char **argv, options *o, char *err, size_t er
         }
         if (strcmp(name, "--wavelet-subband") == 0) {
             o->settings.wavelet_subband = value;
+            continue;
+        }
+        if (strcmp(name, "--laws-kernels") == 0) {
+            o->settings.laws_kernels = value;
             continue;
         }
         if (strcmp(name, "--pooling") == 0) {
@@ -297,6 +304,11 @@ static int parse_options(int argc, char **argv, options *o, char *err, size_t er
             valid = (o->settings.log_sigma = number) > 0;
         else if (valid && strcmp(name, "--log-cutoff") == 0)
             valid = (o->settings.log_cutoff = number) > 0;
+        else if (valid && strcmp(name, "--laws-energy") == 0) {
+            valid = number == floor(number) && number >= 0 && number <= 1000;
+            if (valid)
+                o->settings.laws_energy = (int)number;
+        }
         else if (valid && strcmp(name, "--wavelet-level") == 0)
             valid = parse_count(number, &o->settings.wavelet_level) == 0;
         else if (valid && strcmp(name, "--mean-support") == 0)

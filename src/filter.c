@@ -383,6 +383,20 @@ static int orientations(const char *subband, int axes, int rotate,
     return n;
 }
 
+/* Adds the response of one orientation, standing for 'count' rotations, to 'out'. */
+static void pool(double *out, const double *term, size_t total, int first, int count,
+                 radc_pooling pooling)
+{
+    for (size_t i = 0; i < total; i++) {
+        double v = term[i];
+        if (pooling == RADC_POOL_AVERAGE)
+            out[i] = (first ? 0.0 : out[i]) + count * v;
+        else if (first || pooling == RADC_POOL_NONE ||
+                 (pooling == RADC_POOL_MAX ? v > out[i] : v < out[i]))
+            out[i] = v;
+    }
+}
+
 int radc_filter_wavelet(const radc_image *in, const char *family, const char *subband,
                         int level, int in_plane, radc_padding padding,
                         radc_pooling pooling, radc_image *out, char *err, size_t errlen)
@@ -430,18 +444,100 @@ int radc_filter_wavelet(const radc_image *in, const char *family, const char *su
                 convolve_axis(term, dim, a, kernel, m, padding, line);
             }
         weight += list[o].count;
-        for (size_t i = 0; i < total; i++) {
-            double v = term[i];
-            if (pooling == RADC_POOL_AVERAGE)
-                out->data[i] = (o ? out->data[i] : 0.0) + list[o].count * v;
-            else if (!o || pooling == RADC_POOL_NONE ||
-                     (pooling == RADC_POOL_MAX ? v > out->data[i] : v < out->data[i]))
-                out->data[i] = v;
-        }
+        pool(out->data, term, total, o == 0, list[o].count, pooling);
     }
     if (pooling == RADC_POOL_AVERAGE)
         for (size_t i = 0; i < total; i++)
             out->data[i] /= weight;
+
+    free(kernel);
+    free(line);
+    free(term);
+    return 0;
+}
+
+/* IBSI 2 section 4.4: each kernel is its weights divided by the root of 'norm'. */
+static const struct laws {
+    char name[3];
+    int length, norm, weight[5];
+} LAWS[] = {
+    {"L3", 3, 6, {1, 2, 1}},          {"L5", 5, 70, {1, 4, 6, 4, 1}},
+    {"E3", 3, 2, {-1, 0, 1}},         {"E5", 5, 10, {-1, -2, 0, 2, 1}},
+    {"S3", 3, 6, {-1, 2, -1}},        {"S5", 5, 6, {-1, 0, 2, 0, -1}},
+    {"W5", 5, 10, {-1, 2, 0, -2, 1}}, {"R5", 5, 70, {1, -4, 6, -4, 1}},
+};
+#define N_LAWS (sizeof LAWS / sizeof LAWS[0])
+#define MAX_ENERGY 1000
+
+int radc_filter_laws(const radc_image *in, const char *kernels, int energy,
+                     int in_plane, radc_padding padding, radc_pooling pooling,
+                     radc_image *out, char *err, size_t errlen)
+{
+    memset(out, 0, sizeof *out);
+    int axes = in_plane ? 2 : 3;
+    /* One character per axis, the index in LAWS, for orientations(). */
+    char ids[4] = {0};
+    int known = strlen(kernels) == 2 * (size_t)axes;
+    for (int a = 0; known && a < axes; a++) {
+        size_t k = 0;
+        while (k < N_LAWS && strncmp(kernels + 2 * a, LAWS[k].name, 2) != 0)
+            k++;
+        known = k < N_LAWS;
+        ids[a] = (char)('0' + k);
+    }
+    if (!known)
+        return radc_fail(err, errlen, "laws: %dD needs %d kernels of L3 L5 E3 E5 S3 S5 "
+                         "W5 R5, such as %s", axes, axes, in_plane ? "L5E5" : "E5L5S5");
+    if (energy > MAX_ENERGY)
+        return radc_fail(err, errlen, "laws: the energy distance must be at most %d",
+                         MAX_ENERGY);
+    if (check_spacing(in, in_plane, err, errlen) != 0)
+        return -1;
+
+    const size_t dim[3] = {in->nx, in->ny, in->nz};
+    size_t total = in->nx * in->ny * in->nz, longest = 0;
+    for (int a = 0; a < 3; a++)
+        longest = dim[a] > longest ? dim[a] : longest;
+    size_t widest = energy < 2 ? 5 : 2 * (size_t)energy + 1;
+
+    struct orientation list[24];
+    int n = orientations(ids, axes, pooling != RADC_POOL_NONE, list), weight = 0;
+    double *kernel = malloc(widest * sizeof *kernel);
+    double *line = malloc((longest + widest) * sizeof *line);
+    double *term = malloc(total * sizeof *term);
+    if (!kernel || !line || !term || copy_image(in, out) != 0) {
+        free(kernel);
+        free(line);
+        free(term);
+        return radc_fail(err, errlen, "laws: out of memory");
+    }
+
+    for (int o = 0; o < n; o++) {
+        memcpy(term, in->data, total * sizeof *term);
+        for (int a = 0; a < axes; a++) {
+            const struct laws *g = &LAWS[list[o].letter[a] - '0'];
+            for (int k = 0; k < g->length; k++)
+                kernel[list[o].flip[a] ? g->length - 1 - k : k] =
+                    g->weight[k] / sqrt((double)g->norm);
+            convolve_axis(term, dim, a, kernel, g->length, padding, line);
+        }
+        weight += list[o].count;
+        pool(out->data, term, total, o == 0, list[o].count, pooling);
+    }
+    if (pooling == RADC_POOL_AVERAGE)
+        for (size_t i = 0; i < total; i++)
+            out->data[i] /= weight;
+
+    /* One energy image, of the pooled response. */
+    if (energy >= 0) {
+        long m = 2 * (long)energy + 1;
+        for (size_t i = 0; i < total; i++)
+            out->data[i] = fabs(out->data[i]);
+        for (long k = 0; k < m; k++)
+            kernel[k] = 1.0 / m;
+        for (int a = 0; a < axes; a++)
+            convolve_axis(out->data, dim, a, kernel, m, padding, line);
+    }
 
     free(kernel);
     free(line);

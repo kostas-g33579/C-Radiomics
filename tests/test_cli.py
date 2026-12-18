@@ -194,6 +194,7 @@ def main():
                "--max-pair-voxels", "--reseg-sigma", "--interpolate-3d",
                "--interpolate-2d", "--interpolation", "--ivh-bin-size", "--ivh-bin-number", "--texture", "--filter", "--mean-support", "--log-sigma", "--log-cutoff", "--wavelet-family", "--wavelet-subband",
                "--wavelet-level", "--rotation-invariant", "--pooling",
+               "--laws-kernels", "--laws-energy",
                "--filter-dims", "--boundary", "--write-response", "--response-type")
     labels = {line.split(",")[0]
               for line in run("--bin-number", "6").stdout.splitlines()[1:]}
@@ -261,6 +262,11 @@ def main():
             (("--filter", "wavelet", "--wavelet-family", "haar") + whole[4:],
              "needs --wavelet-family, --wavelet-subband, --wavelet-level"),
             (("--wavelet-level", "1"), "--wavelet-level needs --filter wavelet"),
+            (("--filter", "laws") + whole[4:], "--filter laws needs --laws-kernels"),
+            (("--laws-energy", "7"), "--laws-energy needs --filter laws"),
+            (whole + ("--laws-energy", "7"), "--laws-energy does not belong to --filter mean"),
+            (("--filter", "laws", "--laws-kernels", "L5E5E5", "--laws-energy", "-1") + whole[4:],
+             "is not a valid value"),
             (whole + ("--wavelet-level", "1"), "--wavelet-level does not belong to --filter mean"),
             (whole + ("--rotation-invariant", "--pooling", "max"), "do not belong to --filter mean"),
             (("--pooling", "max"), "need --filter"),

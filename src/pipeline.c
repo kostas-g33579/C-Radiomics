@@ -392,7 +392,7 @@ static int padding_of(const char *name)
 
 void radc_settings_default(radc_settings *o)
 {
-    *o = (radc_settings){.width = NAN, .minimum = NAN, .ivh_width = NAN, .log_sigma = NAN, .log_cutoff = NAN, .max_levels = RADC_GLCM_MAX_LEVELS,
+    *o = (radc_settings){.width = NAN, .minimum = NAN, .ivh_width = NAN, .log_sigma = NAN, .log_cutoff = NAN, .laws_energy = -1, .max_levels = RADC_GLCM_MAX_LEVELS,
                          .max_pair_voxels = RADC_MAX_PAIR_VOXELS,
                          .reseg_min = NAN, .reseg_max = NAN,
                          .reseg_sigma = NAN, .spacing = NAN};
@@ -430,7 +430,9 @@ int radc_settings_check(const radc_settings *o, char *err, size_t errlen)
     int wavelet = filtering && strcmp(o->filter, "wavelet") == 0;
     int wavelet_option = o->wavelet_family || o->wavelet_subband || o->wavelet_level;
     int rotation_option = o->rotation_invariant || o->pooling;
-    if (filtering && !mean && !log_filter && !wavelet)
+    int laws = filtering && strcmp(o->filter, "laws") == 0;
+    int laws_option = o->laws_kernels || o->laws_energy >= 0;
+    if (filtering && !mean && !log_filter && !wavelet && !laws)
         return radc_fail(err, errlen, "unknown filter %s", o->filter);
     if (mean && (o->mean_support == 0 || !o->filter_dims || !o->boundary))
         return radc_fail(err, errlen, "--filter mean needs --mean-support, --filter-dims "
@@ -443,11 +445,16 @@ int radc_settings_check(const radc_settings *o, char *err, size_t errlen)
                     !o->filter_dims || !o->boundary))
         return radc_fail(err, errlen, "--filter wavelet needs --wavelet-family, "
                          "--wavelet-subband, --wavelet-level, --filter-dims and --boundary");
-    if (!filtering && (wavelet_option || rotation_option))
-        return radc_fail(err, errlen, "wavelet and rotation options need --filter");
+    if (laws && (!o->laws_kernels || !o->filter_dims || !o->boundary))
+        return radc_fail(err, errlen, "--filter laws needs --laws-kernels, --filter-dims "
+                                      "and --boundary");
+    if (!filtering && (wavelet_option || rotation_option || laws_option))
+        return radc_fail(err, errlen, "laws, wavelet and rotation options need --filter");
+    if (!laws && laws_option)
+        return radc_fail(err, errlen, "--laws-... options belong to --filter laws");
     if (!wavelet && wavelet_option)
         return radc_fail(err, errlen, "--wavelet-... options belong to --filter wavelet");
-    if (!wavelet && rotation_option)
+    if (!wavelet && !laws && rotation_option)
         return radc_fail(err, errlen, "--rotation-invariant and --pooling do not belong to "
                          "--filter %s", o->filter);
     if (!o->rotation_invariant != !o->pooling)
@@ -678,6 +685,15 @@ static void ivh(const radc_settings *o, const double *values, size_t n, results 
                       "range %.10g to %.10g\n", g.low, g.high);
 }
 
+static radc_pooling pooling_of(const radc_settings *o)
+{
+    if (!o->pooling)
+        return RADC_POOL_NONE;
+    return strcmp(o->pooling, "average") == 0 ? RADC_POOL_AVERAGE
+           : strcmp(o->pooling, "max") == 0   ? RADC_POOL_MAX
+                                              : RADC_POOL_MIN;
+}
+
 /*
  * Filters the whole image into 'response' (IBSI 2: before any cropping), writes it
  * if asked, and reports the settings.
@@ -695,17 +711,24 @@ static int filter(const radc_settings *o, const radc_image *img, radc_image *res
         note(log, "radc: filter: mean, support %d, %s, %s padding\n", o->mean_support,
              dims, o->boundary);
     } else if (strcmp(o->filter, "wavelet") == 0) {
-        radc_pooling pooling = !o->pooling ? RADC_POOL_NONE
-                               : strcmp(o->pooling, "average") == 0 ? RADC_POOL_AVERAGE
-                               : strcmp(o->pooling, "max") == 0 ? RADC_POOL_MAX
-                                                                : RADC_POOL_MIN;
         if (radc_filter_wavelet(img, o->wavelet_family, o->wavelet_subband,
-                                o->wavelet_level, in_plane, padding, pooling, response,
-                                err, errlen) != 0)
+                                o->wavelet_level, in_plane, padding, pooling_of(o),
+                                response, err, errlen) != 0)
             return -1;
         note(log, "radc: filter: wavelet %s, %s, level %d, %s%s%s, %s, %s padding\n",
              o->wavelet_family, o->wavelet_subband, o->wavelet_level,
              o->pooling ? "rotation invariant, " : "one orientation",
+             o->pooling ? o->pooling : "", o->pooling ? " pooling" : "", dims,
+             o->boundary);
+    } else if (strcmp(o->filter, "laws") == 0) {
+        if (radc_filter_laws(img, o->laws_kernels, o->laws_energy, in_plane, padding,
+                             pooling_of(o), response, err, errlen) != 0)
+            return -1;
+        char energy[48] = "response map";
+        if (o->laws_energy >= 0)
+            snprintf(energy, sizeof energy, "energy map, distance %d", o->laws_energy);
+        note(log, "radc: filter: Laws %s, %s, %s%s%s, %s, %s padding\n", o->laws_kernels,
+             energy, o->pooling ? "rotation invariant, " : "one orientation",
              o->pooling ? o->pooling : "", o->pooling ? " pooling" : "", dims,
              o->boundary);
     } else {
