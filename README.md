@@ -83,6 +83,32 @@ Third-party code and data keep their own licenses: THIRD_PARTY_NOTICES.md.
 
 gives the `radc` command and the Python module (`import radc`), with NumPy.
 
+From Python, with images read by [nibabel](https://nipy.org/nibabel/)
+(`pip install nibabel`):
+
+```python
+import nibabel as nib
+import radc
+
+image = nib.load("image.nii.gz")
+mask = nib.load("mask.nii.gz")
+result = radc.compute(image.get_fdata(), mask.get_fdata(),
+                      spacing=image.header.get_zooms()[:3],
+                      bin_number=32)
+
+print(result.value("intensity_statistics", "mean"))
+for feature in result.features[:5]:
+    print(feature.family, feature.name, feature.code, feature.value)
+```
+
+The same from the shell:
+
+    radc image.nii.gz mask.nii.gz --bin-number 32 > features.csv
+
+Bin settings have no default. More in
+[docs/python.md](https://github.com/kostas-g33579/C-Radiomics/blob/main/docs/python.md) and
+[docs/cli.md](https://github.com/kostas-g33579/C-Radiomics/blob/main/docs/cli.md).
+
 ## Download (Linux x86_64)
 
 Each [release](https://github.com/kostas-g33579/C-Radiomics/releases) from 0.4.0 has an
