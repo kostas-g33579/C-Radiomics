@@ -13,3 +13,9 @@ Expected layout after the script:
     data/ibsi_2_reference/response_maps/<test>-ValidCRM.nii
 
 Licences: digital phantom CC BY 4.0; CT phantom CC BY-NC 3.0 (non-commercial).
+
+`scripts/fetch_validation_data.sh` adds the data of the validation phase (M9), about
+350 MB:
+
+    data/ibsi_validation/nifti/STS_001/CT_image.nii.gz
+    data/ibsi_2_data_analysis/phase_3/<team>/STS_001_CT.csv

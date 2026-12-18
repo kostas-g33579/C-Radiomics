@@ -180,6 +180,17 @@ version, commit 81d171a6d5562e3aaa2c73489b70f564c633ff81
          misrepresented as being the original software.
       3. This notice may not be removed or altered from any source distribution.
 
+## IBSI 2 validation data
+
+Downloaded by `scripts/fetch_validation_data.sh`, not stored here:
+
+- Images and masks: theibsi/data_sets, `ibsi_validation`, CC BY 3.0. Based on the
+  Soft-tissue-Sarcoma collection of The Cancer Imaging Archive (Vallieres et al.,
+  2015, doi:10.7937/K9/TCIA.2015.7GO2GSKS); prepared by A. Zwanenburg with MIRP.
+  Cite as the data set's README says.
+- Team results: https://github.com/theibsi/ibsi_2_data_analysis. That repository has
+  no licence: its values are used for comparison and are not redistributed.
+
 ## IBSI 2 test data
 
 Downloaded by the fetch script, not stored here:

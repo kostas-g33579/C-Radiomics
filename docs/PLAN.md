@@ -271,10 +271,12 @@ Sources (found 2026-12-19):
 This plan and the pass rules are committed before any comparison is run.
 
 Tasks, in this order:
-- [ ] Coiflet 3, coefficients from PyWavelets with attribution; unit test: exactly
+- [x] Coiflet 3, coefficients from PyWavelets with attribution; unit test: exactly
       equal to the PyWavelets filter bank.
-- [ ] Fetch script for the images and for the team results at the pinned commit.
-- [ ] Reproduce the paper first: the ICC of the 9 teams must give 458 of 486 features
+- [x] Fetch script for the images and for the team results at the pinned commit
+      (scripts/fetch_validation_data.sh).
+- [x] Reproduce the paper first (done 2026-12-19, scripts/validation_icc.py: 458 of
+      486, and 19 below 0.50, as the paper says): the ICC of the 9 teams must give 458 of 486 features
       with a lower 95% bound above 0.75. Take the ICC form (ICC(2,1) or ICC(2,k)) and
       the handling of missing teams from their code or paper; do not copy the code. If
       the count is not reproduced, stop and report.
